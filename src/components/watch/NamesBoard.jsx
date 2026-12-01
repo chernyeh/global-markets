@@ -43,8 +43,11 @@ const HEAD = [
   { k: "rm", label: "", tip: null },
 ];
 
+// Country first and the default: the company's country in Gloomberg, else the listing's market.
 const GROUP_BY = [
-  { id: "group", label: "group" }, { id: "purpose", label: "why tracked" }, { id: "country", label: "country" }, { id: "sector", label: "sector" }, { id: "none", label: "none" },
+  { id: "country", label: "country", tip: "Country in Gloomberg (the company's), else the market the ticker lists on. Each country line is an equal-weighted basket." },
+  { id: "group", label: "group", tip: "Your own groups, each read as an equal-weighted basket." },
+  { id: "purpose", label: "why tracked" }, { id: "sector", label: "sector" }, { id: "none", label: "none" },
 ];
 const FILTERS = [{ id: "all", label: "all" }, { id: "held", label: "held" }, { id: "thesis", label: "thesis" }, ...PURPOSES.map(p => ({ id: p.id, label: p.label, tip: p.tip }))];
 
@@ -126,7 +129,7 @@ function Row({ r, fs, cols, open, onToggle, onRemove, busy }) {
 }
 
 // Catch-all buckets aren't baskets, so they carry no averages.
-const CATCH_ALL = new Set(["Ungrouped", "Untagged", "No sector", "—", "All names"]);
+const CATCH_ALL = new Set(["Ungrouped", "Untagged", "No sector", "No country", "All names"]);
 
 function GroupRow({ label, rows, fs, cols }) {
   const b = CATCH_ALL.has(label) ? { n: rows.length, priced: rows.filter(r => r.q).length } : basket(rows);
@@ -148,7 +151,7 @@ function GroupRow({ label, rows, fs, cols }) {
 export default function NamesBoard({ w, rows }) {
   const fs = useFs();
   const { cols, minW } = useMemo(() => layout(fs(100) / 100), [fs]);
-  const [groupBy, setGroupBy] = useState("group");
+  const [groupBy, setGroupBy] = useState("country");
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState({ k: "chg1d", dir: -1 });
@@ -161,7 +164,7 @@ export default function NamesBoard({ w, rows }) {
   const shown = useMemo(() => {
     const s = search.trim().toLowerCase();
     return rows.filter(r => (filter === "all" || (filter === "held" ? !!r.hold : filter === "thesis" ? !!r.thesis : r.purposes.includes(filter)))
-      && (!s || r.name.toLowerCase().includes(s) || r.ticker.toLowerCase().includes(s) || (r.group || "").toLowerCase().includes(s)));
+      && (!s || r.name.toLowerCase().includes(s) || r.ticker.toLowerCase().includes(s) || (r.group || "").toLowerCase().includes(s) || (r.country || "").toLowerCase().includes(s)));
   }, [rows, filter, search]);
 
   const groups = useMemo(() => {
@@ -174,7 +177,7 @@ export default function NamesBoard({ w, rows }) {
     };
     const keyOf = r => groupBy === "group" ? r.group || "Ungrouped"
       : groupBy === "purpose" ? (r.purposes.length ? r.purposes.join(" + ") : "Untagged")
-      : groupBy === "country" ? r.country || "—" : groupBy === "sector" ? r.sector || "No sector" : "All names";
+      : groupBy === "country" ? r.country || "No country" : groupBy === "sector" ? r.sector || "No sector" : "All names";
     const m = new Map();
     for (const r of shown) { const k = keyOf(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); }
     const last = CATCH_ALL;
@@ -189,7 +192,7 @@ export default function NamesBoard({ w, rows }) {
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
         <span style={kickerStyle(fs)}>NAMES · {shown.length}{shown.length !== rows.length ? ` of ${rows.length}` : ""}</span>
         <span style={smallMono(fs)}>group by</span>
-        {GROUP_BY.map(g => <button key={g.id} onClick={() => setGroupBy(g.id)} style={chipBtn(groupBy === g.id, C.ink)}>{g.label}</button>)}
+        {GROUP_BY.map(g => <button key={g.id} onClick={() => setGroupBy(g.id)} title={g.tip} style={chipBtn(groupBy === g.id, C.ink)}>{g.label}</button>)}
         <span style={{ ...smallMono(fs), marginLeft: 6 }}>show</span>
         {FILTERS.map(f => (
           <button key={f.id} onClick={() => setFilter(f.id)} title={f.tip} style={chipBtn(filter === f.id)}>{f.label}</button>

@@ -7,6 +7,9 @@ A names board built like the Macro cover: a *Bottom line* of six questions answe
 what reports in the next 14 days), dismissible alerts, then one row per name. Names can be tracked as **invest**,
 **gauge**, **factor** or **index** — a thesis or levels are optional — and put into **groups** that read as
 equal-weighted baskets (each group's header row shows the basket's 1D / 1W / 1M / YTD and its move against the index).
+The board groups names **by country** by default (Gloomberg's country for the company, else the listing's market;
+names with neither go under *No country*); *group*, *why tracked*, *sector* and *none* are one click away, and the
+find box matches a country too.
 The old keyword tracker is still there as *Themes & keywords*.
 
 **Synced with Gloomberg** — the list *is* Gloomberg's: `watchlist` (read and written) plus `holdings` and the latest
