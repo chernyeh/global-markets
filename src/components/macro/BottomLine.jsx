@@ -46,6 +46,21 @@ export default function BottomLine({ rows }) {
               <span style={{ fontFamily: SERIF, fontSize: fs(13.5), fontWeight: 600, color: TONE[r.tone] || C.ink }}>
                 <span aria-hidden="true" style={{ fontSize: fs(10), marginRight: 5, verticalAlign: 1 }}>{DOT[r.tone] || "○"}</span>{r.a}
               </span>
+              {r.lines && (
+                <span style={{ display: "block", marginTop: 3 }}>
+                  {r.lines.map((l, i) => (
+                    <span key={i} style={{ display: "block", marginTop: i ? 6 : 0 }}>
+                      <b style={{ display: "block", fontFamily: MONO, fontSize: fs(10), color: C.red, letterSpacing: "0.06em" }}>{l.who.toUpperCase()}</b>
+                      {(l.items || []).map((it, j) => (
+                        <span key={j} style={{ display: "flex", flexWrap: "wrap", gap: "0 10px", alignItems: "baseline", lineHeight: 1.45 }}>
+                          <span style={{ flex: "0 0 170px", fontFamily: MONO, fontSize: fs(9.5), color: C.sub }}>{it.label}</span>
+                          <span style={{ flex: "1 1 260px", minWidth: 0, fontFamily: SERIF, fontSize: fs(12.5), color: C.ink }}>{it.text}</span>
+                        </span>
+                      ))}
+                    </span>
+                  ))}
+                </span>
+              )}
               {r.detail && !open[`${r.id}:d`] && <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.sub, marginLeft: 8 }}>{r.detail}</span>}
               <More all={r.detailAll} shown={r.detailShown} open={!!open[`${r.id}:d`]} onToggle={() => toggle(`${r.id}:d`)} fs={fs} />
               {open[`${r.id}:d`] && r.detailAll && <Lines items={r.detailAll} fs={fs} color={C.sub} />}

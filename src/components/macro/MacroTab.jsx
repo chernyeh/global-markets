@@ -51,9 +51,9 @@ export default function MacroTab({ m, canonical, onOpenTab }) {
   const yahooDown = m.health.yahoo && m.health.yahoo.ok === 0;
   const dataTo = S.ust10y?.lastDate;
   const dueCount = m.dueDecisions(m.decisions, today).length;
-  const { series: mS, results: mR, paths: mP, userEvents: mE, decisions: mD, dueDecisions: dueFn } = m;
-  const summary = useMemo(() => bottomLine({ S: mS, results: mR, paths: mP, today, userEvents: mE, due: dueFn(mD, today) }),
-    [mS, mR, mP, today, mE, mD, dueFn]);
+  const { series: mS, results: mR, paths: mP, mpt: mM, userEvents: mE, decisions: mD, dueDecisions: dueFn } = m;
+  const summary = useMemo(() => bottomLine({ S: mS, results: mR, paths: mP, mpt: mM, today, userEvents: mE, due: dueFn(mD, today) }),
+    [mS, mR, mP, mM, today, mE, mD, dueFn]);
 
   // AI evidence reads for the signals you set: #1 from the classified Fed
   // statements; #6, #9 and #15 from their news queries.

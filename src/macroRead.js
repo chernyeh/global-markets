@@ -13,7 +13,7 @@ import { withShifts, hawkDove, rosterFor } from "./macroSpeech.js";
 import { monthlyChanges, round1 } from "./macroData.js";
 import { fmtChg } from "./macroFormat.js";
 import { leadStats, leadSummary, fmtD, sgnBp } from "./macroLeadBanks.js";
-import { relOdds, oddsText, bandOdds } from "./macroPolicy.js";
+import { oddsText, bandOdds, bankOutlook, outlookSentences } from "./macroPolicy.js";
 
 const f = (v, dp = 2) => (v === null || v === undefined || !Number.isFinite(v) ? "n/a" : v.toFixed(dp));
 const sg = (v, dp = 0) => (v === null || v === undefined || !Number.isFinite(v) ? "n/a" : `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(dp)}`);
@@ -58,13 +58,12 @@ export function buildMacroDigest({ series: S, results, tally, scen, paths, mpt, 
   }
 
   lines.push("POLICY PRICING:");
-  const cbw = (p, name) => {
-    if (!p?.meetings?.length) return `  ${name} (Central Bank Watch): n/a`;
-    const m0 = p.meetings[0], mL = p.meetings[p.meetings.length - 1];
-    const odds = m => (m.dist && p.distLevel !== null && p.distLevel !== undefined ? ` [odds vs today: ${oddsText(relOdds(m.dist, p.distLevel), { max: 4 })}]` : "");
-    return `  ${name} (CBW, data ${p.asOf || "date not stated"}): ${sg(m0.stepBp, 1)}bp priced for ${m0.date}${odds(m0)}; ${sg(p.totalBp)}bp over ${p.meetings.length} meetings, by ${mL.date}${odds(mL)}`;
+  // In words: "at that meeting" = that meeting's move alone; "in total" = change from today by then.
+  const cbw = (p, name, bank) => {
+    const said = outlookSentences(bankOutlook(p, bank), { mpt: bank === "fed" ? mpt : null });
+    return said.length ? `  ${name} (CBW, data ${p?.asOf || "date not stated"}): ${said.join(" ")}` : `  ${name} (Central Bank Watch): n/a`;
   };
-  lines.push(cbw(paths?.fed, "Fed"), cbw(paths?.ecb, "ECB"), cbw(paths?.boj, "BoJ"));
+  lines.push(cbw(paths?.fed, "Fed", "fed"), cbw(paths?.ecb, "ECB", "ecb"), cbw(paths?.boj, "BoJ", "boj"));
   if (mpt?.windows?.length) {
     const w = mpt.windows.slice(0, 4).map(x => {
       const prior = mpt.prior?.windows?.find(p => p.start === x.start);

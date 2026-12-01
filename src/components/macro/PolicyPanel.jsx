@@ -8,7 +8,7 @@ import SpeakerPanel from "./SpeakerPanel.jsx";
 import LeadBanksCard from "./LeadBanksCard.jsx";
 import Tip from "./Tip.jsx";
 import { InfoTip } from "./SeriesTable.jsx";
-import { relOdds, bandOdds, oddsText, OUTCOMES } from "../../macroPolicy.js";
+import { relOdds, bandOdds, oddsText, OUTCOMES, rankOutcomes, stepOdds, officialPath, bankOutlook, outlookItems } from "../../macroPolicy.js";
 
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const mon = d => `${MON[Number(d.slice(5, 7)) - 1]}${d.slice(0, 4) !== "2026" ? `-${d.slice(2, 4)}` : ""}`;
@@ -42,30 +42,56 @@ function OddsCells({ odds, fs }) {
     );
   });
 }
-const oddsHeader = (first, labels, fs) => (
-  <div role="row" style={{ display: "grid", gridTemplateColumns: `${first} ${ODDS_COLS}`, gap: 3, ...smallMono(fs, C.faint), fontSize: fs(8) }}>
-    <span role="columnheader">{labels[0]}</span><span role="columnheader" style={{ textAlign: "right" }}>{labels[1]}</span>
-    {OUTCOMES.map(o => <span key={o.k} role="columnheader" style={{ textAlign: "right" }} title={o.tip || `${o.label}bp vs today`}>{o.label}</span>)}
-  </div>
+// Two header rows: what the left columns are, then a heading over the outcome
+// columns saying they are TOTALS from today's rate — the part that was easy to misread.
+const oddsHeader = (first, labels, span, fs) => (
+  <>
+    <div role="row" style={{ display: "grid", gridTemplateColumns: `${first} ${ODDS_COLS}`, gap: 3, ...smallMono(fs, C.sub), fontSize: fs(8), letterSpacing: "0.04em" }}>
+      <span role="columnheader" style={{ gridColumn: "1 / 3" }} />
+      <span role="columnheader" style={{ gridColumn: "3 / -1", textAlign: "center", borderBottom: `1px solid ${C.line}` }}>{span}</span>
+    </div>
+    <div role="row" style={{ display: "grid", gridTemplateColumns: `${first} ${ODDS_COLS}`, gap: 3, ...smallMono(fs, C.faint), fontSize: fs(8) }}>
+      <span role="columnheader">{labels[0]}</span><span role="columnheader" style={{ textAlign: "right" }}>{labels[1]}</span>
+      {OUTCOMES.map(o => <span key={o.k} role="columnheader" style={{ textAlign: "right" }} title={o.tip || `${o.label}bp from today's rate, in total`}>{o.label}</span>)}
+    </div>
+  </>
 );
 
-// Meeting by meeting: probability of each outcome vs today's rate after that
-// meeting (Central Bank Watch matrix). Cumulative — later rows include earlier moves.
+// The move decided AT one meeting: the next meeting from its distribution, later
+// ones from the basis points priced for that meeting alone (step ÷ 25bp).
+function atMeeting(r, i, today) {
+  if (i === 0) {
+    const top = rankOutcomes(relOdds(r.dist, today), 0)[0];
+    if (top) return { text: top.k === 0 ? `none ${pct(top.p)}` : `${top.k > 0 ? "+" : "−"}${Math.abs(top.k) * 25} ${pct(top.p)}`, tip: oddsText(relOdds(r.dist, today), { max: 4 }) };
+  }
+  const st = stepOdds(r.stepBp);
+  if (!st || st.dir === 0) return { text: "none", tip: "no move priced at this meeting" };
+  const word = st.dir > 0 ? "hike" : "cut";
+  return { text: `${st.dir > 0 ? "+" : "−"}25 ${pct(st.p25)}`,
+    tip: `${pct(st.p25)} odds of a further 25bp ${word} at this meeting${st.p50 >= 1 ? `, ${pct(st.p50)} of 50bp` : ""} (${sgnBp(r.stepBp)} priced for it alone)` };
+}
+const pct = p => (p >= 99.5 ? ">99%" : p < 0.5 ? "<1%" : `${Math.round(p)}%`);
+
+// Meeting by meeting: the move priced AT each meeting, then the odds of each
+// TOTAL change from today's rate once that meeting is done (cumulative).
 function OddsTable({ rows, today, fs }) {
   const live = (rows || []).filter(r => r.dist);
   if (!live.length || today === null || today === undefined) return null;
-  const first = "44px 40px";
+  const first = "40px 62px";
   return (
     <div role="table" aria-label="Odds by meeting" style={{ marginTop: 4 }}>
-      {oddsHeader(first, ["MEETING", "RATE"], fs)}
-      {live.map((r, i) => (
-        <div role="row" key={r.date} title={`${fmtDay(r.date)}: ${oddsText(relOdds(r.dist, today), { max: 6 })}`}
-          style={{ display: "grid", gridTemplateColumns: `${first} ${ODDS_COLS}`, gap: 3, alignItems: "center", padding: "1px 0", borderBottom: `1px solid ${C.line2}` }}>
-          <span role="cell" style={{ fontFamily: MONO, fontSize: fs(9.5), color: i === 0 ? C.red : C.ink, fontWeight: i === 0 ? 600 : 400 }}>{mon(r.date)}</span>
-          <span role="cell" style={{ fontFamily: MONO, fontSize: fs(9.5), textAlign: "right", color: C.sub }}>{r.level.toFixed(2)}</span>
-          <OddsCells odds={relOdds(r.dist, today)} fs={fs} />
-        </div>
-      ))}
+      {oddsHeader(first, ["MEETING", "AT MEETING"], "TOTAL CHANGE FROM TODAY'S RATE, BY THEN · odds %", fs)}
+      {live.map((r, i) => {
+        const at = atMeeting(r, i, today);
+        return (
+          <div role="row" key={r.date} title={`${fmtDay(r.date)} — at this meeting: ${at.tip}. In total from today: ${oddsText(relOdds(r.dist, today), { max: 6 })}. Expected rate after it ≈${r.level.toFixed(2)}%.`}
+            style={{ display: "grid", gridTemplateColumns: `${first} ${ODDS_COLS}`, gap: 3, alignItems: "center", padding: "1px 0", borderBottom: `1px solid ${C.line2}` }}>
+            <span role="cell" style={{ fontFamily: MONO, fontSize: fs(9.5), color: i === 0 ? C.red : C.ink, fontWeight: i === 0 ? 600 : 400 }}>{mon(r.date)}</span>
+            <span role="cell" style={{ fontFamily: MONO, fontSize: fs(9.5), textAlign: "right", color: C.ink }}>{at.text}</span>
+            <OddsCells odds={relOdds(r.dist, today)} fs={fs} />
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -93,7 +119,7 @@ function MptTable({ mpt, fs }) {
       </div>
       {view === "odds" && hasBands ? (
         <div role="table" aria-label="SOFR options odds by outcome" style={{ marginTop: 2 }}>
-          {oddsHeader("44px 40px", ["QUARTER", "MEAN"], fs)}
+          {oddsHeader("44px 40px", ["QUARTER", "MEAN"], "AVERAGE RATE IN THE QUARTER vs TODAY'S RANGE · odds %", fs)}
           {rows.map(w => (
             <div role="row" key={w.start} title={`Quarter from ${w.start}: ${oddsText(bandOdds(w.bands, mpt.targetRange), { max: 6 })}`}
               style={{ display: "grid", gridTemplateColumns: `44px 40px ${ODDS_COLS}`, gap: 3, alignItems: "center", padding: "1px 0", borderBottom: `1px solid ${C.line2}` }}>
@@ -170,30 +196,12 @@ const LINKS = {
 
 const BANKS = {
   fed: { title: "FED · FOMC", next: nextFomc, day: m => m.end, when: m => fmtRange(m.start, m.end), win: fedBlackout, winWord: "blackout", winTip: GLOSSARY.fedBlackout,
-    extra: m => (m.sep ? "with dots (SEP)" : null), official: () => FOMC_MEETINGS.filter(m => !m.noDecision).map(m => m.end), tol: 0, paste: "CME FedWatch" },
+    extra: m => (m.sep ? "with dots (SEP)" : null), paste: "CME FedWatch" },
   ecb: { title: "ECB · GOVERNING COUNCIL", next: nextEcb, day: m => m.date, when: m => fmtDay(m.date), win: ecbQuiet, winWord: "quiet period", winTip: GLOSSARY.ecbQuiet,
-    extra: m => (m.proj ? "with staff projections" : null), official: () => ECB_MEETINGS.map(m => m.date), tol: 0, paste: "€STR OIS" },
+    extra: m => (m.proj ? "with staff projections" : null), paste: "€STR OIS" },
   boj: { title: "BANK OF JAPAN · POLICY BOARD", next: nextBoj, day: m => m.end, when: m => fmtRange(m.start, m.end), win: bojBlackout, winWord: "quiet period", winTip: GLOSSARY.bojQuiet,
-    extra: m => (m.outlook ? "with Outlook Report (new forecasts)" : null), official: () => BOJ_MEETINGS.map(m => m.end), tol: 7, paste: "TONA OIS" },
+    extra: m => (m.outlook ? "with Outlook Report (new forecasts)" : null), paste: "TONA OIS" },
 };
-
-// Keep rows dated on (or, for the BoJ, within a week of) an official decision
-// day and re-date them to it. Central Bank Watch's Fed table still carried the
-// pre-12-Nov 2027 schedule, and its BoJ table uses dates that differ from the
-// BoJ's published 2027 schedule, so rows are matched rather than trusted.
-function officialPath(path, bank) {
-  if (!path?.meetings?.length) return null;
-  const days = BANKS[bank].official(), tol = BANKS[bank].tol;
-  const used = new Set();
-  const kept = [];
-  for (const m of path.meetings) {
-    const d = days.find(x => !used.has(x) && Math.abs(daysUntil(m.date, x)) <= tol);
-    if (d) { used.add(d); kept.push({ ...m, date: d, srcDate: m.date }); }
-  }
-  let cum = 0;
-  const rows = kept.map(m => { cum += m.stepBp; return { ...m, cum }; });
-  return { ...path, rows, dropped: path.meetings.length - kept.length, remapped: kept.some(m => m.srcDate !== m.date) };
-}
 
 function PasteBox({ bank, cbwNext, pasted, setPasted, fs, now }) {
   const p = pasted?.[bank];
@@ -244,6 +252,8 @@ function BankCard({ bank, today, now, series, path, pasted, setPasted, mpt, spee
   const soon = win && !inWin && daysUntil(win.start, today) <= 14 && daysUntil(win.start, today) >= 0;
   const op = officialPath(path, bank);
   const first = op?.rows?.[0];
+  // Same plain-English lines as the briefing: this meeting, then the next one.
+  const outlook = outlookItems(bankOutlook(path, bank));
 
   let rateBig = "—", rateSub = null;
   if (bank === "fed") {
@@ -302,15 +312,14 @@ function BankCard({ bank, today, now, series, path, pasted, setPasted, mpt, spee
             <span style={smallMono(fs, TIER_COLOR["SECONDARY-unverified"])}>CBW{op?.asOf ? ` · ${fmtDay(op.asOf)}` : ""}{op?.remapped ? " · dates ≈" : ""}</span>
           </Tip>
         </div>
-        {first ? (
-          <div style={{ fontFamily: SERIF, fontSize: fs(13), color: C.ink, margin: "3px 0 2px" }}>
-            <b>{fmtDay(first.date)}:</b>{" "}
-            {first.dist && op.distLevel !== null && op.distLevel !== undefined
-              ? oddsText(relOdds(first.dist, op.distLevel))
-              : has(first.pct) ? `${first.pct.toFixed(0)}% odds of a ${first.stepBp >= 0 ? "hike" : "cut"}` : `${sgnBp(first.stepBp)} priced`}
-            {op.rows.length > 1 && <span style={{ color: C.sub }}> · {sgnBp(op.rows[op.rows.length - 1].cum)} priced by {mon(op.rows[op.rows.length - 1].date)}</span>}
+        {outlook.length ? (
+          <div style={{ margin: "3px 0 3px", lineHeight: 1.45 }}>
+            {outlook.slice(0, 2).map((t, i) => (
+              <div key={i}><span style={{ fontFamily: MONO, fontSize: fs(9), color: C.sub, marginRight: 6 }}>{t.label}</span>
+                <span style={{ fontFamily: SERIF, fontSize: fs(12.5), color: C.ink }}>{t.text}</span></div>
+            ))}
           </div>
-        ) : <div style={smallMono(fs)}>unavailable this refresh</div>}
+        ) : !first && <div style={smallMono(fs)}>unavailable this refresh</div>}
         {op && <OddsTable rows={op.rows} today={op.distLevel} fs={fs} />}
       </div>
 
