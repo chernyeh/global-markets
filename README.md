@@ -123,7 +123,9 @@ further*, *deploy next tranche*, *mixed*) — then **Specific trades** (energy �
 with the 100bp and 200bp lines, China supply chain, AI hardware / Korea–Taiwan EM, USD cash). Every row shows now and
 the distance still to go; a click opens the test, the "no action unless" guard, the source and your controls.
 Rule 10 (#17) is met when good news *fails* to lift the market, so it sits on the equity ▼ side, and a bottom needs it
-quiet. Signal numbers and ids are unchanged, so alerts, Telegram and the decision log keep their history.
+quiet. The board names signals in words (each has a `short` name: "term premium", "credit stress"); the playbook number
+shows when a row is opened. Signal numbers and ids are unchanged, so alerts, Telegram and the decision log keep their
+history. In the central-bank odds tables a row's detail sits on its date (dotted underline: hover, or tap on a phone).
 
 On the *Bottom line*, *What does the playbook say to do?* reads the board's verdicts ("Long US bonds: wait · Equity
 risk: hold", plus any specific trade met) and names what is met or partly met and your next call; *What's next?* lists

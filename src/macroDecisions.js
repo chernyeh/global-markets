@@ -54,7 +54,7 @@ export function readingOf(sig, r, today) {
   return due?.release && r.status !== "met" ? `${now} · next ${due.label}` : now;
 }
 
-const tag = ids => ids.map(id => `#${sigOf(id).n}`).join(" ");
+const tag = ids => ids.map(id => sigOf(id).short).join(", ");
 const quiet = st => st !== "met" && st !== "partial";
 
 // The verdict chip on a decision block: { tone: good|bad|warn|wait, text, why }.
@@ -70,14 +70,14 @@ export function decisionVerdict(dec, results) {
   if (dec.id === "bonds") {
     if (downMet.length) return { tone: "bad", text: "HOLD OFF", why: `${tag(downMet)} met` };
     if (upMet.length >= 4) return { tone: "good", text: "BUY IN THIRDS", why: `${upMet.length} of 6 met` };
-    if (upMet.includes("s2")) return { tone: "good", text: "ADD THE FIRST THIRD", why: "#2 met" };
+    if (upMet.includes("s2")) return { tone: "good", text: "ADD THE FIRST THIRD", why: "core CPI met" };
     return waiting;
   }
   if (dec.id === "equity") {
     const deploy = (st("s16") === "met" && quiet(st("s17"))) || st("s1+s3") === "met";
     if (downMet.length && deploy) return { tone: "warn", text: "MIXED", why: "▲ and ▼ both met — check the guards" };
     if (downMet.length) return { tone: "bad", text: "CUT FURTHER", why: `${tag(downMet)} met` };
-    if (deploy) return { tone: "good", text: "DEPLOY NEXT TRANCHE", why: st("s1+s3") === "met" ? "#1 + #3 met" : "#16 met, #17 quiet" };
+    if (deploy) return { tone: "good", text: "DEPLOY NEXT TRANCHE", why: st("s1+s3") === "met" ? "Fed done + core PCE met" : "capitulation met, Rule 10 quiet" };
     return waiting;
   }
   return waiting;
@@ -95,12 +95,12 @@ export function sideStatus(side, results) {
 // verdict line ("Long US bonds: add the first third").
 function placeOf(id, results) {
   for (const d of DECISIONS) {
-    for (const k of ["up", "down"]) if (d[k].ids.includes(id)) return { kind: k, where: `${d.short}: ${decisionVerdict(d, results).text.toLowerCase()}` };
+    for (const k of ["up", "down"]) if (d[k].ids.includes(id)) return { kind: k, tag: d.tag, where: `${d.short}: ${decisionVerdict(d, results).text.toLowerCase()}` };
   }
   for (const t of TRADES) {
-    for (const k of ["up", "down"]) if (t[k]?.sig === id && !t[k].onNot) return { kind: k, where: `${t.label}: ${t[k].then.split(/[;—,]/)[0].trim()}` };
+    for (const k of ["up", "down"]) if (t[k]?.sig === id && !t[k].onNot) return { kind: k, tag: t.tag, where: `${t.label}: ${t[k].then.split(/[;—,]/)[0].trim()}` };
   }
-  return { kind: null, where: "" };
+  return { kind: null, tag: "", where: "" };
 }
 
 // The line above the board: what fired, what's close, which of your calls fall due.
@@ -109,7 +109,7 @@ export function boardSummary(results, today) {
     .filter(id => id && !COMBOS[id]);
   const fired = order.filter(id => results[id]?.status === "met").map(id => ({ id, sig: SIGNAL_MAP[id], ...placeOf(id, results) }));
   const closest = order.filter(id => results[id]?.status === "partial")
-    .map(id => ({ id, sig: SIGNAL_MAP[id], text: readingOf(SIGNAL_MAP[id], results[id], today) }));
+    .map(id => ({ id, sig: SIGNAL_MAP[id], text: readingOf(SIGNAL_MAP[id], results[id], today), ...placeOf(id, results) }));
   const due = order.filter(id => results[id]?.status === "unset")
     .map(id => ({ id, sig: SIGNAL_MAP[id], due: dueOf(SIGNAL_MAP[id], today) }))
     .sort((a, b) => ((a.due?.date || "9") < (b.due?.date || "9") ? -1 : 1));

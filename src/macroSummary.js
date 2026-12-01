@@ -40,7 +40,7 @@ export function bottomLine({ S, results, paths, mpt = null, today, userEvents = 
   const gap = has(y?.last) ? Math.round((UST10_HIGH - y.last) * 100) : null;
   rows.push({ id: "peak", q: "Have bond yields peaked?", a, tone,
     detail: [has(y?.last) && `10y ${y.last.toFixed(2)}%, ${gap >= 0 ? `${gap}bp below` : `${-gap}bp above`} the 5.36% high`,
-      `peak checks met ${g.peak.met} of ${g.peak.total}`, `warnings ${g.notin.met} of ${g.notin.total}${warn.length ? ` (#${warn.map(s => s.n).join(", #")})` : ""}`].filter(Boolean).join(" · "),
+      `peak checks met ${g.peak.met} of ${g.peak.total}`, `warnings ${g.notin.met} of ${g.notin.total}${warn.length ? ` (${warn.map(s => s.short).join(", ")})` : ""}`].filter(Boolean).join(" · "),
     tip: { t: "Why this is the first question", d: "The playbook's regime is an inflation shock: the equity low comes when bond yields peak, not when the Fed cuts. The answer counts the board's peak checks and warnings below.",
       r: "\"Likely\" needs 4 of the 6 peak checks met and no warning; any warning met = \"No\"." } });
 
@@ -54,13 +54,13 @@ export function bottomLine({ S, results, paths, mpt = null, today, userEvents = 
   rows.push({ id: "act", q: "What does the playbook say to do?",
     a: `${verdicts.map(({ d, v }) => `${d.short}: ${v.text.toLowerCase()}`).join(" · ")}${tradeHits.length ? ` · trades: ${tradeHits.join(", ")}` : ""}`,
     tone: met.length || verdicts.some(x => x.v.tone === "good" || x.v.tone === "bad") ? "act" : verdicts.some(x => x.v.tone === "warn") ? "warn" : "neutral",
-    detail: board.fired.length ? board.fired.map(f => `#${f.sig.n} ${f.sig.label} → ${f.where}`).join(" · ")
-      : [board.closest.length && `partly met: ${board.closest.map(c => `#${c.sig.n}`).join(", ")}`,
-        board.due.length && `${board.due.length} your call${board.due.length > 1 ? "s" : ""}${nextCall?.due ? ` (next: ${nextCall.due.label}, #${nextCall.sig.n})` : ""}`,
+    detail: board.fired.length ? board.fired.map(f => `${f.sig.label} → ${f.where}`).join(" · ")
+      : [board.closest.length && `partly met: ${board.closest.map(c => c.sig.short).join(", ")}`,
+        board.due.length && `${board.due.length} your call${board.due.length > 1 ? "s" : ""}${nextCall?.due ? ` (next: ${nextCall.due.label}, ${nextCall.sig.short})` : ""}`,
         !board.closest.length && !board.due.length && "no trigger met"].filter(Boolean).join(" · "),
     extra: due.length ? `⏰ ${due.length} deferred decision${due.length > 1 ? "s" : ""} due — review in Alerts` : null,
     tip: met.length
-      ? { t: "What the met triggers say to do", d: met.map(s => `#${s.n} ${s.label}: ${firstSentence(s.action)}.`).join(" "), r: "Each has a \"no action unless\" guard on the board — check it before acting, then log the decision on the alert." }
+      ? { t: "What the met triggers say to do", d: met.map(s => `${s.label}: ${firstSentence(s.action)}.`).join(" "), r: "Each has a \"no action unless\" guard on the board — check it before acting, then log the decision on the alert." }
       : { t: "Triggers, not forecasts", d: "Each board row is a condition the playbook names in advance, with the action to take and a \"no action unless\" guard against acting on one print.",
         r: "Click a row on the board for its action and guard; log what you did on the alert." } });
 

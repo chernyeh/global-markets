@@ -52,7 +52,7 @@ const oddsHeader = (first, labels, span, fs) => (
     </div>
     <div role="row" style={{ display: "grid", gridTemplateColumns: `${first} ${ODDS_COLS}`, gap: 3, ...smallMono(fs, C.faint), fontSize: fs(8) }}>
       <span role="columnheader">{labels[0]}</span><span role="columnheader" style={{ textAlign: "right" }}>{labels[1]}</span>
-      {OUTCOMES.map(o => <span key={o.k} role="columnheader" style={{ textAlign: "right" }} title={o.tip || `${o.label}bp from today's rate, in total`}>{o.label}</span>)}
+      {OUTCOMES.map(o => <span key={o.k} role="columnheader" style={{ textAlign: "right" }}><Tip underline={false} tip={o.tip || `${o.label}bp from today's rate, in total`}>{o.label}</Tip></span>)}
     </div>
   </>
 );
@@ -84,9 +84,11 @@ function OddsTable({ rows, today, fs }) {
       {live.map((r, i) => {
         const at = atMeeting(r, i, today);
         return (
-          <div role="row" key={r.date} title={`${fmtDay(r.date)} — at this meeting: ${at.tip}. In total from today: ${oddsText(relOdds(r.dist, today), { max: 6 })}. Expected rate after it ≈${r.level.toFixed(2)}%.`}
+          <div role="row" key={r.date}
             style={{ display: "grid", gridTemplateColumns: `${first} ${ODDS_COLS}`, gap: 3, alignItems: "center", padding: "1px 0", borderBottom: `1px solid ${C.line2}` }}>
-            <span role="cell" style={{ fontFamily: MONO, fontSize: fs(9.5), color: i === 0 ? C.red : C.ink, fontWeight: i === 0 ? 600 : 400 }}>{mon(r.date)}</span>
+            <span role="cell" style={{ fontFamily: MONO, fontSize: fs(9.5), color: i === 0 ? C.red : C.ink, fontWeight: i === 0 ? 600 : 400 }}>
+              <Tip tip={{ t: `Meeting ${fmtDay(r.date)}`, d: `At this meeting: ${at.tip}.`, r: `In total from today's rate by then: ${oddsText(relOdds(r.dist, today), { max: 6 })}. Expected rate after it ≈${r.level.toFixed(2)}%.` }}>{mon(r.date)}</Tip>
+            </span>
             <span role="cell" style={{ fontFamily: MONO, fontSize: fs(9.5), textAlign: "right", color: C.ink }}>{at.text}</span>
             <OddsCells odds={relOdds(r.dist, today)} fs={fs} />
           </div>
@@ -121,9 +123,11 @@ function MptTable({ mpt, fs }) {
         <div role="table" aria-label="SOFR options odds by outcome" style={{ marginTop: 2 }}>
           {oddsHeader("44px 40px", ["QUARTER", "MEAN"], "AVERAGE RATE IN THE QUARTER vs TODAY'S RANGE · odds %", fs)}
           {rows.map(w => (
-            <div role="row" key={w.start} title={`Quarter from ${w.start}: ${oddsText(bandOdds(w.bands, mpt.targetRange), { max: 6 })}`}
+            <div role="row" key={w.start}
               style={{ display: "grid", gridTemplateColumns: `44px 40px ${ODDS_COLS}`, gap: 3, alignItems: "center", padding: "1px 0", borderBottom: `1px solid ${C.line2}` }}>
-              <span role="cell" style={{ fontFamily: MONO, fontSize: fs(9.5) }}>{mon(w.start)}</span>
+              <span role="cell" style={{ fontFamily: MONO, fontSize: fs(9.5) }}>
+                <Tip tip={{ t: `Quarter from ${fmtDay(w.start)}`, d: `Average rate in the quarter vs today's range: ${oddsText(bandOdds(w.bands, mpt.targetRange), { max: 6 })}.` }}>{mon(w.start)}</Tip>
+              </span>
               <span role="cell" style={{ fontFamily: MONO, fontSize: fs(9.5), textAlign: "right", color: C.sub }}>{has(w.mean) ? (w.mean / 100).toFixed(2) : ""}</span>
               <OddsCells odds={bandOdds(w.bands, mpt.targetRange)} fs={fs} />
             </div>
@@ -137,9 +141,9 @@ function MptTable({ mpt, fs }) {
           <span role="columnheader" style={{ textAlign: "right" }}>HIKE</span><span role="columnheader" style={{ textAlign: "right" }}>CUT</span>
         </div>
         {rows.map(w => (
-          <div role="row" key={w.start} title={`3-month window from ${w.start}: 25th–75th percentile ${(w.p25 / 100).toFixed(2)}–${(w.p75 / 100).toFixed(2)}%, mode ${(w.mode / 100).toFixed(2)}%`}
+          <div role="row" key={w.start}
             style={{ display: "grid", gridTemplateColumns: cols, gap: 5, fontFamily: MONO, fontSize: fs(10), color: C.ink, borderBottom: `1px solid ${C.line2}` }}>
-            <span role="cell">{mon(w.start)}</span>
+            <span role="cell"><Tip tip={{ t: `3 months from ${fmtDay(w.start)}`, d: `25th–75th percentile ${(w.p25 / 100).toFixed(2)}–${(w.p75 / 100).toFixed(2)}%, most likely ${(w.mode / 100).toFixed(2)}%.` }}>{mon(w.start)}</Tip></span>
             <span role="cell" style={{ textAlign: "right", fontWeight: 600 }}>{has(w.mean) ? `${(w.mean / 100).toFixed(2)}%` : "n/a"}</span>
             {CHG_COLS.map(([k]) => {
               const p = priors[k]?.windows?.find(x => x.start === w.start);
@@ -172,8 +176,8 @@ function RateChanges({ title, tip, rows, fs }) {
         {live.map(({ label, s }) => {
           const last = s.points[s.points.length - 1];
           return (
-            <div role="row" key={label} title={`${s.label} · as of ${last[0]}`} style={{ display: "grid", gridTemplateColumns: cols, gap: 5, fontFamily: MONO, fontSize: fs(10), color: C.ink, borderBottom: `1px solid ${C.line2}` }}>
-              <span role="cell" style={{ fontFamily: SERIF, fontSize: fs(11.5) }}>{label}</span>
+            <div role="row" key={label} style={{ display: "grid", gridTemplateColumns: cols, gap: 5, fontFamily: MONO, fontSize: fs(10), color: C.ink, borderBottom: `1px solid ${C.line2}` }}>
+              <span role="cell" style={{ fontFamily: SERIF, fontSize: fs(11.5) }}><Tip tip={`${s.label} · as of ${fmtDay(last[0])}`}>{label}</Tip></span>
               <span role="cell" style={{ textAlign: "right", fontWeight: 600 }}>{last[1].toFixed(s.dp ?? 2)}%</span>
               {CHG_COLS.map(([k, , days]) => {
                 const then = valueAtOrBefore(s.points, new Date(Date.parse(`${last[0]}T00:00:00Z`) - days * 86400000).toISOString().slice(0, 10));

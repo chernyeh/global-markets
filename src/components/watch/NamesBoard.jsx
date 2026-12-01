@@ -24,7 +24,7 @@ function layout(k) {
 }
 
 const HEAD = [
-  { k: "name", label: "NAME", tip: { t: "Name", d: "● held in Gloomberg · ◆ has a thesis (number = conviction) · 🔕 alerts muted.", r: "Click a row for detail, news and editing." } },
+  { k: "name", label: "NAME", tip: { t: "Name", d: "H = held in Gloomberg · ◆ has a thesis (number = conviction) · 🔕 alerts muted.", r: "Click a row for detail, news and editing." } },
   { k: "last", label: "LAST", right: true, tip: { t: "Last price", d: "Latest Yahoo price in the listing's currency (London quotes converted from pence to pounds).", src: "Yahoo Finance · SECONDARY-reliable" } },
   { k: "chg1d", label: "1D", right: true, tip: { t: "1-day change", d: "Latest session against the previous close.", r: "Tinted when the move is 2.5σ or more against the name's previous 60 daily moves." } },
   { k: "chg1w", label: "1W", right: true, tip: "Change over 5 sessions." },
@@ -92,7 +92,7 @@ function Row({ r, fs, cols, open, onToggle, onRemove, busy }) {
       <span role="cell" style={{ minWidth: 0, display: "flex", alignItems: "baseline", gap: 5, overflow: "hidden" }}>
         <span style={{ fontFamily: SERIF, fontSize: fs(12.5), color: C.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }} title={r.name}>{r.name}</span>
         <span style={{ ...smallMono(fs), whiteSpace: "nowrap" }}>{r.ticker}</span>
-        {r.hold && <Tip underline={false} tip="Held in Gloomberg"><span style={{ color: C.green, fontSize: fs(9) }}>●</span></Tip>}
+        {r.hold && <Tip underline={false} tip="Held in Gloomberg"><span style={{ fontFamily: MONO, fontSize: fs(8), fontWeight: 600, color: C.green, border: `1px solid ${C.green}66`, borderRadius: 3, padding: "0 3px", lineHeight: 1.3 }}>H</span></Tip>}
         {r.thesis && <Tip underline={false} tip={`Thesis ${r.thesis.date_completed || ""}${r.thesis.conviction_score ? ` · conviction ${r.thesis.conviction_score}/10` : ""}`}><span style={{ ...smallMono(fs, C.blue), whiteSpace: "nowrap" }}>◆{r.thesis.conviction_score || ""}</span></Tip>}
         {r.mute && <Tip underline={false} tip="Alerts muted for this name"><span style={{ fontSize: fs(9) }}>🔕</span></Tip>}
         {r.stale && <Tip underline={false} tip={`Last price ${q?.lastDate} — Yahoo has not updated this ticker for over 5 days`}><span style={{ ...smallMono(fs, C.amber), fontWeight: 700 }}>stale</span></Tip>}

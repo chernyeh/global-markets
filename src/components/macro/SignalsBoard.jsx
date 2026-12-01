@@ -140,10 +140,9 @@ function SignalLine({ id, results, color, open, onToggle, ctx }) {
   return (
     <div style={{ borderBottom: `1px solid ${C.line2}`, padding: "3px 0" }}>
       <button onClick={onToggle} aria-expanded={open}
-        style={{ display: "grid", gridTemplateColumns: narrow ? "14px 24px minmax(0,1fr)" : "14px 24px minmax(0,1fr) auto", gap: "0 4px", width: "100%", textAlign: "left",
+        style={{ display: "grid", gridTemplateColumns: narrow ? "16px minmax(0,1fr)" : "16px minmax(0,1fr) auto", gap: "0 4px", width: "100%", textAlign: "left",
           background: "none", border: "none", padding: 0, cursor: "pointer", alignItems: "baseline" }}>
         <span style={{ color: col, fontSize: fs(12), lineHeight: 1.2 }} title={st.word} aria-label={st.word}>{st.icon}</span>
-        <span style={{ ...smallMono(fs, C.sub) }}>{sig.n}</span>
         <span style={{ minWidth: 0 }}>
           <span style={{ fontFamily: SERIF, fontSize: fs(12.5), color: C.ink, fontWeight: r.status === "met" ? 700 : 500 }}>{sig.label}</span>
           {sig.auto === false && !open && <AiChip sug={suggestions[sig.id]} fs={fs} />}
@@ -198,7 +197,7 @@ function DecisionBlock({ dec, results, open, toggle, ctx }) {
       <Side side={dec.down} kind="down" results={results} open={open} toggle={toggle} ctx={ctx} />
       {dec.id === "equity" && both("s13") && both("s16") && (
         <div style={{ ...smallMono(fs), fontSize: fs(9.5), marginTop: 4, lineHeight: 1.45 }}>
-          #13 and #16 read the same high-yield widening: ▼ says spreads have widened; ▲ waits for them to come off the peak with breadth improving.
+          Credit stress and capitulation read the same high-yield widening: ▼ says spreads have widened; ▲ waits for them to come off the peak with breadth improving.
         </div>
       )}
     </div>
@@ -233,7 +232,6 @@ function TradeSide({ side, kind, results, fs, narrow }) {
       ...(hit ? { background: kind === "up" ? C.greenBg : C.redBg, borderRadius: 3, padding: "0 4px" } : {}) }}>
       {narrow && <span style={{ fontFamily: MONO, fontSize: fs(9), color, fontWeight: 600 }}>{kind === "up" ? "▲ ADD " : "▼ CUT "}</span>}
       <span style={{ color: statusColor(status, color), marginRight: 3 }} title={st.word}>{st.icon}</span>
-      <span style={{ ...smallMono(fs, C.sub) }}>#{sigOf(side.sig).n}</span>{" "}
       <span style={{ color: C.sub }}>{side.when}</span> → <span style={{ fontWeight: hit ? 700 : 500 }}>{side.then}</span>
     </div>
   );
@@ -297,18 +295,18 @@ function Verdict({ results, today, fs }) {
         <span aria-hidden="true" style={{ fontSize: fs(10), marginRight: 5, verticalAlign: 1 }}>{fired.length ? "●" : "○"}</span>
         {fired.length ? `${fired.length} met — act subject to the guard (click the row)` : "No trigger met: no change to positioning"}
       </div>
-      {fired.map(f => <Item key={f.id} fs={fs} label={`${f.kind === "down" ? "▼" : "▲"} #${f.sig.n}`} color={f.kind === "down" ? C.red : C.green}><b style={{ fontWeight: 500 }}>{f.sig.label}</b> → {f.where}</Item>)}
+      {fired.map(f => <Item key={f.id} fs={fs} label={`${f.tag} ${f.kind === "down" ? "▼" : "▲"}`} color={f.kind === "down" ? C.red : C.green}><b style={{ fontWeight: 500 }}>{f.sig.label}</b> → {f.where}</Item>)}
       {(closest.length > 0 || due.length > 0) && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(330px,100%),1fr))", gap: "0 18px" }}>
           {closest.length > 0 && <div style={{ minWidth: 0 }}>
             <span style={head}>PARTLY MET · CLOSEST</span>
-            {closest.map(c => <Item key={c.id} fs={fs} label={`◐ #${c.sig.n}`}>{c.sig.label} <span style={{ color: C.mute }}>· {c.text}</span></Item>)}
+            {closest.map(c => <Item key={c.id} fs={fs} label={`${c.tag} ${c.kind === "down" ? "▼" : "▲"}`} color={c.kind === "down" ? C.red : C.green}>{c.sig.label} <span style={{ color: C.mute }}>· {c.text}</span></Item>)}
           </div>}
           {due.length > 0 && <div style={{ minWidth: 0 }}>
             <span style={head}>YOUR CALLS, BY DATE</span>
             {due.map(d => (
               <Item key={d.id} fs={fs} label={d.due ? `${d.due.past ? "was " : ""}${d.due.label}` : "no date"} color={d.due?.past ? C.red : C.sub}>
-                #{d.sig.n} {d.sig.label}{d.due?.past ? <span style={{ color: C.red }}> · overdue — set it</span> : ""}
+                {d.sig.label}{d.due?.past ? <span style={{ color: C.red }}> · overdue — set it</span> : ""}
               </Item>
             ))}
           </div>}
@@ -351,7 +349,7 @@ export default function SignalsBoard({ results, onSetManual, pasted, setPasted, 
         {narrow && <div style={{ borderBottom: `2px solid ${C.ink}`, marginTop: 3 }} />}
         {TRADES.map(t => <TradeRow key={t.id} t={t} results={results} open={open === `t:${t.id}`} onToggle={() => toggle(`t:${t.id}`)} ctx={ctx} />)}
       </div>
-      <div style={{ ...smallMono(fs), marginTop: 6 }}>● met · ◐ partly · ○ not met · – no data · ◇ your call · * illustrative threshold · click a row for its test, guard and source</div>
+      <div style={{ ...smallMono(fs), marginTop: 6 }}>● met · ◐ partly · ○ not met · – no data · ◇ your call · * illustrative threshold · click a row for its test, guard, source and playbook number</div>
     </div>
   );
 }
