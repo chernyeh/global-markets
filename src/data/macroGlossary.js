@@ -149,8 +149,12 @@ export const GLOSSARY = {
   trucking: { t: "Truck freight PPI", d: "Producer price of long-distance truck freight.", w: "Shows diesel and wage costs passing into transport." },
 
   // ── Policy terms ──────────────────────────────────────────────────────────
-  cbwPath: { t: "Market-implied meeting path", d: "Moves priced for each meeting from overnight-index swaps, compiled by Central Bank Watch (SECONDARY-unverified).",
-    r: "Bars = cumulative basis points priced by each meeting. Per-meeting odds are cumulative, not separate bets — don't add them up." },
+  cbwPath: { t: "Market odds by meeting", d: "For each meeting, the probability of each outcome for the policy rate after that meeting, measured from TODAY's rate: a cut, no change, +25bp, +50bp, +75bp, or +100bp or more. Built by Central Bank Watch from overnight-index swap pricing (SECONDARY-unverified; their method of spreading probability across levels is not published).",
+    w: "The darkest, outlined cell is the consensus. The other shaded cells are what the market still pays for beyond consensus — e.g. the odds of +50bp when +25bp is priced, or of no move at all.",
+    r: "Each row is cumulative: March already includes December's move, so read across a row, not down a column. RATE = the expected rate after the meeting. The headline line gives the next meeting's odds and the total priced by the last meeting shown. BoJ rows are matched to the BoJ's published dates (Central Bank Watch uses slightly different ones)." },
+  mptOdds: { t: "SOFR-options odds by quarter", d: "From the Atlanta Fed's Market Probability Tracker (PRIMARY, model): options on 3-month SOFR futures give the probability that AVERAGE SOFR over each quarter lands in each 25bp band. Shown relative to today's target range.",
+    w: "An independent check on the meeting odds above, from options rather than swaps — options price the tails directly, so the out-of-consensus outcomes here are not a modelling assumption.",
+    r: "Because it is a quarterly average, a hike late in the quarter only partly lifts it: read it as the level the market expects to be in force through that quarter." },
   sofrOptions: { t: "SOFR options (Atlanta Fed)", d: "Probability distribution of the policy rate for each 3-month window, implied by options on 3-month SOFR futures — the Atlanta Fed's Market Probability Tracker (PRIMARY, model).",
     r: "MEAN = expected average SOFR in that window. Δ columns = how far the same window's mean has moved over 1 week, 3 months and 6 months. P(HIKE)/P(CUT) = chance the rate ends above/below today's target range." },
   ezFwd: { t: "Euro rates 6m, 1y, 2y ahead", d: "Instantaneous forward rates on the ECB's AAA euro-area government yield curve (ECB Data Portal, PRIMARY, daily).",

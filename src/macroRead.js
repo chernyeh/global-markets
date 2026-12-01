@@ -13,6 +13,7 @@ import { withShifts, hawkDove, rosterFor } from "./macroSpeech.js";
 import { monthlyChanges, round1 } from "./macroData.js";
 import { fmtChg } from "./macroFormat.js";
 import { leadStats, leadSummary, fmtD, sgnBp } from "./macroLeadBanks.js";
+import { relOdds, oddsText, bandOdds } from "./macroPolicy.js";
 
 const f = (v, dp = 2) => (v === null || v === undefined || !Number.isFinite(v) ? "n/a" : v.toFixed(dp));
 const sg = (v, dp = 0) => (v === null || v === undefined || !Number.isFinite(v) ? "n/a" : `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(dp)}`);
@@ -25,6 +26,8 @@ BOTTOM LINE: one sentence — the single most important thing the data says toda
 WATCH NEXT: the 2–3 dated events in the digest that would most change the picture, with what outcome would matter.
 GAPS: any key data the digest marks missing (one line; omit if none).
 BIAS CHECK: one line — if any signal is met or a scenario's evidence has shifted, name the pre-committed action and whether waiting is fortification rather than diligence; else say no decision is due.
+
+Policy pricing: where the digest gives "odds vs today", state the consensus outcome and name any out-of-consensus outcome priced at 10% or more (e.g. a 50bp hike, or no move), for the next meeting and the end of the path.
 
 Rules: use only numbers and facts in the DIGEST; never introduce outside data or forecasts. Label any judgement as "judgement". Write for a professional investor; no generic caveats. Maximum 260 words.`;
 
@@ -57,14 +60,15 @@ export function buildMacroDigest({ series: S, results, tally, scen, paths, mpt, 
   lines.push("POLICY PRICING:");
   const cbw = (p, name) => {
     if (!p?.meetings?.length) return `  ${name} (Central Bank Watch): n/a`;
-    const m0 = p.meetings[0];
-    return `  ${name} (CBW, data ${p.asOf || "date not stated"}): ${sg(m0.stepBp, 1)}bp priced for ${m0.date} (${f(m0.pct, 0)}% move); ${sg(p.totalBp)}bp over ${p.meetings.length} meetings`;
+    const m0 = p.meetings[0], mL = p.meetings[p.meetings.length - 1];
+    const odds = m => (m.dist && p.distLevel !== null && p.distLevel !== undefined ? ` [odds vs today: ${oddsText(relOdds(m.dist, p.distLevel), { max: 4 })}]` : "");
+    return `  ${name} (CBW, data ${p.asOf || "date not stated"}): ${sg(m0.stepBp, 1)}bp priced for ${m0.date}${odds(m0)}; ${sg(p.totalBp)}bp over ${p.meetings.length} meetings, by ${mL.date}${odds(mL)}`;
   };
   lines.push(cbw(paths?.fed, "Fed"), cbw(paths?.ecb, "ECB"), cbw(paths?.boj, "BoJ"));
   if (mpt?.windows?.length) {
     const w = mpt.windows.slice(0, 4).map(x => {
       const prior = mpt.prior?.windows?.find(p => p.start === x.start);
-      return `${x.start.slice(0, 7)} mean ${f(x.mean / 100, 2)}% (wk ${sg(prior ? x.mean - prior.mean : null)}bp, P(hike) ${f(x.pHike, 0)}%)`;
+      return `${x.start.slice(0, 7)} mean ${f(x.mean / 100, 2)}% (wk ${sg(prior ? x.mean - prior.mean : null)}bp${x.bands ? `; ${oddsText(bandOdds(x.bands, mpt.targetRange), { max: 3 })}` : `, P(hike) ${f(x.pHike, 0)}%`})`;
     }).join("; ");
     lines.push(`  Fed (Atlanta Fed SOFR options, ${mpt.asOf}, range ${mpt.targetRange}): ${w}`);
   }

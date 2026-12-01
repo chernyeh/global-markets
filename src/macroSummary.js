@@ -9,6 +9,7 @@ import { SIGNALS, SIGNAL_GROUPS } from "./data/macroSignals.js";
 import { buildCalendar, daysUntil, fmtDay, nextFomc, nextEcb, nextBoj } from "./data/macroCalendar.js";
 import { monthlyChanges, round1 } from "./macroData.js";
 import { leadStats, leadSummary } from "./macroLeadBanks.js";
+import { relOdds, oddsText } from "./macroPolicy.js";
 
 export const UST10_HIGH = 5.36; // 7 Oct 2026 closing high (playbook rev 54); signal 12 uses the same level
 const has = v => v !== null && v !== undefined && Number.isFinite(v);
@@ -29,10 +30,12 @@ export function groupCounts(results) {
 export function nextPriced(path, decisionDay) {
   if (!path?.meetings?.length || !decisionDay) return null;
   const row = path.meetings.find(m => Math.abs(daysUntil(m.date, decisionDay)) <= 3);
-  return row ? { ...row, date: decisionDay } : null;
+  return row ? { ...row, date: decisionDay, today: path.distLevel ?? null } : null;
 }
+// "Fed 9 Dec: +25bp 97% · +50bp 3%" — consensus first, then the out-of-consensus outcomes.
 const pricedText = (name, p) => {
   if (!p) return `${name}: n/a`;
+  if (p.dist && p.today !== null) return `${name} ${fmtDay(p.date)}: ${oddsText(relOdds(p.dist, p.today), { max: 2 })}`;
   const dir = p.stepBp >= 0 ? "hike" : "cut";
   return `${name} ${fmtDay(p.date)}: ${has(p.pct) ? `${p.pct.toFixed(0)}% odds of a ${dir}` : `${sgn(p.stepBp)}bp priced`}`;
 };
@@ -79,8 +82,8 @@ export function bottomLine({ S, results, paths, today, userEvents = [], due = []
     detail: [pricedText("Fed", pf), pricedText("ECB", pe), pricedText("BoJ", pb)].join(" · "),
     extra: [["fed", "ecb", "boj"].map(b => has(paths?.[b]?.totalBp) ? `${b === "fed" ? "Fed" : b === "ecb" ? "ECB" : "BoJ"} ${sgn(paths[b].totalBp)}bp over ${paths[b].meetings.length} meetings` : null).filter(Boolean).join(" · "),
       lead.text && `Lead banks — ${lead.text}`].filter(Boolean).join(" · ") || null,
-    tip: { t: "Market pricing, not forecasts", d: "Odds and basis points implied by overnight-index swaps (Central Bank Watch). Odds at later meetings are cumulative — don't add them. The lead-bank line counts the early movers' actual moves (BIS) and their futures pricing.",
-      r: "Details, SOFR options and the officials' tone are in the Fed, ECB and BoJ cards; the early movers are in Lead central banks below them." } });
+    tip: { t: "Market pricing, not forecasts", d: "Odds of each outcome at the next meeting, implied by overnight-index swaps (Central Bank Watch): the consensus outcome first, then the next most likely — the out-of-consensus tail. The lead-bank line counts the early movers' actual moves (BIS) and their futures pricing.",
+      r: "Every meeting's odds, the Fed's SOFR-options odds by quarter and the officials' tone are in the Fed, ECB and BoJ cards; the early movers are in Lead central banks below them." } });
 
   // 4. Inflation
   const cc = S.coreCpi?.points?.length ? monthlyChanges(S.coreCpi.points).filter(c => c.mom !== null).slice(-3) : [];
