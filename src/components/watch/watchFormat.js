@@ -1,5 +1,5 @@
 // Number and date formatting for the Watchlist names board.
-import { C } from "../macro/macroStyles.js";
+import { C, moveColor } from "../macro/macroStyles.js";
 
 export const ok = v => v !== null && v !== undefined && Number.isFinite(v);
 
@@ -21,6 +21,6 @@ const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct
 export const fmtDay = d => (d ? `${Number(d.slice(8, 10))} ${MON[Number(d.slice(5, 7)) - 1]}` : "—");
 export const fmtDayY = d => (d ? `${Number(d.slice(8, 10))} ${MON[Number(d.slice(5, 7)) - 1]} ${d.slice(2, 4)}` : "—");
 
-export const chgColor = v => (!ok(v) ? C.ghost : v > 0 ? C.green : v < 0 ? C.red : C.sub);
+export const chgColor = v => moveColor(v);
 
 export const LANG_TAG = { ja: "JA", "zh-HK": "ZH", "zh-TW": "ZH", "zh-CN": "ZH", fr: "FR", de: "DE", es: "ES", it: "IT", nl: "NL", id: "ID", th: "TH", ko: "KO" };

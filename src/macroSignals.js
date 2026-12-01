@@ -16,7 +16,8 @@ import { rule10Signal } from "./macroRule10.js";
 const DAY = 86400000;
 export const PASTE_LIFE_MS = 21 * DAY;
 const f2 = v => (v === null || v === undefined ? "—" : v.toFixed(2));
-const sgn = (v, dp = 0) => (v === null || v === undefined ? "—" : `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(dp)}`);
+const sgn = (v, dp = 0) => (v === null || v === undefined ? "—"
+  : `${Number(Math.abs(v).toFixed(dp)) === 0 ? "±" : v > 0 ? "+" : "−"}${Math.abs(v).toFixed(dp)}`);
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const monLabel = ym => MON[Number(ym.slice(5, 7)) - 1];
 const dayLabel = d => `${Number(d.slice(8, 10))} ${MON[Number(d.slice(5, 7)) - 1]}`;

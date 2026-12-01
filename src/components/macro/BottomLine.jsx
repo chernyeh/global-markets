@@ -64,12 +64,17 @@ export default function BottomLine({ rows }) {
               )}
               {r.list && (
                 <span style={{ display: "block", marginTop: 2 }}>
-                  {r.list.map((it, j) => (
+                  {(open[`${r.id}:l`] || !r.listShown ? r.list : r.list.slice(0, r.listShown)).map((it, j) => (
                     <span key={j} style={{ display: "grid", gridTemplateColumns: `${fs(62)}px minmax(0,1fr)`, gap: 6, alignItems: "baseline", lineHeight: 1.45 }}>
                       <span style={{ fontFamily: MONO, fontSize: fs(9), color: C.sub, whiteSpace: "nowrap" }}>{it.label}</span>
                       <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.ink }}>{it.text}</span>
                     </span>
                   ))}
+                  {r.listShown && r.list.length > r.listShown && (
+                    <span style={{ display: "block", paddingLeft: fs(62) + 6 - 6 }}>
+                      <More all={r.list} shown={r.listShown} open={!!open[`${r.id}:l`]} onToggle={() => toggle(`${r.id}:l`)} fs={fs} />
+                    </span>
+                  )}
                 </span>
               )}
               {r.detail && !r.list && !open[`${r.id}:d`] && <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.sub, marginLeft: 8 }}>{r.detail}</span>}

@@ -329,7 +329,6 @@ export default function SignalsBoard({ results, onSetManual, pasted, setPasted, 
       <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginBottom: 4 }}>
         <span style={kickerStyle(fs)}>PLAYBOOK TRIGGERS<InfoTip tip={{ t: "What this board is for", d: "The Bear-Market Playbook (rev 54, 20 Nov) names in advance the conditions that would change the portfolio. They are grouped by the position they change: long bonds, overall equity risk, then specific trades. ▲ adds to the position, ▼ cuts it or holds it off; each side says what to do when it fires.",
           r: "● met · ◐ partly · ○ not met · – no data · ◇ your call (no feed decides it; the date it gets decided is shown). * = the playbook's illustrative threshold. Click a row for its test, its \"no action unless\" guard and its source." }} /></span>
-        <span style={smallMono(fs)}>what would change each position · ▲ add · ▼ cut or hold off · click a row for its guard</span>
       </div>
       <Verdict results={results} today={today} fs={fs} />
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(440px,100%),1fr))", gap: "12px 18px" }}>
@@ -341,7 +340,6 @@ export default function SignalsBoard({ results, onSetManual, pasted, setPasted, 
             r: "France is one spread with two lines: below 100bp adds, above 200bp (with no ECB response) cuts. China is one call you set: met = truce durable (▲); not met = controls back (▼)." }}>
             <span style={{ fontFamily: MONO, fontSize: fs(10), fontWeight: 600, letterSpacing: "0.06em", color: C.ink }}>SPECIFIC TRADES</span>
           </Tip>
-          <span style={smallMono(fs)}>each signal moves one sleeve, not the whole book</span>
         </div>
         {!narrow && (
           <div style={{ display: "grid", gridTemplateColumns: TRADE_COLS, gap: 10, borderBottom: `2px solid ${C.ink}`, padding: "4px 0 2px", marginTop: 2 }}>

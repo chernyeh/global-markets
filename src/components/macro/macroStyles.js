@@ -17,6 +17,14 @@ export const C = {
   line: "#e8e2d6", line2: "#f0ece4", cream: "#f5f0e8", card: "#fff",
 };
 
+// One colour rule for moves on both pages: prices (equities, commodities, FX)
+// green up / red down; yields, spreads, volatility and ratios grey (up is not
+// good or bad by itself). An unusual move is bold on an amber tint.
+export const isPriceSeries = s => s?.chg === "pct" && s.unit !== "x";
+export const moveColor = (v, price = true) =>
+  (v === null || v === undefined || !Number.isFinite(v) ? C.ghost : !price || v === 0 ? C.sub : v > 0 ? C.green : C.red);
+export const UNUSUAL = { fontWeight: 700, background: C.amberBg, borderRadius: 3, padding: "0 3px" };
+
 export const TIER_COLOR = { PRIMARY: C.green, "SECONDARY-reliable": C.blue, "SECONDARY-unverified": C.amber };
 
 export const card = { background: C.card, border: `1px solid ${C.line}`, borderRadius: 10, padding: "14px 16px" };

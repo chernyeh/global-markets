@@ -29,9 +29,8 @@ const STATUS_WORD = { met: "met", partial: "partly met", not: "not met" };
 
 export const emptyAlertState = () => ({ baseline: false, last: {}, alerts: [], moves: {}, srcDown: {}, flips: 0, lead: null, leadCluster: null });
 
-const fmtMove = (s, v) => (s.chg === "pct" ? `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}%`
-  : s.chg === "bp" ? `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(0)}bp`
-  : `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(2)}`);
+const sg = (v, dp) => `${Number(Math.abs(v).toFixed(dp)) === 0 ? "±" : v > 0 ? "+" : "−"}${Math.abs(v).toFixed(dp)}`;
+const fmtMove = (s, v) => (s.chg === "pct" ? `${sg(v, 1)}%` : s.chg === "bp" ? `${sg(v, 0)}bp` : sg(v, 2));
 
 export function updateAlerts(prev, { results, series, health, now = Date.now() }) {
   const st = { ...emptyAlertState(), ...(prev || {}) };

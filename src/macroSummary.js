@@ -5,14 +5,15 @@
 // involved, so it is always current and never invents anything. The optional
 // AI "Macro read" sits beside it for narrative.
 
-import { SIGNALS, SIGNAL_GROUPS } from "./data/macroSignals.js";
+import { SIGNALS, SIGNAL_GROUPS, DECISIONS, TRADES } from "./data/macroSignals.js";
+import { decisionVerdict, boardSummary, sideStatus } from "./macroDecisions.js";
 import { buildCalendar, daysUntil, fmtDay } from "./data/macroCalendar.js";
 import { monthlyChanges, round1 } from "./macroData.js";
 import { bankOutlook, outlookItems, rankOutcomes } from "./macroPolicy.js";
 
 export const UST10_HIGH = 5.36; // 7 Oct 2026 closing high (playbook rev 54); signal 12 uses the same level
 const has = v => v !== null && v !== undefined && Number.isFinite(v);
-const sgn = (v, dp = 0) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(dp)}`;
+const sgn = (v, dp = 0) => `${Number(Math.abs(v).toFixed(dp)) === 0 ? "±" : v > 0 ? "+" : "−"}${Math.abs(v).toFixed(dp)}`;
 const firstSentence = s => String(s || "").split(/(?<=[.;:])\s/)[0].replace(/[.;:]$/, "");
 
 export function groupCounts(results) {
@@ -43,12 +44,20 @@ export function bottomLine({ S, results, paths, mpt = null, today, userEvents = 
     tip: { t: "Why this is the first question", d: "The playbook's regime is an inflation shock: the equity low comes when bond yields peak, not when the Fed cuts. The answer counts the board's peak checks and warnings below.",
       r: "\"Likely\" needs 4 of the 6 peak checks met and no warning; any warning met = \"No\"." } });
 
-  // 2. What should I do?
+  // 2. What should I do? — the triggers board's own verdicts (src/macroDecisions.js),
+  // so this line and the board always say the same thing in the same words.
   const met = SIGNALS.filter(s => results[s.id]?.status === "met");
+  const verdicts = DECISIONS.map(d => ({ d, v: decisionVerdict(d, results) }));
+  const tradeHits = TRADES.flatMap(t => ["up", "down"].filter(k => t[k] && sideStatus(t[k], results) === "met").map(k => `${t.label} ${k === "up" ? "▲" : "▼"}`));
+  const board = boardSummary(results, today);
+  const nextCall = board.due.find(x => x.due && !x.due.past) || board.due[0];
   rows.push({ id: "act", q: "What does the playbook say to do?",
-    a: met.length ? `${met.length} trigger${met.length > 1 ? "s" : ""} met — act on ${met.length > 1 ? "them" : "it"}, subject to the guard` : "Nothing new — no trigger is met, so no change to positioning",
-    tone: met.length ? "act" : "neutral",
-    detail: met.length ? met.map(s => `#${s.n} ${s.label}`).join(" · ") : `${g.peak.partial + g.notin.partial + g.risk.partial + g.defence.partial} partly met; ${Object.values(g).reduce((n, x) => n + x.unset, 0)} are your call to set`,
+    a: `${verdicts.map(({ d, v }) => `${d.short}: ${v.text.toLowerCase()}`).join(" · ")}${tradeHits.length ? ` · trades: ${tradeHits.join(", ")}` : ""}`,
+    tone: met.length || verdicts.some(x => x.v.tone === "good" || x.v.tone === "bad") ? "act" : verdicts.some(x => x.v.tone === "warn") ? "warn" : "neutral",
+    detail: board.fired.length ? board.fired.map(f => `#${f.sig.n} ${f.sig.label} → ${f.where}`).join(" · ")
+      : [board.closest.length && `partly met: ${board.closest.map(c => `#${c.sig.n}`).join(", ")}`,
+        board.due.length && `${board.due.length} your call${board.due.length > 1 ? "s" : ""}${nextCall?.due ? ` (next: ${nextCall.due.label}, #${nextCall.sig.n})` : ""}`,
+        !board.closest.length && !board.due.length && "no trigger met"].filter(Boolean).join(" · "),
     extra: due.length ? `⏰ ${due.length} deferred decision${due.length > 1 ? "s" : ""} due — review in Alerts` : null,
     tip: met.length
       ? { t: "What the met triggers say to do", d: met.map(s => `#${s.n} ${s.label}: ${firstSentence(s.action)}.`).join(" "), r: "Each has a \"no action unless\" guard on the board — check it before acting, then log the decision on the alert." }
@@ -91,11 +100,11 @@ export function bottomLine({ S, results, paths, mpt = null, today, userEvents = 
     tip: { t: "The 2007 template", d: "In a credit-led bear market spreads widen before equities fully crack. Signal 13 tracks it; the credit-accident scenario depends on it." } });
 
   // 6. Next events
-  const next = buildCalendar(userEvents).filter(e => !e.minor && e.date >= today && daysUntil(e.date, today) <= 21).slice(0, 5);
+  const next = buildCalendar(userEvents).filter(e => !e.minor && e.date >= today && daysUntil(e.date, today) <= 21);
   const dated = next.map(e => ({ label: `${e.approx ? "≈" : ""}${fmtDay(e.date)}`, text: e.label.replace(/ · meeting .*$/, "").replace(/ — .*$/, "") }));
   rows.push({ id: "next", q: "What's next?", a: next.length ? `${next.length} key date${next.length > 1 ? "s" : ""} in the next 3 weeks` : "Nothing major in the next 3 weeks", tone: "neutral",
     // Stacked one per line (BottomLine); `detail` keeps the one-line form for the digest.
-    list: dated.length ? dated : null,
+    list: dated.length ? dated : null, listShown: 8,
     detail: dated.map(d => `${d.label} ${d.text}`).join(" · "),
     tip: "Full list, with consensus boxes for the Rule-10 check, in the calendar further down." });
   return rows;

@@ -1,13 +1,12 @@
 // Small display pieces for the Watchlist names board. Type, colours and
 // spacing are the Macro tab's (components/macro/macroStyles.js).
-import { C, MONO } from "../macro/macroStyles.js";
+import { C, MONO, UNUSUAL } from "../macro/macroStyles.js";
 import { ok, fmtPct, fmtPp, chgColor } from "./watchFormat.js";
 
 // A percentage change in the board's colours; `strong` = unusual (bold, tinted).
 export function Chg({ v, fs, pp = false, strong = false, size = 10.5 }) {
   return (
-    <span style={{ fontFamily: MONO, fontSize: fs(size), color: chgColor(v), fontWeight: strong ? 700 : 400,
-      ...(strong ? { background: C.amberBg, borderRadius: 3, padding: "0 3px" } : {}) }}>
+    <span style={{ fontFamily: MONO, fontSize: fs(size), color: chgColor(v), fontWeight: 400, ...(strong ? UNUSUAL : {}) }}>
       {pp ? fmtPp(v) : fmtPct(v)}
     </span>
   );

@@ -40,7 +40,8 @@ function reactionFor(S, e) {
   return { spx: (spx.v / spx.prev - 1) * 100, y10: (y10.v - y10.prev) * 100, y2: y2 ? (y2.v - y2.prev) * 100 : null };
 }
 
-const sg = (v, dp = 0, u = "") => (v === null || v === undefined ? "n/a" : `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(dp)}${u}`);
+const sg = (v, dp = 0, u = "") => (v === null || v === undefined ? "n/a"
+  : `${Number(Math.abs(v).toFixed(dp)) === 0 ? "±" : v > 0 ? "+" : "−"}${Math.abs(v).toFixed(dp)}${u}`);
 
 export function releaseOutcomes(S, consensus = {}, today = new Date().toISOString().slice(0, 10)) {
   return MACRO_EVENTS.filter(e => e.release).map(e => {

@@ -3,8 +3,9 @@
 ## Watchlist (the ◎ Watchlist tab — second after Macro)
 
 A names board built like the Macro cover: a *Bottom line* of six questions answered from the board's own numbers
-(unusual moves, which gauges moved, anything at my buy levels, anything at sell or risk levels, unusual news flow,
-what reports in the next 14 days), dismissible alerts, then one row per name. Names can be tracked as **invest**,
+(unusual moves, which gauges moved — with a by-country line under your groups —, anything at my buy levels, anything
+at sell or risk levels, unusual news flow, what reports in the next 3 weeks, one date per line), alerts (closed with ×),
+then one row per name. The *Coming up* card runs 45 days, as the Macro calendar does. Names can be tracked as **invest**,
 **gauge**, **factor** or **index** — a thesis or levels are optional — and put into **groups** that read as
 equal-weighted baskets (each group's header row shows the basket's 1D / 1W / 1M / YTD and its move against the index).
 The board groups names **by country** by default (Gloomberg's country for the company, else the listing's market;
@@ -29,7 +30,7 @@ local-language name, short names, custom news query, mute — live in `gm_kv` (`
 | Price, 1D / 1W / 1M / YTD, 1Y line, 52-week position, σ of today's move | Yahoo spark (`/api/watch?kind=quotes`, CDN 5 min); London pence converted to pounds | SECONDARY-reliable |
 | vs IDX | the name's 1M change minus its home index's (TOPIX via the 1306.T ETF, STI, S&P 500, FTSE 100, CAC 40, DAX, Hang Seng, ASX 200, TSX…; `src/data/watchMarkets.js`), or a benchmark you set per name (e.g. `^SOX`) | SECONDARY-reliable |
 | P/E (trailing, forward), P/B, yield, market cap, ADV, earnings date | Yahoo v7 quote **through Gloomberg's `yahoo-proxy` edge function**, which already handles Yahoo's cookie/crumb (CDN 4 h) | SECONDARY-reliable |
-| TO TARGET (your levels) | Gloomberg watchlist `alert_price` (buy at/below); thesis entry, Munger (buy), exit (sell), invalidation (risk); holding target (sell), stop (risk). Shown as the move the price needs to reach the nearest one — *buy −3.0%* = must fall 3%, *exit +12%* = 12% upside; *✓ buy* / *✓ exit* / *✗ stop* once there | your records |
+| TO TARGET (your levels) | Gloomberg watchlist `alert_price` (buy at/below); thesis entry, Munger (buy), exit (sell), invalidation (risk); holding target (sell), stop (risk). Shown as the move the price needs to reach the nearest one — *−3.0% to buy* = must fall 3%, *+12% to exit* = 12% upside; *✓ buy* / *✓ exit* / *✗ stop* once there | your records |
 | Results / ex-dividend dates | thesis `next_results_date` first, else Yahoo's earnings date (marked *est.*); Gloomberg `dividend_data` | your records / SECONDARY |
 | TSE liquidity tier | Gloomberg `digest_companies` (.T names) | your records |
 | News | Google News, English **and** the home-market language (`"full name" OR "short name"`, 7 days), plus this app's own feeds; only headlines that name the company | SECONDARY |
@@ -124,7 +125,17 @@ the distance still to go; a click opens the test, the "no action unless" guard, 
 Rule 10 (#17) is met when good news *fails* to lift the market, so it sits on the equity ▼ side, and a bottom needs it
 quiet. Signal numbers and ids are unchanged, so alerts, Telegram and the decision log keep their history.
 
-On the *Bottom line*, *What's next?* lists the key dates one per line at every width.
+On the *Bottom line*, *What does the playbook say to do?* reads the board's verdicts ("Long US bonds: wait · Equity
+risk: hold", plus any specific trade met) and names what is met or partly met and your next call; *What's next?* lists
+the key dates of the next 3 weeks one per line (first 8, then *+N more*).
+
+**Same conventions as the Watchlist** — header order: Bottom line, then alerts (inside the header card), then the AI
+read; the triggers board follows, then the scenario odds (their evidence counts come from the board). Alerts use the
+same row on both pages (`components/macro/AlertRow.jsx`): ACT alerts ask what you did for the decision log; WATCH and
+INFO close with ×. **Colours for moves** are one rule on both pages (`macroStyles.js`, key in each header): prices —
+equities, commodities, FX — green up / red down; yields, spreads, volatility and ratios grey; an unusual move bold on
+an amber tint. Explanations sit behind the ⓘ or a tap-able tip rather than in subtitles; a selected chip is black, red
+is kept for alerts and actions; a zero move reads ±.
 
 **Why Yahoo tiles went blank (fixed 23 Nov 2026)** — Yahoo throttles per IP *and* User-Agent. The adapter sent a stock
 Chrome User-Agent from Vercel's shared AWS IPs, one request per symbol: tested from the build sandbox, the Chrome string

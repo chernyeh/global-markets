@@ -1,5 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import BottomLine from "../macro/BottomLine.jsx";
+import AlertRow, { Dismiss } from "../macro/AlertRow.jsx";
+import ColourKey from "../macro/ColourKey.jsx";
 import Tip from "../macro/Tip.jsx";
 import { Dots, timeAgo } from "../helpers.jsx";
 import { C, MONO, SERIF, card, kickerStyle, smallMono, chipBtn, inputStyle, useFs } from "../macro/macroStyles.js";
@@ -9,7 +11,6 @@ import NamesBoard from "./NamesBoard.jsx";
 import AddName from "./AddName.jsx";
 import { fmtDay, LANG_TAG } from "./watchFormat.js";
 
-const SEV = { act: C.red, watch: C.amber, info: C.blue };
 const localDay = ms => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
 function KeyPrompt({ state, setAppKey }) {
@@ -40,9 +41,9 @@ function Alerts({ w }) {
   return (
     <div style={{ borderTop: `1px solid ${C.line2}`, marginTop: 8, paddingTop: 8 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 3 }}>
-        <Tip tip={{ t: "Alerts", d: "A level fires once when the price crosses it, and again only after the price has moved 1% back and crossed again. A move of 3σ or more fires once a day. Names you mute raise none.",
-          r: "Dismiss with × — nothing needs a decision logged. Telegram (from the scheduled server check, every 3 hours on weekdays) sends what you tick here." }}>
-          <span style={kickerStyle(fs)}>ALERTS · 7 DAYS{w.alerts.length ? ` · ${w.alerts.length}` : ""}</span>
+        <Tip underline={false} tip={{ t: "Alerts", d: "A level fires once when the price crosses it, and again only after the price has moved 1% back and crossed again. A move of 3σ or more fires once a day. Names you mute raise none. Alerts are kept for 7 days.",
+          r: "Close with × — nothing needs a decision logged (that is for the Macro tab's ACT alerts). Telegram (from the scheduled server check, every 3 hours on weekdays) sends what you tick here." }}>
+          <span style={{ ...kickerStyle(fs), ...(w.alerts.length ? {} : { color: C.ink }) }}>ALERTS{w.alerts.length ? ` · ${w.alerts.length}` : ""}</span>
         </Tip>
         <span style={{ marginLeft: "auto", display: "flex", gap: 4, alignItems: "center" }}>
           <span style={smallMono(fs)}>Telegram:</span>
@@ -55,20 +56,8 @@ function Alerts({ w }) {
           {w.alerts.length > 0 && <button onClick={() => w.dismiss(w.alerts.map(a => a.id))} style={chipBtn(false, C.ink)}>dismiss all</button>}
         </span>
       </div>
-      {list.map(a => (
-        <div key={a.id} style={{ display: "flex", gap: 8, alignItems: "baseline", padding: "3px 0", borderBottom: `1px solid ${C.line2}` }}>
-          <span style={{ color: SEV[a.sev] || C.mute, fontSize: fs(9) }} aria-label={a.sev}>●</span>
-          <span style={{ ...smallMono(fs), whiteSpace: "nowrap" }}>{timeAgo(a.at)}</span>
-          <span style={{ flex: 1, minWidth: 0 }}>
-            <span style={{ fontFamily: SERIF, fontSize: fs(12.5), color: C.ink, fontWeight: 600 }}>{a.title}</span>
-            {a.detail && <span style={{ fontFamily: MONO, fontSize: fs(9.5), color: C.mute, marginLeft: 6 }}>{a.detail}</span>}
-            {a.server && <span style={{ ...smallMono(fs, C.blue), marginLeft: 6 }}>{a.pushed ? "sent to Telegram" : "server check"}</span>}
-          </span>
-          <button onClick={() => w.dismiss(a.id)} aria-label="Dismiss" title="Dismiss"
-            style={{ border: "none", background: "none", color: C.faint, cursor: "pointer", fontSize: fs(13), lineHeight: 1, padding: "0 2px" }}>×</button>
-        </div>
-      ))}
-      {!w.alerts.length && <div style={{ ...smallMono(fs), padding: "2px 0" }}>None. Levels and big moves will show here.</div>}
+      {list.map(a => <AlertRow key={a.id} a={a} controls={<Dismiss onClick={() => w.dismiss(a.id)} />} />)}
+      {!w.alerts.length && <div style={{ ...smallMono(fs), padding: "2px 0" }}>None. Level crossings and big moves will show here.</div>}
       {w.alerts.length > 6 && <button onClick={() => setAll(x => !x)} style={{ ...chipBtn(false, C.ink), marginTop: 4 }}>{all ? "show fewer" : `+ ${w.alerts.length - 6} more`}</button>}
     </div>
   );
@@ -76,7 +65,8 @@ function Alerts({ w }) {
 
 function ComingUp({ rows, today }) {
   const fs = useFs();
-  const horizon = new Date(Date.parse(`${today}T00:00:00Z`) + 31 * 86400000).toISOString().slice(0, 10);
+  // 45 days, as the Macro calendar.
+  const horizon = new Date(Date.parse(`${today}T00:00:00Z`) + 45 * 86400000).toISOString().slice(0, 10);
   const ev = [];
   for (const r of rows) {
     if (r.nextResults?.date >= today && r.nextResults.date <= horizon) ev.push({ d: r.nextResults.date, r, what: "results", src: `${r.nextResults.src}${r.nextResults.est ? " est." : ""}` });
@@ -87,7 +77,7 @@ function ComingUp({ rows, today }) {
     <div style={{ ...card, padding: "12px 14px", minWidth: 0 }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 4 }}>
         <Tip tip={{ t: "Dated events", d: "Results dates from your thesis where one exists (else Yahoo's earnings calendar; est. = Yahoo's estimate, not yet confirmed by the company) and declared ex-dividend dates from Gloomberg." }}>
-          <span style={kickerStyle(fs)}>COMING UP · 30 DAYS</span>
+          <span style={kickerStyle(fs)}>COMING UP · NEXT 45 DAYS</span>
         </Tip>
       </div>
       {ev.length ? ev.slice(0, 24).map((e, i) => (
@@ -98,7 +88,7 @@ function ComingUp({ rows, today }) {
           </span>
           <span style={smallMono(fs, e.src.includes("est.") ? C.amber : C.mute)}>{e.src}</span>
         </div>
-      )) : <div style={{ ...smallMono(fs), padding: "6px 0" }}>Nothing dated in the next 30 days.</div>}
+      )) : <div style={{ ...smallMono(fs), padding: "6px 0" }}>Nothing dated in the next 45 days.</div>}
     </div>
   );
 }
@@ -152,13 +142,13 @@ function Health({ w }) {
   return (
     <div style={{ ...card, padding: "8px 14px", display: "flex", flexWrap: "wrap", gap: "2px 14px", ...smallMono(fs) }}>
       <span>Gloomberg: {l ? `synced ${fmtStamp(w.listAt)} · ${l.watch.length} watchlist · ${l.hold.length} held · ${Object.keys(l.theses || {}).length} theses` : "not loaded"}{w.listErr && !["no-key", "bad-key"].includes(w.listErr) ? <b style={{ color: C.red }}> · ⚠ {w.listErr}</b> : null}</span>
-      <span title="Yahoo Finance spark endpoint · SECONDARY-reliable">prices {priced}/{rows.length}{w.quotesMeta.at ? ` · ${fmtStamp(w.quotesMeta.at)}` : ""}{w.quotesMeta.error ? <b style={{ color: C.red }}> ⚠ {w.quotesMeta.error}</b> : null}</span>
-      <span title="Yahoo v7 quote through Gloomberg's yahoo-proxy edge function · SECONDARY-reliable">valuations {valued}/{rows.length}{w.fundMeta.error ? <b style={{ color: C.red }}> ⚠ {w.fundMeta.error}</b> : null}</span>
-      <span title="Google News RSS · SECONDARY">news {newsDone}/{newsable.length}{w.newsBusy ? " · loading" : ""}</span>
-      {noPrice.length > 0 && <span style={{ color: C.amber }} title={noPrice.map(r => `${r.ticker}: ${w.quotesMeta.errors?.[r.ticker] || "no data"}`).join("\n")}>no price: {noPrice.map(r => r.ticker).join(", ")}</span>}
-      {stale.length > 0 && <span style={{ color: C.amber }} title="Yahoo has not updated these for over 5 days">stale: {stale.map(r => r.ticker).join(", ")}</span>}
-      {rows.some(r => r.unitsOff) && <span style={{ color: C.amber }} title="A level more than 20× away from the price — probably pence vs pounds or a split. Not compared or alerted until fixed in Gloomberg.">check level units: {rows.filter(r => r.unitsOff).map(r => r.ticker).join(", ")}</span>}
-      {ccy.length > 0 && <span style={{ color: C.amber }} title="A thesis or holding level is in a different currency from the quote, so it isn't compared or alerted">level currency ≠ quote: {ccy.map(r => r.ticker).join(", ")}</span>}
+      <Tip underline={false} tip="Yahoo Finance spark endpoint · SECONDARY-reliable"><span>prices {priced}/{rows.length}{w.quotesMeta.at ? ` · ${fmtStamp(w.quotesMeta.at)}` : ""}{w.quotesMeta.error ? <b style={{ color: C.red }}> ⚠ {w.quotesMeta.error}</b> : null}</span></Tip>
+      <Tip underline={false} tip="Yahoo v7 quote through Gloomberg's yahoo-proxy edge function · SECONDARY-reliable"><span>valuations {valued}/{rows.length}{w.fundMeta.error ? <b style={{ color: C.red }}> ⚠ {w.fundMeta.error}</b> : null}</span></Tip>
+      <Tip underline={false} tip="Google News RSS · SECONDARY"><span>news {newsDone}/{newsable.length}{w.newsBusy ? " · loading" : ""}</span></Tip>
+      {noPrice.length > 0 && <Tip underline={false} tip={{ t: "Why no price", d: noPrice.map(r => `${r.ticker}: ${w.quotesMeta.errors?.[r.ticker] || "no data"}`).join(" · ") }}><span style={{ color: C.amber }}>no price: {noPrice.map(r => r.ticker).join(", ")}</span></Tip>}
+      {stale.length > 0 && <Tip underline={false} tip="Yahoo has not updated these for over 5 days"><span style={{ color: C.amber }}>stale: {stale.map(r => r.ticker).join(", ")}</span></Tip>}
+      {rows.some(r => r.unitsOff) && <Tip underline={false} tip="A level more than 20× away from the price — probably pence vs pounds or a split. Not compared or alerted until fixed in Gloomberg."><span style={{ color: C.amber }}>check level units: {rows.filter(r => r.unitsOff).map(r => r.ticker).join(", ")}</span></Tip>}
+      {ccy.length > 0 && <Tip underline={false} tip="A thesis or holding level is in a different currency from the quote, so it isn't compared or alerted"><span style={{ color: C.amber }}>level currency ≠ quote: {ccy.map(r => r.ticker).join(", ")}</span></Tip>}
     </div>
   );
 }
@@ -189,7 +179,7 @@ export default function NamesView({ w, setAppKey }) {
               <span style={{ fontFamily: SERIF, fontSize: fs(16), color: C.ink, fontWeight: 700 }}>Watchlist Monitor</span>
             </div>
             <div style={{ ...smallMono(fs), marginTop: 1 }}>
-              {rows.length} names ({l.watch.length} watchlist · {l.hold.length} held · {rows.filter(r => r.thesis).length} with thesis) · prices to {lastPx ? fmtDay(lastPx) : "—"} · <Tip tip={SYNC_TIP} underline={false}>synced {fmtStamp(w.listAt)}</Tip>
+              {rows.length} names ({l.watch.length} watchlist · {l.hold.length} held · {rows.filter(r => r.thesis).length} with thesis) · prices to {lastPx ? fmtDay(lastPx) : "—"} · <Tip tip={SYNC_TIP} underline={false}>synced {fmtStamp(w.listAt)}</Tip> · <ColourKey />
               {w.alerts.length > 0 && <span style={{ color: C.red }}> · {w.alerts.length} alert{w.alerts.length > 1 ? "s" : ""}</span>}
             </div>
           </div>
