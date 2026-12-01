@@ -349,6 +349,25 @@ const longDate = s => {
 };
 const signedNum = s => num(String(s).replace(/[−–]/g, "-"));
 
+// The page's probability matrix ("heat map"): one column per meeting, one row
+// per policy-rate level, each column summing to 100%. Cells carry the level and
+// probability in their title ("4.13% · 28.4"), in row-major order. Returned per
+// column: { label, dist: { "4.13": 28.4, … } } — the distribution of the rate in
+// force after that meeting, so later columns include earlier meetings' moves.
+export function parseCbwMatrix(html) {
+  const i = html.indexOf("class=cbw-hm-wrap");
+  if (i < 0) return null;
+  const block = html.slice(i, i + 60000);
+  const cols = [...block.matchAll(/class=cbw-hm-col[^>]*>([^<]*)</g)].map(m => m[1].trim()).filter(Boolean);
+  const cells = [...block.matchAll(/class=cbw-hm-cell[^>]*title="([\d.]+)%\s*(?:&#183;|·)\s*([\d.]+)"/g)].map(m => [m[1], Number(m[2])]);
+  if (!cols.length || !cells.length || cells.length % cols.length) return null;
+  const out = cols.map(label => ({ label, dist: {} }));
+  cells.forEach(([lvl, p], k) => { if (p > 0) out[k % cols.length].dist[Number(lvl).toFixed(2)] = p; });
+  // Today's level is the outlined row (for the Fed this is the range midpoint, e.g. 3.88%).
+  const cur = block.match(/class="cbw-hm-lvl cbw-hm-current">([\d.]+)%/);
+  return { cols: out, current: cur ? Number(cur[1]) : null };
+}
+
 export function parseCbw(html) {
   const cell = (chunk, re) => (chunk.match(re) || [])[1];
   const row = (chunk, dateRe, levelRe, splitRe) => {
@@ -371,12 +390,18 @@ export function parseCbw(html) {
   const text = html.replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   const asOfM = text.match(/Data as of ([A-Za-z]+ \d{1,2}, \d{4}|\d{4}-\d{2}-\d{2})/);
   const rateM = text.match(/Current (?:ECB |BoJ )?(?:Federal Funds|Deposit Facility|Policy) Rate\s*([\d.]+)\s*%/);
+  // Attach each meeting's distribution: columns follow the rows' order; check the month.
+  const matrix = parseCbwMatrix(html);
+  if (matrix && matrix.cols.length === meetings.length) {
+    const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    meetings.forEach((m, k) => { if (matrix.cols[k].label.startsWith(MON[Number(m.date.slice(5, 7)) - 1])) m.dist = matrix.cols[k].dist; });
+  }
   // The rate the pricing table starts from: first meeting's expected level less
   // its priced step. The pages' prose "current rate" lines can be stale.
   const f = meetings[0];
   const baseRate = f ? Math.round((f.level - f.stepBp / 100) * 100) / 100 + 0 : null; // + 0 turns −0 into 0
   const asOf = asOfM ? (/^\d{4}-/.test(asOfM[1]) ? asOfM[1] : longDate(asOfM[1])) : null;
-  return { meetings, totalBp, asOf, currentRate: rateM ? num(rateM[1]) : null, baseRate };
+  return { meetings, totalBp, asOf, currentRate: rateM ? num(rateM[1]) : null, baseRate, distLevel: matrix?.current ?? null };
 }
 
 async function fetchCbw(ids, { signal }) {
@@ -628,23 +653,29 @@ export function parseMptRows(sheetTail, strings) {
       const [, col, attrs, v, t] = c;
       cells[col] = attrs.includes('t="s"') && v !== undefined ? strings[Number(v)] : (v ?? t ?? "");
     }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(cells.A || "") || !MPT_FIELDS.has(cells.D)) continue;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(cells.A || "") || !(MPT_FIELDS.has(cells.D) || MPT_BAND.test(cells.D || ""))) continue;
     rows.push({ date: cells.A, start: /^\d+(\.\d+)?$/.test(cells.B) ? excelDay(cells.B) : cells.B, range: cells.C, field: cells.D, value: num(cells.E) });
   }
   return rows;
 }
 
+// "Prob: 400bps - 425bps" = chance average SOFR over the window falls in that 25bp band.
+const MPT_BAND = /^Prob: (\d+)bps - (\d+)bps$/;
 const MPT_KEY = { "Rate: mean": "mean", "Rate: mode": "mode", "Rate: 25th percentile": "p25", "Rate: 75th percentile": "p75", "Prob: cut": "pCut", "Prob: hike": "pHike" };
 export function summariseMpt(rows) {
   const dates = [...new Set(rows.map(r => r.date))].sort();
-  const snap = date => {
+  // bands (latest snapshot only, to keep the payload small): { lowerBp: probability% }
+  const snap = (date, bands = false) => {
     if (!date) return null;
     const byStart = {};
     let range = null;
     for (const r of rows) {
       if (r.date !== date) continue;
       range = r.range;
-      (byStart[r.start] ||= { start: r.start })[MPT_KEY[r.field]] = r.value;
+      const w = (byStart[r.start] ||= { start: r.start });
+      const band = r.field.match(MPT_BAND);
+      if (!band) w[MPT_KEY[r.field]] = r.value;
+      else if (bands && r.value >= 0.05) (w.bands ||= {})[band[1]] = r.value;
     }
     return { asOf: date, targetRange: range, windows: Object.values(byStart).sort((a, b) => (a.start < b.start ? -1 : 1)) };
   };
@@ -653,7 +684,7 @@ export function summariseMpt(rows) {
   // pricing for a given quarter has moved (the file goes back to March 2023).
   const back = days => [...dates].reverse().find(d => d <= isoDay(Date.parse(`${latest}T00:00:00Z`) - days * DAY));
   const priors = Object.fromEntries([["w1", 7], ["m1", 30], ["m3", 91], ["m6", 182]].map(([k, n]) => [k, snap(back(n))]));
-  return { ...snap(latest), prior: priors.w1, priors };
+  return { ...snap(latest, true), prior: priors.w1, priors };
 }
 
 async function fetchMpt(ids, { signal }) {
