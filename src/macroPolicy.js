@@ -100,11 +100,7 @@ export function stepOdds(s) {
 }
 
 const MONS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const monY = d => `${MONS[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`;
 const pc = p => (p >= 99.5 ? ">99%" : p < 0.5 ? "<1%" : `${Math.round(p)}%`);
-const single = k => ["a cut", "no change", "a 25bp hike", "a 50bp hike", "a 75bp hike", "a hike of 100bp or more"][k + 1];
-export const totalLabel = k => ["a cut below today's rate", "no change from today", "+25bp (one hike)", "+50bp (two hikes)",
-  "+75bp (three hikes)", "+100bp or more"][k + 1];
 
 // Structured outlook for one bank (null without Central Bank Watch data).
 export function bankOutlook(path, bank) {
@@ -120,51 +116,45 @@ export function bankOutlook(path, bank) {
   };
 }
 
-// The lines the briefing and the cards show, each with a label saying which kind
-// of number it is. `mpt` adds the Fed's options tail. → [{ label, text }]
+// Short lines for the briefing and the cards: [{ label, text }]. The first is one
+// meeting ("+25bp 97% (+50bp 3%)"); "another" marks a move AT a later meeting;
+// "total" marks the change from today's rate by then. `mpt` adds the Fed's options tail.
+const one = k => ["cut", "hold", "+25bp", "+50bp", "+75bp", "+100bp+"][k + 1];
+const tot = k => ["below today", "no change", "+25bp", "+50bp", "+75bp", "+100bp+"][k + 1];
+const monYY = d => `${MONS[Number(d.slice(5, 7)) - 1]}-${d.slice(2, 4)}`;
 export function outlookItems(o, { mpt = null } = {}) {
   if (!o) return [];
   const out = [];
-  // 1. This meeting — a single meeting, so "at" and "in total" coincide.
   const r0 = rankOutcomes(o.next.odds, 0);
   if (r0.length) {
-    const top = r0[0];
-    const verb = top.p >= 90 ? "fully priced" : top.p >= 65 ? "likely" : top.p >= 50 ? "slightly favoured" : "the most likely outcome";
-    const tails = r0.slice(1).filter(x => x.p >= 1).map(x => `${single(x.k)} ${pc(x.p)}`);
-    if (top.k !== 0 && !r0.slice(1).some(x => x.k === 0 && x.p >= 1)) tails.push(`no change ${pc(o.next.odds?.[0] || 0)}`);
-    out.push({ label: `This meeting · ${fmtDay(o.next.date)}`, text: `${cap(single(top.k))} ${verb} (${pc(top.p)})${tails.length ? `; ${tails.join("; ")}` : ""}.` });
+    const [top, ...rest] = r0;
+    const alt = rest.filter(x => x.p >= 1);
+    const close = alt[0] && alt[0].p >= 25;
+    out.push({ label: fmtDay(o.next.date), text: `${one(top.k)} ${pc(top.p)}${close ? ` vs ${one(alt[0].k)} ${pc(alt[0].p)}` : alt.length ? ` (${alt.slice(0, 2).map(x => `${one(x.k)} ${pc(x.p)}`).join(", ")})` : ""}` });
   } else {
-    out.push({ label: `This meeting · ${fmtDay(o.next.date)}`, text: `${o.next.stepBp >= 0 ? "+" : "−"}${Math.abs(Math.round(o.next.stepBp))}bp priced.` });
+    out.push({ label: fmtDay(o.next.date), text: `${o.next.stepBp >= 0 ? "+" : "−"}${Math.abs(Math.round(o.next.stepBp))}bp priced` });
   }
-  // 2. The meeting after — its own move first, then where the total stands after it.
   const f = o.following;
   if (f?.at) {
-    const at = f.at.dir === 0 ? "No further move priced at this meeting."
-      : f.at.p50 >= 1 ? `A further 25bp ${f.at.dir > 0 ? "hike" : "cut"} fully priced at this meeting, ${pc(f.at.p50)} odds of 50bp.`
-      : `${pc(f.at.p25)} odds of a further 25bp ${f.at.dir > 0 ? "hike" : "cut"} at this meeting.`;
+    const at = f.at.dir === 0 ? "no move priced"
+      : `another ${f.at.dir > 0 ? "+" : "−"}25bp ${pc(f.at.p25)}${f.at.p50 >= 1 ? ` (${f.at.dir > 0 ? "+" : "−"}50bp ${pc(f.at.p50)})` : ""}`;
     const rt = rankOutcomes(f.total, 1);
-    const tot = rt.length ? ` Total change from today after it: ${rt.slice(0, 3).map(x => `${totalLabel(x.k)} ${pc(x.p)}`).join("; ")}.` : "";
-    out.push({ label: `Next meeting · ${fmtDay(f.date)}`, text: at + tot });
+    const none = f.total?.[0] || 0;
+    out.push({ label: fmtDay(f.date), text: `${at}${rt.length ? ` → total ${tot(rt[0].k)} (${pc(rt[0].p)})` : ""}${rt.length && rt[0].k !== 0 && none >= 5 ? `, none at all ${pc(none)}` : ""}` });
   }
-  // 3. The path — total priced by the last meeting shown, consensus first, then tails.
   const h = o.horizon;
   if (h) {
-    const rh = rankOutcomes(h.total, 1);
-    const hikes = Math.round(h.totalBp / 25);
-    const odds = rh.filter(x => x.p >= 5).slice(0, 3).map(x => `${totalLabel(x.k)} ${pc(x.p)}`);
-    out.push({ label: `Path · to ${monY(h.date)}`, text: `${h.totalBp >= 0 ? "+" : "−"}${Math.abs(Math.round(h.totalBp))}bp in total from today${hikes ? ` (≈${Math.abs(hikes)} ${hikes > 0 ? "hike" : "cut"}${Math.abs(hikes) === 1 ? "" : "s"}, rate ≈${h.level.toFixed(2)}%)` : ""}.`
-      + (odds.length ? ` Most likely ${odds[0]}${odds.length > 1 ? `; then ${odds.slice(1).join("; ")}` : ""}.` : "") });
+    const rh = rankOutcomes(h.total, 1).filter(x => x.p >= 10).slice(0, 3);
+    const n = Math.round(h.totalBp / 25);
+    out.push({ label: `by ${monYY(h.date)}`, text: `${h.totalBp >= 0 ? "+" : "−"}${Math.abs(Math.round(h.totalBp))}bp total${n ? ` (≈${Math.abs(n)} ${n > 0 ? "hike" : "cut"}${Math.abs(n) === 1 ? "" : "s"})` : ""}${rh.length ? ` · ${rh.map(x => `${tot(x.k)} ${pc(x.p)}`).join(", ")}` : ""}` });
   }
-  // 4. Fed only: what options price beyond the swaps — both tails, by the furthest quarter shown.
   const w = mpt?.windows?.slice(0, 5).filter(x => x.bands).pop();
   if (w) {
     const b = bandOdds(w.bands, mpt.targetRange) || {};
     const cut = b[-1] || 0, big = b[4] || 0;
-    if (cut >= 5 || big >= 20) out.push({ label: `Options tail · ${monY(w.start)} qtr`,
-      text: `SOFR options: ${pc(cut)} odds of a rate below today's range; ${pc(big)} of +100bp or more.` });
+    if (cut >= 5 || big >= 20) out.push({ label: "options", text: `${monYY(w.start)} qtr: cut ${pc(cut)}, +100bp+ ${pc(big)}` });
   }
   return out;
 }
-const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
 // Same content as plain sentences (card headline, AI digest).
 export const outlookSentences = (o, opts) => outlookItems(o, opts).map(x => `${x.label}: ${x.text}`);

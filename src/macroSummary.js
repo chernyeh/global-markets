@@ -62,11 +62,11 @@ export function bottomLine({ S, results, paths, mpt = null, today, userEvents = 
   const nextOdds = outlooks.map(({ o }) => rankOutcomes(o?.next?.odds, 0)[0]).filter(Boolean);
   const allHike = nextOdds.length === 3 && nextOdds.every(x => x.k > 0);
   rows.push({ id: "cb", q: "What will central banks do?",
-    a: allHike ? "All three are priced to hike again this month" : nextOdds.some(x => x.k < 0) ? "Mixed — a cut is priced somewhere" : "Next moves",
+    a: allHike ? "All three priced to hike this month" : nextOdds.some(x => x.k < 0) ? "Mixed — a cut priced somewhere" : "Next moves",
     tone: allHike ? "warn" : "neutral",
     lines: outlooks.filter(x => x.o).map(({ b, o }) => ({ who: names[b], items: outlookItems(o, { mpt: b === "fed" ? mpt : null }) })),
     detail: outlooks.every(x => !x.o) ? "market pricing not loaded this refresh" : null,
-    tip: { t: "How to read these odds", d: "\"At that meeting\" = the move decided at that meeting alone. \"In total\" = the change from today's rate once that meeting is done, including every earlier meeting. The first meeting's odds are both at once.",
+    tip: { t: "How to read these lines", d: "Line 1 = the next meeting alone. \"another +25bp 70%\" = odds of a further hike AT that later meeting. \"total\" = the change from today's rate by then, all meetings included — \"total +50bp (69%)\" means two hikes in all, not a 50bp move. \"none at all\" = no change from today by then.",
       r: "Odds from overnight-index swaps (Central Bank Watch); the Fed line adds what SOFR options price beyond the swaps (Atlanta Fed). Every meeting is in the Fed, ECB and BoJ cards below." } });
 
   // 4. Inflation

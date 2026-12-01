@@ -47,14 +47,14 @@ export default function BottomLine({ rows }) {
                 <span aria-hidden="true" style={{ fontSize: fs(10), marginRight: 5, verticalAlign: 1 }}>{DOT[r.tone] || "○"}</span>{r.a}
               </span>
               {r.lines && (
-                <span style={{ display: "block", marginTop: 3 }}>
+                <span style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(280px,100%),1fr))", gap: "4px 18px", marginTop: 3 }}>
                   {r.lines.map((l, i) => (
-                    <span key={i} style={{ display: "block", marginTop: i ? 6 : 0 }}>
-                      <b style={{ display: "block", fontFamily: MONO, fontSize: fs(10), color: C.red, letterSpacing: "0.06em" }}>{l.who.toUpperCase()}</b>
+                    <span key={i} style={{ display: "block", minWidth: 0 }}>
+                      <b style={{ display: "block", fontFamily: MONO, fontSize: fs(9.5), color: C.red, letterSpacing: "0.06em" }}>{l.who.toUpperCase()}</b>
                       {(l.items || []).map((it, j) => (
-                        <span key={j} style={{ display: "flex", flexWrap: "wrap", gap: "0 10px", alignItems: "baseline", lineHeight: 1.45 }}>
-                          <span style={{ flex: "0 0 170px", fontFamily: MONO, fontSize: fs(9.5), color: C.sub }}>{it.label}</span>
-                          <span style={{ flex: "1 1 260px", minWidth: 0, fontFamily: SERIF, fontSize: fs(12.5), color: C.ink }}>{it.text}</span>
+                        <span key={j} style={{ display: "grid", gridTemplateColumns: `${fs(62)}px minmax(0,1fr)`, gap: 6, alignItems: "baseline", lineHeight: 1.4 }}>
+                          <span style={{ fontFamily: MONO, fontSize: fs(9), color: C.sub, whiteSpace: "nowrap" }}>{it.label}</span>
+                          <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.ink }}>{it.text}</span>
                         </span>
                       ))}
                     </span>
