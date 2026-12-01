@@ -110,9 +110,18 @@ chosen in the header, from a digest of the page's own numbers.
 **Reading the page** — the header's *Bottom line* answers six questions from the page's own numbers (no
 model involved, `src/macroSummary.js`); the AI read is optional and folded. Every row name, card title and
 small-caps label has a hover (tap on a phone) explanation from `src/data/macroGlossary.js`, so the page
-itself carries little explanatory text. The signals board is titled *Playbook triggers*: each column is a
-question (has the yield peak arrived? can yields go higher? add risk? cut risk? market bottom?) with its
-met-count and the action it unlocks.
+itself carries little explanatory text. The signals board is titled *Playbook triggers* and is grouped by the
+position each signal changes (`DECISIONS` / `TRADES` in `src/data/macroSignals.js`, verdicts in
+`src/macroDecisions.js`): a verdict line (what fired and where, closest to firing, your calls by the date they get
+decided), then **Long US bonds** and **Equity risk** — each with a ▲ side (add) and a ▼ side (cut or hold off), the
+trade written out and a verdict chip (*wait*, *add the first third*, *buy in thirds*, *hold off*; *hold*, *cut
+further*, *deploy next tranche*, *mixed*) — then **Specific trades** (energy → oil users, France as one OAT–Bund range
+with the 100bp and 200bp lines, China supply chain, AI hardware / Korea–Taiwan EM, USD cash). Every row shows now and
+the distance still to go; a click opens the test, the "no action unless" guard, the source and your controls.
+Rule 10 (#17) is met when good news *fails* to lift the market, so it sits on the equity ▼ side, and a bottom needs it
+quiet. Signal numbers and ids are unchanged, so alerts, Telegram and the decision log keep their history.
+
+On the *Bottom line*, *What's next?* lists the key dates one per line at every width.
 
 **Why Yahoo tiles went blank (fixed 23 Nov 2026)** — Yahoo throttles per IP *and* User-Agent. The adapter sent a stock
 Chrome User-Agent from Vercel's shared AWS IPs, one request per symbol: tested from the build sandbox, the Chrome string

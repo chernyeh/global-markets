@@ -78,13 +78,16 @@ export function rule10Signal(S, consensus, today) {
   const outs = releaseOutcomes(S, consensus, today).filter(o => o.verdict !== "upcoming");
   const recent = outs.filter(o => (Date.parse(today) - Date.parse(o.event.date)) / 86400000 <= 30);
   const good = recent.filter(o => o.verdict.startsWith("good-")).sort((a, b) => (a.event.date < b.event.date ? 1 : -1))[0];
+  const day = d => `${Number(d.slice(8, 10))} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(d.slice(5, 7)) - 1]}`;
   if (good) {
-    return { status: good.verdict === "good-failed" ? "met" : good.verdict === "good-mixed" ? "partial" : "not", value: good.text, asOf: good.event.date };
+    const word = { "good-failed": "failed to lift", "good-mixed": "mixed reaction", "good-lifted": "good news lifted" }[good.verdict];
+    return { status: good.verdict === "good-failed" ? "met" : good.verdict === "good-mixed" ? "partial" : "not", value: good.text, asOf: good.event.date,
+      short: `${good.event.release.label}: ${word} (${day(good.event.date)})` };
   }
   const waiting = recent.find(o => o.verdict === "pending" && o.surprise !== null && o.surprise < 0);
-  if (waiting) return { status: "na", asOf: null, value: `${waiting.text} — check runs once the day's close is in` };
+  if (waiting) return { status: "na", asOf: null, value: `${waiting.text} — check runs once the day's close is in`, short: "benign surprise, reaction pending" };
   const shrug = recent.find(o => o.verdict === "bad-shrugged");
   const anyCons = recent.some(o => o.consensus);
-  return { status: "na", asOf: null,
+  return { status: "na", asOf: null, short: anyCons ? "no benign surprise in 30d" : "no consensus pasted",
     value: shrug ? `no benign surprise in 30 days; note: ${shrug.text}` : anyCons ? "no benign surprise in the last 30 days" : "paste the consensus on the calendar's CPI / PCE / PPI rows to run this check" };
 }

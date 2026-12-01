@@ -94,7 +94,7 @@ export function bottomLine({ S, results, paths, mpt = null, today, userEvents = 
   const next = buildCalendar(userEvents).filter(e => !e.minor && e.date >= today && daysUntil(e.date, today) <= 21).slice(0, 5);
   const dated = next.map(e => ({ label: `${e.approx ? "≈" : ""}${fmtDay(e.date)}`, text: e.label.replace(/ · meeting .*$/, "").replace(/ — .*$/, "") }));
   rows.push({ id: "next", q: "What's next?", a: next.length ? `${next.length} key date${next.length > 1 ? "s" : ""} in the next 3 weeks` : "Nothing major in the next 3 weeks", tone: "neutral",
-    // Stacked one per line on wider screens; phones keep the single run-on line.
+    // Stacked one per line (BottomLine); `detail` keeps the one-line form for the digest.
     list: dated.length ? dated : null,
     detail: dated.map(d => `${d.label} ${d.text}`).join(" · "),
     tip: "Full list, with consensus boxes for the Rule-10 check, in the calendar further down." });

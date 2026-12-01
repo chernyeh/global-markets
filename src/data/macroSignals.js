@@ -17,6 +17,12 @@
 //   action          what the playbook says to do when it is met
 //   guard           "no action unless…" — the check that stops a single print or
 //                   headline from triggering a trade (trading-too-often guard)
+//   due             (signals you set) when the answer arrives: a date, or the next
+//                   FOMC; the board shows it until you set the signal
+//   dueRelease      (data signals) the calendar release that can move it next
+//
+// The board groups the signals by the position they change (DECISIONS and
+// TRADES below); `group` is the playbook's question and feeds the Bottom line.
 
 export const SCENARIOS = [
   { id: "disinf", label: "Disinflation on schedule", short: "Disinflation", weight: 40,
@@ -37,23 +43,23 @@ export const SIGNAL_GROUPS = [
   { id: "peak",    label: "PEAK CONFIRMED", color: "#1b7a3e", blurb: "the 10y peak is in; disinflation on schedule" },
   { id: "notin",   label: "PEAK NOT IN",    color: "#c0392b", blurb: "yields can make new highs" },
   { id: "risk",    label: "ADD RISK",       color: "#1b7a3e", blurb: "conditions the playbook names for adding risk" },
-  { id: "defence", label: "MORE DEFENCE",   color: "#c0392b", blurb: "conditions for cutting risk further" },
-  { id: "bottom",  label: "BOTTOM MARKERS", color: "#8a6a20", blurb: "what marked real lows vs false dawns" },
+  { id: "defence", label: "MORE DEFENCE",   color: "#c0392b", blurb: "conditions for cutting risk further (incl. Rule 10)" },
+  { id: "bottom",  label: "BOTTOM MARKERS", color: "#8a6a20", blurb: "what marked real lows: credit leading, breadth turning" },
 ];
 
 export const SIGNALS = [
   // ── Peak confirmed ───────────────────────────────────────────────────────
-  { id: "s1", n: 1, group: "peak", label: "Fed signals it is done", auto: false, phase: 3,
+  { id: "s1", n: 1, group: "peak", label: "Fed signals it is done", auto: false, phase: 3, due: { fomc: true, what: "FOMC" },
     threshold: "Statement or presser says hikes are over; dots median = current rate",
     supports: ["disinf"], src: "FOMC statement & SEP (PRIMARY) — next: 9 Dec",
     action: "Peak-confirmed signal: add nominal duration in thirds; rate-sensitives (homebuilders, REITs, airlines) become turn-signal trades.",
     guard: "Only with inflation expectations anchored (10y breakeven < 2.5%) — not merely a first cut, which was a false dawn in 2001 and 2007." },
-  { id: "s2", n: 2, group: "peak", label: "Core CPI ≤0.2% m/m, twice", auto: true,
+  { id: "s2", n: 2, group: "peak", label: "Core CPI ≤0.2% m/m, twice", auto: true, dueRelease: "coreCpi",
     threshold: "Two consecutive core CPI prints at ≤0.2% m/m (published, 1dp)",
     supports: ["disinf"], contradicts: ["sticky"], src: "BLS via FRED (CPILFESL)",
     action: "The trigger the playbook names for the yield peak: add the first third of nominal duration.",
     guard: "Check core-services breadth (signal 4) — one soft print alone is not the trigger." },
-  { id: "s3", n: 3, group: "peak", label: "Core PCE falling three months", auto: true,
+  { id: "s3", n: 3, group: "peak", label: "Core PCE falling three months", auto: true, dueRelease: "corePce",
     threshold: "3-month annualised core PCE lower in each of the last three months (my reading of the playbook's wording)",
     supports: ["disinf"], src: "BEA via FRED (PCEPILFE)",
     action: "With signal 1, this is the single fact that moves the stance to the 2002–03 shopping list (financials, EM, HY, best-hit cyclicals).",
@@ -68,7 +74,7 @@ export const SIGNALS = [
     supports: ["disinf"], contradicts: ["sticky", "fiscal"], src: "Federal Reserve Board via FRED (THREEFYTP10)",
     action: "Supply and fiscal premium easing: extend duration from the front end.",
     guard: "Model estimate published with a lag; confirm against the NY Fed (ACM) model before acting." },
-  { id: "s6", n: 6, group: "peak", label: "Refunding holds coupon sizes", auto: false, phase: 3,
+  { id: "s6", n: 6, group: "peak", label: "Refunding holds coupon sizes", auto: false, phase: 3, due: { date: "2027-02-03", approx: true, what: "refunding" },
     threshold: "Treasury keeps coupon auction sizes unchanged at the Feb 2027 refunding",
     supports: ["disinf"], contradicts: ["sticky"], src: "Treasury refunding statement (PRIMARY) — ≈3 Feb 2027",
     action: "Supply leg of the peak case confirmed. Larger coupons (dealers pencil in Feb or May) would instead lift the term premium.",
@@ -102,7 +108,7 @@ export const SIGNALS = [
     src: "ECB monthly 10y yields; your daily paste-in",
     action: "France stress fading: French duration and France-heavy financials come back into scope.",
     guard: "A credible 2027 budget or an ECB signal should accompany it — spread compression on thin news fades." },
-  { id: "s9", n: 9, group: "risk", label: "US–China truce made durable", auto: false, phase: 3,
+  { id: "s9", n: 9, group: "risk", label: "US–China truce made durable", auto: false, phase: 3, due: { date: "2027-01-10", what: "truce expiry" },
     threshold: "Truce extended beyond 10 Jan 2027; rare-earth controls not reactivated",
     src: "USTR / MOFCOM (PRIMARY, Chinese-language for MOFCOM)",
     preset: "China's suspension of rare-earth controls lapsed 10 Nov 2026 — outcome not re-checked in the playbook",
@@ -125,7 +131,7 @@ export const SIGNALS = [
     supports: ["credit"], src: "US Treasury par curve",
     action: "Credit-accident signature: yields peak abruptly, but equities may keep falling (2000, 2007).",
     guard: "A soft CPI also drops the 2y — check credit spreads (signal 13) before reading it as an accident." },
-  { id: "s15", n: 15, group: "defence", label: "Hyperscaler capex cut, revisions negative", auto: false, phase: 3,
+  { id: "s15", n: 15, group: "defence", label: "Hyperscaler capex cut, revisions negative", auto: false, phase: 3, due: { date: "2027-01-26", approx: true, what: "Q4 calls", label: "late Jan" },
     threshold: "Q4 calls (late Jan–Feb 2027) cut 2027 capex vs ≈$935bn consensus",
     supports: ["credit"], src: "Company calls and filings (PRIMARY)",
     action: "Negative for AI hardware and Korea/Taiwan-heavy EM first; potentially positive for the broad market via lower yields.",
@@ -137,12 +143,14 @@ export const SIGNALS = [
     guard: "After Jul 2012 the most-hated assets led for two years — keep the list for after the backstop." },
 
   // ── Bottom markers ───────────────────────────────────────────────────────
+  // Rule 10 (#17) is met when good news FAILS to lift the market — a red flag,
+  // so it sits with the defence signals, and a bottom needs it quiet.
   { id: "s16", n: 16, group: "bottom", label: "Capitulation: credit leads, breadth turns", auto: true,
     threshold: "HY OAS gapped ≥100bp off its 3m low, then ≥10% off its peak; equal-weight beating cap-weight over 1m",
     supports: [], src: "ICE BofA via FRED; RSP/SPY; VIX",
     action: "Deploy the next tranche of the shopping list (financials, EM, high yield, best-hit cyclicals) once credit leads.",
     guard: "Two-thirds of post-war bears made lower lows after a double-digit rebound — tranche in, don't go all at once." },
-  { id: "s17", n: 17, group: "bottom", label: "Rule 10: good news fails to lift", auto: true,
+  { id: "s17", n: 17, group: "defence", label: "Rule 10: good news fails to lift", auto: true, dueRelease: "any",
     threshold: "Latest benign surprise in 30 days (print below your pasted consensus) and, that day, the S&P not up and the 10y not down (Bunds for the euro print); one of the two = partial",
     src: "Calendar releases (BLS/BEA/Eurostat) vs your pasted consensus; same-day S&P, UST, Bund",
     action: "Red flag: sector over-owned or good news already priced.",
@@ -150,3 +158,49 @@ export const SIGNALS = [
 ];
 
 export const SIGNAL_MAP = Object.fromEntries(SIGNALS.map(s => [s.id, s]));
+
+// ── The board: grouped by the position each signal changes ─────────────────
+// Two core decisions, each with a ▲ side (add) and a ▼ side (cut / hold off),
+// then one row per specific trade. Wording comes from the signals' playbook
+// actions above; the verdict rules are in src/macroDecisions.js.
+// A combo row ("s1+s3") is met when both of its signals are.
+export const DECISIONS = [
+  { id: "bonds", label: "LONG US BONDS · DURATION", short: "Long US bonds",
+    tip: { t: "Long US bonds (duration)", d: "Six checks confirm the 10-year yield has peaked (▲); three warnings say it can still go higher (▼).",
+      w: "▲ 4 of 6 met and no ▼: add nominal duration in thirds — signal 2 alone is the playbook's trigger for the first third. Any ▼ met: no long nominal bonds." },
+    up: { ids: ["s1", "s2", "s3", "s4", "s5", "s6"], head: "BUY LONG BONDS", when: "when 4 of 6 are met and no ▼",
+      then: "add nominal duration in thirds — the first third on #2; rate-sensitives (homebuilders, REITs, airlines) become trades" },
+    down: { ids: ["s10", "s11", "s12"], head: "HOLD OFF", when: "if any one is met",
+      then: "no long nominal bonds — T-bills, TIPS, gold and real assets instead" } },
+  { id: "equity", label: "EQUITY RISK · OVERALL", short: "Equity risk",
+    tip: { t: "Equity risk (overall)", d: "▲ what marked real market lows (credit leading the turn, breadth improving) or the Fed-done-plus-PCE combination; ▼ the red flags — credit stress, an abrupt 2y fall, capex cuts, good news failing to lift (Rule 10).",
+      w: "Any ▼ met: cut leveraged and AI-debt exposure further. ▲ #16 met with #17 quiet, or #1 and #3 both met: deploy the next tranche of the shopping list." },
+    up: { ids: ["s16", "s1+s3"], head: "DEPLOY THE NEXT TRANCHE", when: "#16 met and #17 quiet, or #1 + #3",
+      then: "2002–03 shopping list: financials, EM, high yield, best-hit cyclicals — in tranches, not all at once" },
+    down: { ids: ["s13", "s14", "s15", "s17"], head: "CUT FURTHER", when: "if any one is met",
+      then: "cut leveraged and AI-debt exposure; build the distressed shopping list" } },
+];
+
+export const COMBOS = {
+  "s1+s3": { id: "s1+s3", n: "1+3", parts: ["s1", "s3"], label: "Fed done and core PCE falling",
+    threshold: "Signals 1 and 3 both met",
+    action: "The single fact the playbook names for moving the stance to the 2002–03 shopping list (financials, EM, HY, best-hit cyclicals).",
+    guard: "Falling core PCE while the Fed keeps hiking was the Aug 2022 false dawn — it needs both." },
+};
+
+// One row per sleeve: what adds to it (▲) and what cuts it (▼). A signal with
+// `onNot` acts on the ▼ side when you set it "not met" (the truce lapsing).
+export const TRADES = [
+  { id: "energy", label: "Energy → oil users",
+    up: { sig: "s7", when: "Brent below $90* for 5 sessions, curve easing", then: "trim energy at pre-set levels; add airlines, chemicals, consumers" } },
+  { id: "france", label: "France", range: { lo: 100, hi: 200, min: 50, max: 250, unit: "bp", of: "OAT–Bund 10y" },
+    up: { sig: "s8", when: "OAT–Bund below 100bp*", then: "French duration and France-heavy financials back in scope" },
+    down: { sig: "s8b", when: "above 200bp* and no ECB response", then: "stay light French duration and France-heavy financials" } },
+  { id: "china", label: "China supply chain",
+    up: { sig: "s9", when: "truce extended past 10 Jan, controls stay off", then: "lower China-as-supplier risk across holdings" },
+    down: { sig: "s9", onNot: true, when: "rare-earth controls reactivated", then: "more defence in autos, electronics and defence supply chains" } },
+  { id: "ai", label: "AI hardware · Korea/Taiwan EM",
+    down: { sig: "s15", when: "hyperscalers cut 2027 capex on Q4 calls", then: "cut AI hardware and Korea/Taiwan-heavy EM first" } },
+  { id: "usd", label: "USD cash",
+    up: { sig: "s18", when: "USD/SGD up 2%* in 10 sessions", then: "deploy USD dry powder into US assets, not back into SGD" } },
+];

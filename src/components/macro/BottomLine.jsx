@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { C, MONO, SERIF, kickerStyle, useFs, useNarrow } from "./macroStyles.js";
+import { C, MONO, SERIF, kickerStyle, useFs } from "./macroStyles.js";
 import Tip from "./Tip.jsx";
 
 const TONE = { good: C.green, bad: C.red, warn: C.amber, act: C.red, neutral: C.ink };
@@ -27,11 +27,9 @@ const Lines = ({ items, fs, color }) => (
 // src/watchSummary.js). Question on the left (hover for how it is worked out),
 // answer and the figures behind it on the right. A row may carry its full list
 // (detailAll / extraAll) when the line shows only the first few, and a dated
-// list (`list`) that stacks one entry per line except on phones, where it
-// stays a single run-on line (`detail`) to save height.
+// list (`list`) stacked one entry per line at every width.
 export default function BottomLine({ rows }) {
   const fs = useFs();
-  const narrow = useNarrow(640);
   const [open, setOpen] = useState({});
   const toggle = k => setOpen(o => ({ ...o, [k]: !o[k] }));
   return (
@@ -64,7 +62,7 @@ export default function BottomLine({ rows }) {
                   ))}
                 </span>
               )}
-              {r.list && !narrow && (
+              {r.list && (
                 <span style={{ display: "block", marginTop: 2 }}>
                   {r.list.map((it, j) => (
                     <span key={j} style={{ display: "grid", gridTemplateColumns: `${fs(62)}px minmax(0,1fr)`, gap: 6, alignItems: "baseline", lineHeight: 1.45 }}>
@@ -74,7 +72,7 @@ export default function BottomLine({ rows }) {
                   ))}
                 </span>
               )}
-              {r.detail && !(r.list && !narrow) && !open[`${r.id}:d`] && <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.sub, marginLeft: 8 }}>{r.detail}</span>}
+              {r.detail && !r.list && !open[`${r.id}:d`] && <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.sub, marginLeft: 8 }}>{r.detail}</span>}
               <More all={r.detailAll} shown={r.detailShown} open={!!open[`${r.id}:d`]} onToggle={() => toggle(`${r.id}:d`)} fs={fs} />
               {open[`${r.id}:d`] && r.detailAll && <Lines items={r.detailAll} fs={fs} color={C.sub} />}
               {r.extra && (
