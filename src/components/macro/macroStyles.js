@@ -1,7 +1,7 @@
 // Design tokens for the Macro tab — the app's existing palette and type
 // (see src/ui.jsx and App.jsx): Spectral for text, DM Mono for labels and
 // figures, red accent #c0392b, cream page, white cards with #e8e2d6 borders.
-import { useContext } from "react";
+import { useContext, useEffect, useState } from "react";
 import { FontScaleCtx } from "../../context.js";
 
 export const MONO = "'DM Mono',monospace";
@@ -25,6 +25,19 @@ export const card = { background: C.card, border: `1px solid ${C.line}`, borderR
 export function useFs() {
   const k = useContext(FontScaleCtx) || 1;
   return n => Math.round(n * k * 10) / 10;
+}
+
+// True below `px` wide (phones): lets a layout stack or fold for small screens.
+export function useNarrow(px = 640) {
+  const q = `(max-width: ${px - 1}px)`;
+  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia(q).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(q);
+    const f = () => setNarrow(mq.matches);
+    mq.addEventListener("change", f);
+    return () => mq.removeEventListener("change", f);
+  }, [q]);
+  return narrow;
 }
 
 export const kickerStyle = fs => ({ fontFamily: MONO, fontSize: fs(9), color: C.red, letterSpacing: "0.1em", fontWeight: 600 });
