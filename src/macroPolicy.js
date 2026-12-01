@@ -116,11 +116,11 @@ export function bankOutlook(path, bank) {
   };
 }
 
-// Short lines for the briefing and the cards: [{ label, text }]. The first is one
-// meeting ("+25bp 97% (+50bp 3%)"); "another" marks a move AT a later meeting;
-// "total" marks the change from today's rate by then. `mpt` adds the Fed's options tail.
+// Short lines for the briefing and the cards: [{ label, text }]. Before the arrow:
+// the move AT that meeting ("27 Jan +25bp 70%"); after "total": the change from
+// today's rate by then, all meetings included. `mpt` adds the Fed's options tail.
 const one = k => ["cut", "hold", "+25bp", "+50bp", "+75bp", "+100bp+"][k + 1];
-const tot = k => ["below today", "no change", "+25bp", "+50bp", "+75bp", "+100bp+"][k + 1];
+const tot = k => ["cut", "0bp", "+25bp", "+50bp", "+75bp", "+100bp+"][k + 1];
 const monYY = d => `${MONS[Number(d.slice(5, 7)) - 1]}-${d.slice(2, 4)}`;
 export function outlookItems(o, { mpt = null } = {}) {
   if (!o) return [];
@@ -137,16 +137,15 @@ export function outlookItems(o, { mpt = null } = {}) {
   const f = o.following;
   if (f?.at) {
     const at = f.at.dir === 0 ? "no move priced"
-      : `another ${f.at.dir > 0 ? "+" : "−"}25bp ${pc(f.at.p25)}${f.at.p50 >= 1 ? ` (${f.at.dir > 0 ? "+" : "−"}50bp ${pc(f.at.p50)})` : ""}`;
+      : `${f.at.dir > 0 ? "+" : "−"}25bp ${pc(f.at.p25)}${f.at.p50 >= 1 ? ` (${f.at.dir > 0 ? "+" : "−"}50bp ${pc(f.at.p50)})` : ""}`;
     const rt = rankOutcomes(f.total, 1);
     const none = f.total?.[0] || 0;
-    out.push({ label: fmtDay(f.date), text: `${at}${rt.length ? ` → total ${tot(rt[0].k)} (${pc(rt[0].p)})` : ""}${rt.length && rt[0].k !== 0 && none >= 5 ? `, none at all ${pc(none)}` : ""}` });
+    out.push({ label: fmtDay(f.date), text: `${at}${rt.length ? ` → total ${tot(rt[0].k)} ${pc(rt[0].p)}` : ""}${rt.length && rt[0].k !== 0 && none >= 5 ? `, 0bp ${pc(none)}` : ""}` });
   }
   const h = o.horizon;
   if (h) {
     const rh = rankOutcomes(h.total, 1).filter(x => x.p >= 10).slice(0, 3);
-    const n = Math.round(h.totalBp / 25);
-    out.push({ label: `by ${monYY(h.date)}`, text: `${h.totalBp >= 0 ? "+" : "−"}${Math.abs(Math.round(h.totalBp))}bp total${n ? ` (≈${Math.abs(n)} ${n > 0 ? "hike" : "cut"}${Math.abs(n) === 1 ? "" : "s"})` : ""}${rh.length ? ` · ${rh.map(x => `${tot(x.k)} ${pc(x.p)}`).join(", ")}` : ""}` });
+    out.push({ label: `by ${monYY(h.date)}`, text: `${h.totalBp >= 0 ? "+" : "−"}${Math.abs(Math.round(h.totalBp))}bp total${rh.length ? ` · ${rh.map(x => `${tot(x.k)} ${pc(x.p)}`).join(", ")}` : ""}` });
   }
   const w = mpt?.windows?.slice(0, 5).filter(x => x.bands).pop();
   if (w) {
