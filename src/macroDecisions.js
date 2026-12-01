@@ -65,7 +65,7 @@ export function decisionVerdict(dec, results) {
   const partial = [...dec.up.ids, ...dec.down.ids].filter(id => st(id) === "partial");
   const downPartial = dec.down.ids.some(id => st(id) === "partial");
   const waiting = { tone: downPartial ? "warn" : "wait", text: dec.id === "bonds" ? "WAIT" : "HOLD",
-    why: partial.length ? `${tag(partial)} partly` : "nothing fired" };
+    why: partial.length ? `${tag(partial)} partly` : "nothing met" };
 
   if (dec.id === "bonds") {
     if (downMet.length) return { tone: "bad", text: "HOLD OFF", why: `${tag(downMet)} met` };

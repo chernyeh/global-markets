@@ -115,7 +115,7 @@ model involved, `src/macroSummary.js`); the AI read is optional and folded. Ever
 small-caps label has a hover (tap on a phone) explanation from `src/data/macroGlossary.js`, so the page
 itself carries little explanatory text. The signals board is titled *Playbook triggers* and is grouped by the
 position each signal changes (`DECISIONS` / `TRADES` in `src/data/macroSignals.js`, verdicts in
-`src/macroDecisions.js`): a verdict line (what fired and where, closest to firing, your calls by the date they get
+`src/macroDecisions.js`): a verdict line (what is met and where, what is partly met, your calls by the date they get
 decided), then **Long US bonds** and **Equity risk** — each with a ▲ side (add) and a ▼ side (cut or hold off), the
 trade written out and a verdict chip (*wait*, *add the first third*, *buy in thirds*, *hold off*; *hold*, *cut
 further*, *deploy next tranche*, *mixed*) — then **Specific trades** (energy → oil users, France as one OAT–Bund range

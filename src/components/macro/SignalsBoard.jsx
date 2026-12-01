@@ -285,7 +285,7 @@ function Item({ label, color = C.sub, fs, children }) {
   );
 }
 
-// The line above the board: what fired, what's close, which of your calls fall due.
+// The line above the board: what is met, what is partly met, which of your calls fall due.
 function Verdict({ results, today, fs }) {
   const { fired, closest, due } = boardSummary(results, today);
   // One entry per line, a label column on the left (as in the Bottom line's dates).
@@ -295,13 +295,13 @@ function Verdict({ results, today, fs }) {
       <div style={{ fontFamily: SERIF, fontSize: fs(13.5), fontWeight: 600,
         color: !fired.length ? C.ink : fired.every(f => f.kind === "up") ? C.green : fired.every(f => f.kind === "down") ? C.red : C.amber }}>
         <span aria-hidden="true" style={{ fontSize: fs(10), marginRight: 5, verticalAlign: 1 }}>{fired.length ? "●" : "○"}</span>
-        {fired.length ? `${fired.length} fired — act subject to the guard (click the row)` : "Nothing has fired: no change to positioning"}
+        {fired.length ? `${fired.length} met — act subject to the guard (click the row)` : "No trigger met: no change to positioning"}
       </div>
       {fired.map(f => <Item key={f.id} fs={fs} label={`${f.kind === "down" ? "▼" : "▲"} #${f.sig.n}`} color={f.kind === "down" ? C.red : C.green}><b style={{ fontWeight: 500 }}>{f.sig.label}</b> → {f.where}</Item>)}
       {(closest.length > 0 || due.length > 0) && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(330px,100%),1fr))", gap: "0 18px" }}>
           {closest.length > 0 && <div style={{ minWidth: 0 }}>
-            <span style={head}>CLOSEST TO FIRING</span>
+            <span style={head}>PARTLY MET · CLOSEST</span>
             {closest.map(c => <Item key={c.id} fs={fs} label={`◐ #${c.sig.n}`}>{c.sig.label} <span style={{ color: C.mute }}>· {c.text}</span></Item>)}
           </div>}
           {due.length > 0 && <div style={{ minWidth: 0 }}>
