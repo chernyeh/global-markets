@@ -1,5 +1,63 @@
 # Global Markets
 
+## Watchlist (the ◎ Watchlist tab — second after Macro)
+
+A names board built like the Macro cover: a *Bottom line* of six questions answered from the board's own numbers
+(unusual moves, which gauges moved, anything at my buy levels, anything at sell or risk levels, unusual news flow,
+what reports in the next 14 days), dismissible alerts, then one row per name. Names can be tracked as **invest**,
+**gauge**, **factor** or **index** — a thesis or levels are optional — and put into **groups** that read as
+equal-weighted baskets (each group's header row shows the basket's 1D / 1W / 1M / YTD and its move against the index).
+The old keyword tracker is still there as *Themes & keywords*.
+
+**Synced with Gloomberg** — the list *is* Gloomberg's: `watchlist` (read and written) plus `holdings` and the latest
+`theses` row per ticker (read only), in the same Supabase project. Adding, editing or removing a watchlist name here
+changes it in Gloomberg (same fields and rules as Gloomberg's own form: upper-case ticker, one row per ticker, a changed
+reason or note is timestamped and logged to `watchlist_notes_log`). **Removing** is one click — the × at the end of a
+row (it shows on hover; always on touch screens) or *× remove* at the top of an opened row — with no confirm box: an
+undo button stays for 15 seconds, and *↺ removed* above the board keeps the last 30 days' removals in this browser to
+put back later. Gloomberg deletes a name's notes history with the name, so that history is saved first and restored
+with it. Holdings can't be removed here (that's Gloomberg's Portfolio). Changes
+made in Gloomberg appear here on opening the tab, on returning to the window, or within 5 minutes. Holdings, theses,
+quantities and costs are never written. This app's own per-name settings — why tracked, group, benchmark override,
+local-language name, short names, custom news query, mute — live in `gm_kv` (`watch_meta`) and don't touch Gloomberg.
+
+| Column / item | Source | Tier |
+|---|---|---|
+| Price, 1D / 1W / 1M / YTD, 1Y line, 52-week position, σ of today's move | Yahoo spark (`/api/watch?kind=quotes`, CDN 5 min); London pence converted to pounds | SECONDARY-reliable |
+| vs IDX | the name's 1M change minus its home index's (TOPIX via the 1306.T ETF, STI, S&P 500, FTSE 100, CAC 40, DAX, Hang Seng, ASX 200, TSX…; `src/data/watchMarkets.js`), or a benchmark you set per name (e.g. `^SOX`) | SECONDARY-reliable |
+| P/E (trailing, forward), P/B, yield, market cap, ADV, earnings date | Yahoo v7 quote **through Gloomberg's `yahoo-proxy` edge function**, which already handles Yahoo's cookie/crumb (CDN 4 h) | SECONDARY-reliable |
+| TO TARGET (your levels) | Gloomberg watchlist `alert_price` (buy at/below); thesis entry, Munger (buy), exit (sell), invalidation (risk); holding target (sell), stop (risk). Shown as the move the price needs to reach the nearest one — *buy −3.0%* = must fall 3%, *exit +12%* = 12% upside; *✓ buy* / *✓ exit* / *✗ stop* once there | your records |
+| Results / ex-dividend dates | thesis `next_results_date` first, else Yahoo's earnings date (marked *est.*); Gloomberg `dividend_data` | your records / SECONDARY |
+| TSE liquidity tier | Gloomberg `digest_companies` (.T names) | your records |
+| News | Google News, English **and** the home-market language (`"full name" OR "short name"`, 7 days), plus this app's own feeds; only headlines that name the company | SECONDARY |
+
+**Local-language news** — for Tokyo, Hong Kong, Taiwan, mainland China, Korea and Thailand listings the press writes
+in another script, so the home-language search needs the local name (e.g. トヨタ自動車 / トヨタ). The first time the tab
+opens, Haiku suggests local names and the short English names headlines use (OCBC, LVMH) in one call; they are marked
+*AI-suggested — check* until you edit them, and a name you clear is never re-suggested.
+
+**Alerts — no decision needed.** A level fires once when the price crosses it and re-arms only after the price moves 1%
+back; a move of 3σ (your choice: 2.5–4σ) and at least 2% fires once a day; names you mute raise none. Dismiss with ×.
+Levels in another currency from the quote, or more than 20× away from the price (pence vs pounds, a split), are shown,
+flagged and never alerted. The scheduled server check (`api/alerts.js`, same schedule as the macro alerts) runs the same
+rules (`src/watchCalc.js`, `src/watchRows.js`) and pushes to Telegram what you tick on the tab (default: level
+crossings on, big moves off). Server state: `gm_kv` `watch_alert_state`; history: `gm_alerts` with `kind = 'watch'`.
+
+**Unusual news flow** = at least 3 headlines in 24 hours and 2.5× the usual daily rate of the six days before. Google
+returns at most 100 items, and at that cap it returns a sample spread over the week rather than the newest 100
+(checked 25 Nov 2026), so names that hit it can't be measured: they're listed apart as "100+ a week, not measured" and
+never called unusual. On every Bottom line row, *+N more* opens the full list.
+
+**Setup** — nothing new: it uses `SUPABASE_SECRET_KEY` and `GM_APP_KEY` (enter the key once, in Macro → Setup or on
+the tab). Optional: `GLOOMBERG_USER_ID` in Vercel; without it the server takes the single user id found on Gloomberg's
+rows and refuses to write if it finds more than one.
+
+**Not covered** — company filings from HKEXnews and SGX (no free APIs); the Filings tab remains SEC-only.
+
+Files: `api/watch.js` (endpoint), `api/_watchlist.js` (Gloomberg reads/writes, valuations), `src/watchMonitor.js`
+(hook), `src/watchRows.js`, `src/watchCalc.js`, `src/watchSummary.js`, `src/data/watchMarkets.js`, UI in
+`src/components/watch/`.
+
 ## Macro monitor (the ◈ Macro tab — the cover page)
 
 Tracks the signals from the Bear-Market Playbook (rev 54, 20 Nov 2026): a signals board with the
@@ -18,8 +76,11 @@ alerts from a scheduled server check; and a decision log.
 | ECB Data Portal | deposit rate, €STR, monthly 10y yields (OAT–Bund, BTP–Bund) | PRIMARY | none |
 | Bundesbank | daily Bund 10y | PRIMARY | none |
 | Japan MoF | JGB yields | PRIMARY | none |
-| Yahoo Finance | futures, FX, indices, ETFs | SECONDARY-reliable | none |
-| Central Bank Watch | market-implied Fed/ECB meeting paths | SECONDARY-unverified | none |
+| Yahoo Finance | futures, FX, indices, ETFs (batched 20 symbols a request; see below) | SECONDARY-reliable | none |
+| Sina Finance (global futures, US stocks) | fallbacks for Yahoo: COMEX/NYMEX/ICE/CBOT/LME futures; S&P 500, Nasdaq, HYG, ORCL, CRWV, RSP/SPY, MP, REMX | SECONDARY-unverified | none |
+| ECB reference rates | fallback for every FX row, the SGD crosses, and DXY rebuilt with ICE's formula | PRIMARY | none |
+| BIS (WS_CBPOL) | policy rates of the lead central banks | PRIMARY | none |
+| Central Bank Watch | market-implied Fed/ECB/BoJ meeting paths; BoE, RBA, RBNZ, SNB pricing for the lead-banks card | SECONDARY-unverified | none |
 | BLS | CPI items (core-services breadth), aggregates, PPI, average gasoline price | PRIMARY | `BLS_API_KEY` |
 | Eurostat | euro-area and country HICP (ECOICOP ver.2, `prc_hicp_minr`) | PRIMARY | none |
 | GIE AGSI+ | EU gas storage and its 5-year same-day average | PRIMARY | `GIE_API_KEY` (optional, higher limits) |
@@ -53,6 +114,28 @@ itself carries little explanatory text. The signals board is titled *Playbook tr
 question (has the yield peak arrived? can yields go higher? add risk? cut risk? market bottom?) with its
 met-count and the action it unlocks.
 
+**Why Yahoo tiles went blank (fixed 23 Nov 2026)** — Yahoo throttles per IP *and* User-Agent. The adapter sent a stock
+Chrome User-Agent from Vercel's shared AWS IPs, one request per symbol: tested from the build sandbox, the Chrome string
+got HTTP 429 while the app's own User-Agent got 200 in the same second. It now identifies itself as the app, asks for 20
+symbols per request (≈4 requests a refresh), retries once, and stops for the run if Yahoo still refuses. Every Yahoo tile
+except TTF, API2 coal, US HRC, rice, sugar, cattle, Lynas, China Northern RE, MOVE, Russell 2000 and SGD/TWD also has a
+non-Yahoo fallback (*). A source wins only with a usable history (≥20 daily points), and a daily series with no new
+observation in 21 days is marked *stale* (Yahoo's API2 coal ticker last traded 26 Dec 2025).
+
+**FX** — the SGD crosses (SGD/USD, EUR, GBP, JPY, CNY, HKD, AUD, MYR, THB, IDR, PHP, INR, KRW, TWD; units per 1 SGD) and the
+Asia oil importers sit behind their own buttons on the FX card.
+
+**Lead central banks** — under the Fed/ECB/BoJ cards: BCB, RBNZ, BoC, BoE, MAS and RBA, plus Norges Bank, Riksbank, SNB
+and Bank of Korea. Each row: policy rate and last move (BIS), moves in 12 months, the next priced meeting and total bp
+priced (Central Bank Watch, BoE/RBA/RBNZ/SNB only), and the currency's month against USD. A row opens to why the bank has
+led past cycles (dated precedents) and its latest headlines (Google News, local language where its press is, filtered for
+relevance). Flags: a *turn* (first hike after cuts or the reverse, ≤120 days old), a move after ≥9 months on hold, a
+hiking/cutting *cluster* (≥3 banks in 90 days), lead banks *diverging* from Fed pricing, and a ≥5% monthly currency move.
+New moves and clusters raise alerts (pushed to Telegram from the server check); the bottom line and the Macro read carry a
+one-line summary. Logic: `src/macroLeadBanks.js`; registry: `src/data/macroLeadBanks.js`. The BIS response format could
+not be checked from the build sandbox (its network blocks stats.bis.org): the parser reads the SDMX-CSV standard columns
+and, if BIS answers in another shape, Source health shows the error and the card falls back to Central Bank Watch rates.
+
 **Central banks** — Fed, ECB and Bank of Japan cards: policy rate, next decision (BoJ dates from boj.or.jp,
 PRIMARY), the market-implied path (Central Bank Watch; BoJ rows matched to the BoJ's published dates), and
 how pricing has moved over 1 week, 3 and 6 months — SOFR options (Atlanta Fed) for the Fed, the ECB's AAA
@@ -63,8 +146,8 @@ Board from the BoJ's feed plus Japanese and English press.
 alert engine as the browser, adds new FOMC statements and minutes and ECB decisions from the banks' own
 feeds, and reminds you once a day of deferred decisions that fall due. It stores state in Supabase
 (Gloomberg project, tables `gm_kv`, `gm_alerts`, `gm_decisions`, row-level security on with no policies,
-so only the server's secret key can read them) and pushes to Telegram. Schedule: GitHub Actions hourly on
-weekdays and every 6 hours at weekends (`.github/workflows/macro-alerts.yml`), plus Vercel Cron once a day
+so only the server's secret key can read them) and pushes to Telegram. Schedule: GitHub Actions every 3 hours on
+weekdays and every 6 hours at weekends (`.github/workflows/macro-alerts.yml`; times in UTC, listed in that file), plus Vercel Cron once a day
 at 22:17 UTC (`vercel.json`; the Hobby plan allows one a day). With the app key entered in the Macro tab's
 Setup panel, your paste-ins, hand-set signals, scenario weights, events and release consensus sync to
 Supabase so the server check uses them (`api/store.js`, `src/macroSync.js`).
@@ -91,7 +174,7 @@ reminder; a signal deferred twice is flagged.
 
 Registry: `src/data/macroSeries.js` (indicators), `src/data/macroSignals.js` (signals, scenarios),
 `src/data/macroCalendar.js` (meetings and catalysts), `src/data/macroInflation.js` (breadth items, print rows),
-`src/data/macroSpeakers.js` (rosters, feeds, trusted outlets). Tracker: `src/macroSpeech.js`; Macro read: `src/macroRead.js`. Logic: `src/macroData.js`, `src/macroSignals.js`,
+`src/data/macroSpeakers.js` (rosters, feeds, trusted outlets), `src/data/macroLeadBanks.js` (lead central banks). Tracker: `src/macroSpeech.js`; Macro read: `src/macroRead.js`. Logic: `src/macroData.js`, `src/macroSignals.js`,
 `src/macroAlerts.js`, `src/macroRule10.js`, `src/macroSync.js`, `src/macroMonitor.js`. Server: `api/macro.js`,
 `api/alerts.js`, `api/store.js`, `api/_supabase.js`, `api/_telegram.js`. UI: `src/components/macro/`.
 
