@@ -313,10 +313,11 @@ function BankCard({ bank, today, now, series, path, pasted, setPasted, mpt, spee
           </Tip>
         </div>
         {outlook.length ? (
-          <div style={{ margin: "3px 0 3px", lineHeight: 1.45 }}>
+          <div style={{ margin: "3px 0 3px", lineHeight: 1.4 }}>
             {outlook.slice(0, 2).map((t, i) => (
-              <div key={i}><span style={{ fontFamily: MONO, fontSize: fs(9), color: C.sub, marginRight: 6 }}>{t.label}</span>
-                <span style={{ fontFamily: SERIF, fontSize: fs(12.5), color: C.ink }}>{t.text}</span></div>
+              <div key={i} style={{ display: "grid", gridTemplateColumns: `${fs(48)}px minmax(0,1fr)`, gap: 6, alignItems: "baseline" }}>
+                <span style={{ fontFamily: MONO, fontSize: fs(9), color: C.sub }}>{t.label}</span>
+                <span style={{ fontFamily: MONO, fontSize: fs(10.5), color: C.ink, fontWeight: i === 0 ? 600 : 400 }}>{t.text}</span></div>
             ))}
           </div>
         ) : !first && <div style={smallMono(fs)}>unavailable this refresh</div>}
