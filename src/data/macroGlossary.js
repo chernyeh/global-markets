@@ -171,16 +171,3 @@ export const GLOSSARY = {
   policyGap: { t: "Fed–ECB policy gap", d: "Fed target midpoint minus the ECB deposit rate.", w: "A wider gap supports the dollar against the euro (19 Nov note: ≈140bp, widening toward ≈175–200bp by spring — an estimate)." },
 };
 
-// Signal-board columns, in plain words.
-export const GROUP_TIPS = {
-  peak: { label: "HAS THE YIELD PEAK ARRIVED?", act: "most met → buy long bonds in thirds", t: "Has the bond-yield peak arrived?", d: "Six checks the playbook uses to confirm the 10-year yield has topped: the Fed signalling it is done, core inflation cooling, breadth narrowing, the term premium easing and Treasury supply holding.",
-    w: "When most are met: add duration (long bonds) in thirds; rate-sensitive equities become trades." },
-  notin: { label: "CAN YIELDS STILL GO HIGHER?", act: "any met → hold off long bonds", t: "Warnings that yields can go higher", d: "Three conditions that say the peak is NOT in: breakevens above 2.5%, real yields at a record, the 10y above its 5.36% high.",
-    w: "Any one met: hold off long nominal bonds; favour T-bills, TIPS and value." },
-  risk: { label: "GREEN LIGHTS: ADD RISK", act: "each unlocks its own trade", t: "Green lights to add risk", d: "Specific conditions under which the playbook adds risk in specific places: oil easing, French stress fading, a durable US–China truce, a USD spike vs SGD.",
-    w: "Each one unlocks its own trade (see the row) — they are not a single all-clear." },
-  defence: { label: "RED FLAGS: CUT RISK", act: "any met → cut risk further", t: "Red flags to cut risk", d: "Credit stress spreading, a sudden fall in the 2y, hyperscaler capex cuts, French spreads blowing out.",
-    w: "Any one met: cut leveraged and AI-debt exposure further and build the shopping list." },
-  bottom: { label: "IS THIS THE MARKET BOTTOM?", act: "both → deploy the next tranche", t: "Equity-bottom markers", d: "What marked real market lows in past bear markets versus false dawns: credit leading the turn with breadth improving, and how markets react to good news (Rule 10).",
-    w: "Both pointing the right way = deploy the next tranche of the shopping list." },
-};

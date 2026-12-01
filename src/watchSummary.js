@@ -36,10 +36,18 @@ export function watchBottomLine(rows, { today, newsLoaded }) {
   for (const r of priced) if (r.group) (groups[r.group] = groups[r.group] || []).push(r);
   const g = Object.entries(groups).filter(([, rs]) => rs.length >= 2).map(([k, rs]) => ({ k, b: basket(rs) }))
     .filter(x => x.b.chg1w !== null).sort((a, b) => Math.abs(b.b.chg1w) - Math.abs(a.b.chg1w));
+  // By country too (the names board's default grouping): each country an
+  // equal-weighted basket of its priced names, ranked by the size of the 1W move.
+  const byCountry = {};
+  for (const r of priced) (byCountry[r.country || "No country"] = byCountry[r.country || "No country"] || []).push(r);
+  const ctry = Object.entries(byCountry).map(([k, rs]) => ({ k, n: rs.length, b: basket(rs) }))
+    .filter(x => x.b.chg1w !== null && x.k !== "No country").sort((a, b) => Math.abs(b.b.chg1w) - Math.abs(a.b.chg1w));
   out.push({ id: "gauges", q: "Which gauges moved this week?",
-    tip: { t: "Gauges", d: "Each group you set is read as an equal-weighted basket of its members.", r: "Ranked by the size of the basket's 1-week move; groups need two priced names." },
+    tip: { t: "Gauges and countries", d: "Each group you set is read as an equal-weighted basket of its members; the line under it does the same by country (the names board's default grouping).",
+      r: "Both ranked by the size of the basket's 1-week move. Groups need two priced names; a country's count of names is in brackets." },
     a: g.length ? g.slice(0, 2).map(x => `${x.k} ${p1(x.b.chg1w)}`).join(" · ") : "No groups yet", tone: "neutral",
-    ...(g.length > 2 ? detailOf(many(g.slice(2).map(x => `${x.k} ${p1(x.b.chg1w)}`))) : { detail: g.length ? null : "give names a group (open a row) to read them as baskets" }) });
+    ...(g.length > 2 ? detailOf(many(g.slice(2).map(x => `${x.k} ${p1(x.b.chg1w)}`))) : { detail: g.length ? null : "give names a group (open a row) to read them as baskets" }),
+    ...(ctry.length ? extraOf("by country: ", many(ctry.map(x => `${x.k} ${p1(x.b.chg1w)} (${x.n})`), ctry.map(x => `${x.k} ${p1(x.b.chg1w)} (${x.n} name${x.n > 1 ? "s" : ""})`), 4)) : {}) });
 
   // 3/4. Levels
   const met = side => priced.filter(r => r.nearest?.met && r.nearest.side === side);
@@ -76,19 +84,20 @@ export function watchBottomLine(rows, { today, newsLoaded }) {
       : { detail: newsLoaded && busiest?.news.n24 ? `busiest measurable: ${short(busiest)} ${busiest.news.n24} in 24h` : null }),
     ...(capped.length ? extraOf("100+ a week, not measured: ", many(capped.map(short), capped.map(r => r.name), 4)) : {}) });
 
-  // 6. Coming up
-  const horizon = new Date(Date.parse(`${today}T00:00:00Z`) + 14 * 86400000).toISOString().slice(0, 10);
+  // 6. Coming up — the next 3 weeks, one date per line (as the Macro tab's "What's next?").
+  const horizon = new Date(Date.parse(`${today}T00:00:00Z`) + 21 * 86400000).toISOString().slice(0, 10);
   const events = [];
   for (const r of rows) {
     const est = r.nextResults?.est ? " (est.)" : "";
-    if (r.nextResults?.date >= today && r.nextResults.date <= horizon) events.push({ d: r.nextResults.date, t: `${short(r)} results${est}`, full: `${r.name} results${est}` });
-    if (r.exDiv?.ex_date >= today && r.exDiv.ex_date <= horizon) events.push({ d: r.exDiv.ex_date, t: `${short(r)} ex-div`, full: `${r.name} ex-div` });
+    if (r.nextResults?.date >= today && r.nextResults.date <= horizon) events.push({ d: r.nextResults.date, t: `${r.name} · results${est}` });
+    if (r.exDiv?.ex_date >= today && r.exDiv.ex_date <= horizon) events.push({ d: r.exDiv.ex_date, t: `${r.name} · ex-div` });
   }
   events.sort((a, b) => (a.d < b.d ? -1 : 1));
-  out.push({ id: "next", q: "What reports in the next 14 days?",
-    tip: { t: "Coming up", d: "Results dates from your thesis where one exists, else Yahoo's earnings calendar (est. = Yahoo's estimate, not a company announcement). Ex-dividend dates from Gloomberg's dividend table." },
+  out.push({ id: "next", q: "What reports in the next 3 weeks?",
+    tip: { t: "Coming up", d: "Results dates from your thesis where one exists, else Yahoo's earnings calendar (est. = Yahoo's estimate, not a company announcement). Ex-dividend dates from Gloomberg's dividend table.",
+      r: "The first 8 show; +N more opens the rest. The Coming up card below runs 45 days." },
     a: events.length ? `${events.length} event${events.length > 1 ? "s" : ""}` : "Nothing dated", tone: "neutral",
-    ...(events.length ? detailOf(many(events.map(e => `${day(e.d)} ${e.t}`), events.map(e => `${day(e.d)} ${e.full}`), 4)) : {}) });
+    ...(events.length ? { list: events.map(e => ({ label: day(e.d), text: e.t })), listShown: 8, detail: null } : {}) });
 
   return out;
 }

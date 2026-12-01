@@ -2,6 +2,7 @@ import { useState } from "react";
 import { buildCalendar, EVENT_TYPES, fmtDay, daysUntil, releaseKey } from "../../data/macroCalendar.js";
 import { releaseOutcomes } from "../../macroRule10.js";
 import { C, MONO, SERIF, card, kickerStyle, smallMono, useFs, chipBtn, inputStyle } from "./macroStyles.js";
+import { InfoTip } from "./SeriesTable.jsx";
 
 const WINDOW_DAYS = 45;
 const VERDICT_COLOR = { "good-failed": C.red, "good-lifted": C.green, "good-mixed": C.amber, "bad-hurt": C.sub, "bad-shrugged": C.green, "in-line": C.sub };
@@ -73,8 +74,8 @@ export default function MacroCalendar({ today, userEvents, setUserEvents, series
   return (
     <div style={{ ...card, padding: "12px 14px", minWidth: 0 }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginBottom: 4 }}>
-        <span style={kickerStyle(fs)}>CALENDAR · NEXT {WINDOW_DAYS} DAYS</span>
-        <span style={smallMono(fs)}>≈ = approximate (playbook "mid-month" dates) · FOMC dates per the Fed's 12 Nov revision · paste consensus on CPI / PCE / PPI rows for the Rule-10 check</span>
+        <span style={kickerStyle(fs)}>CALENDAR · NEXT {WINDOW_DAYS} DAYS<InfoTip tip={{ t: "Calendar", d: "Policy meetings, communication windows, data releases and the playbook's dated catalysts, plus your own events. FOMC dates follow the Fed's 12 Nov revision.",
+          r: "≈ = approximate (the playbook's \"mid-month\" style dates). Paste the consensus on a CPI / PCE / PPI row to run the Rule-10 check after the print." }} /></span>
       </div>
       {outcomes.length > 0 && (
         <div style={{ background: C.cream, borderRadius: 4, padding: "4px 8px", margin: "2px 0 6px" }}>

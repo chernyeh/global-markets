@@ -1,19 +1,23 @@
 import Spark from "./Spark.jsx";
-import { SourceTag } from "./SeriesTable.jsx";
-import { C, MONO, card, kickerStyle, smallMono, useFs } from "./macroStyles.js";
+import { SourceTag, InfoTip } from "./SeriesTable.jsx";
+import Tip from "./Tip.jsx";
+import { C, MONO, card, kickerStyle, smallMono, useFs, isPriceSeries, moveColor, UNUSUAL } from "./macroStyles.js";
 import { fmtLevel, fmtChg, bigMove, sourceTitle } from "../../macroFormat.js";
 
 // Stat tiles: label · level · 1d and 1m change · 6-month sparkline · source.
-// Change figures stay in ink — for commodities "up" is neither good nor bad —
-// and only a move past the series' alert threshold is highlighted.
+// Moves follow the colour rule shared with the Watchlist (macroStyles.js):
+// prices green up / red down, others grey; a move past the series' alert
+// threshold is bold on an amber tint and tints the tile.
 function Tile({ s, fs }) {
   const has = s?.points?.length > 0;
   const big = bigMove(s);
+  const px = isPriceSeries(s);
+  const mv = v => ({ color: moveColor(v, px) });
   return (
-    <div title={sourceTitle(s)} style={{ border: `1px solid ${big ? C.amber + "66" : C.line2}`, background: big ? C.amberBg : "#fff",
+    <div style={{ border: `1px solid ${big ? C.amber + "66" : C.line2}`, background: big ? C.amberBg : "#fff",
       borderRadius: 6, padding: "7px 9px", minWidth: 0 }}>
       <div style={{ ...smallMono(fs), fontSize: fs(8.5), letterSpacing: "0.05em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-        {s.label.toUpperCase()}
+        <Tip underline={false} tip={sourceTitle(s)}>{s.label.toUpperCase()}</Tip>
       </div>
       {has ? <>
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 6 }}>
@@ -22,11 +26,11 @@ function Tile({ s, fs }) {
         </div>
         <div style={{ fontFamily: MONO, fontSize: fs(9.5), color: C.sub, display: "flex", gap: 8 }}>
           {s.freq === "M" ? <>
-            <span>1m {fmtChg(s, s.chg1m)}</span>
-            <span>1y {fmtChg(s, s.chg1y)}</span>
+            <span>1m <span style={mv(s.chg1m)}>{fmtChg(s, s.chg1m)}</span></span>
+            <span>1y <span style={mv(s.chg1y)}>{fmtChg(s, s.chg1y)}</span></span>
           </> : <>
-            <span style={{ color: big ? C.amber : C.sub, fontWeight: big ? 700 : 400 }}>1d {fmtChg(s, s.chg1d)}</span>
-            <span>1m {fmtChg(s, s.chg1m)}</span>
+            <span>1d <span style={{ ...mv(s.chg1d), ...(big ? { ...UNUSUAL, ...(px ? {} : { color: C.ink }) } : {}) }}>{fmtChg(s, s.chg1d)}</span></span>
+            <span>1m <span style={mv(s.chg1m)}>{fmtChg(s, s.chg1m)}</span></span>
           </>}
         </div>
         {s.thrFrom && s.thr?.length ? (() => {
@@ -55,8 +59,8 @@ export default function CommodityTiles({ groups, series, onlineNote }) {
   return (
     <div style={{ ...card, padding: "12px 14px" }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginBottom: 8 }}>
-        <span style={kickerStyle(fs)}>COMMODITIES</span>
-        <span style={smallMono(fs)}>hover a tile for source, tier and date · * = fallback source · amber = daily move past its alert threshold</span>
+        <span style={kickerStyle(fs)}>COMMODITIES<InfoTip tip={{ t: "Commodities", d: "Futures and spot prices with their 1-day and 1-month moves and a 6-month line.",
+          r: "Tap or hover a tile's name for its source, reliability tier and date. * = fallback source. An amber tile = a daily move past its alert threshold." }} /></span>
         {onlineNote && <span style={{ ...smallMono(fs, C.amber) }}>{onlineNote}</span>}
       </div>
       {groups.map(g => (

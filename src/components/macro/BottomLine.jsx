@@ -26,7 +26,8 @@ const Lines = ({ items, fs, color }) => (
 // Six plain questions, answered from the page's own numbers (src/macroSummary.js,
 // src/watchSummary.js). Question on the left (hover for how it is worked out),
 // answer and the figures behind it on the right. A row may carry its full list
-// (detailAll / extraAll) when the line shows only the first few.
+// (detailAll / extraAll) when the line shows only the first few, and a dated
+// list (`list`) stacked one entry per line at every width.
 export default function BottomLine({ rows }) {
   const fs = useFs();
   const [open, setOpen] = useState({});
@@ -61,7 +62,22 @@ export default function BottomLine({ rows }) {
                   ))}
                 </span>
               )}
-              {r.detail && !open[`${r.id}:d`] && <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.sub, marginLeft: 8 }}>{r.detail}</span>}
+              {r.list && (
+                <span style={{ display: "block", marginTop: 2 }}>
+                  {(open[`${r.id}:l`] || !r.listShown ? r.list : r.list.slice(0, r.listShown)).map((it, j) => (
+                    <span key={j} style={{ display: "grid", gridTemplateColumns: `${fs(62)}px minmax(0,1fr)`, gap: 6, alignItems: "baseline", lineHeight: 1.45 }}>
+                      <span style={{ fontFamily: MONO, fontSize: fs(9), color: C.sub, whiteSpace: "nowrap" }}>{it.label}</span>
+                      <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.ink }}>{it.text}</span>
+                    </span>
+                  ))}
+                  {r.listShown && r.list.length > r.listShown && (
+                    <span style={{ display: "block", paddingLeft: fs(62) + 6 - 6 }}>
+                      <More all={r.list} shown={r.listShown} open={!!open[`${r.id}:l`]} onToggle={() => toggle(`${r.id}:l`)} fs={fs} />
+                    </span>
+                  )}
+                </span>
+              )}
+              {r.detail && !r.list && !open[`${r.id}:d`] && <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.sub, marginLeft: 8 }}>{r.detail}</span>}
               <More all={r.detailAll} shown={r.detailShown} open={!!open[`${r.id}:d`]} onToggle={() => toggle(`${r.id}:d`)} fs={fs} />
               {open[`${r.id}:d`] && r.detailAll && <Lines items={r.detailAll} fs={fs} color={C.sub} />}
               {r.extra && (

@@ -5,7 +5,7 @@ import { QUALITY_TAGS, BREADTH_THRESHOLD, CORE_SERVICES_WEIGHT } from "../../dat
 import { SOURCE_META } from "../../data/macroSeries.js";
 import Spark from "./Spark.jsx";
 import Tip from "./Tip.jsx";
-import { C, MONO, SERIF, card, kickerStyle, smallMono, useFs, heat, chipBtn } from "./macroStyles.js";
+import { C, MONO, SERIF, card, kickerStyle, smallMono, useFs, useNarrow, heat, chipBtn } from "./macroStyles.js";
 
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const mon = ym => MON[Number(ym.slice(5, 7)) - 1];
@@ -36,19 +36,6 @@ const sourceShort = it => {
 // An unadjusted m/m is a warning only when BLS does adjust the item and the
 // adjusted series failed to load; for items BLS doesn't adjust it is expected.
 const nsaWarning = it => it.nsaFallback && it.blsSa !== false;
-
-// True below `px` wide (the pop-out stacks each item on a phone).
-function useNarrow(px) {
-  const q = `(max-width: ${px - 1}px)`;
-  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia(q).matches);
-  useEffect(() => {
-    const mq = window.matchMedia(q);
-    const f = () => setNarrow(mq.matches);
-    mq.addEventListener("change", f);
-    return () => mq.removeEventListener("change", f);
-  }, [q]);
-  return narrow;
-}
 
 // The note's read as a coloured chip (same colour as the table's tag).
 function TagChip({ tag, fs, size = 8.5 }) {

@@ -24,7 +24,7 @@ function layout(k) {
 }
 
 const HEAD = [
-  { k: "name", label: "NAME", tip: { t: "Name", d: "● held in Gloomberg · ◆ has a thesis (number = conviction) · 🔕 alerts muted.", r: "Click a row for detail, news and editing." } },
+  { k: "name", label: "NAME", tip: { t: "Name", d: "H = held in Gloomberg · ◆ has a thesis (number = conviction) · 🔕 alerts muted.", r: "Click a row for detail, news and editing." } },
   { k: "last", label: "LAST", right: true, tip: { t: "Last price", d: "Latest Yahoo price in the listing's currency (London quotes converted from pence to pounds).", src: "Yahoo Finance · SECONDARY-reliable" } },
   { k: "chg1d", label: "1D", right: true, tip: { t: "1-day change", d: "Latest session against the previous close.", r: "Tinted when the move is 2.5σ or more against the name's previous 60 daily moves." } },
   { k: "chg1w", label: "1W", right: true, tip: "Change over 5 sessions." },
@@ -37,14 +37,17 @@ const HEAD = [
   { k: "fpe", label: "FWD P/E", right: true, tip: { t: "Forward P/E", d: "Price over the next-12-month consensus EPS Yahoo carries; hover the figure for trailing P/E, P/B, yield, market cap and the next earnings date.",
     src: "Yahoo Finance v7 quote via Gloomberg's proxy · SECONDARY-reliable" } },
   { k: "level", label: "TO TARGET", tip: { t: "Upside / downside to your nearest target", d: "How far the price must move to reach the nearest of your levels — buy: Gloomberg watchlist alert price, thesis entry and Munger; sell: thesis exit, holding target; risk: thesis invalidation, holding stop.",
-    r: "buy −3.0% = the price must fall 3% to reach your buy level; exit +12% = 12% upside to your exit. ✓ buy (green) / ✓ exit (amber) = already there; ✗ stop (red) = through a risk level. Blank = no level set, which is fine for a gauge." } },
+    r: "−3.0% to buy = the price must fall 3% to reach your buy level; +12% to exit = 12% upside to your exit. ✓ buy (green) / ✓ exit (amber) = already there; ✗ stop (red) = through a risk level. Blank = no level set, which is fine for a gauge." } },
   { k: "news", label: "NEWS", right: true, tip: { t: "News, 24 hours · 7 days", d: "Google News in English and the home-market language, plus this app's feeds — only headlines that name the company.",
     r: "Amber = unusual flow (≥3 in 24h and 2.5× the usual daily rate). + = more than Google's 100-story page holds for the week." } },
   { k: "rm", label: "", tip: null },
 ];
 
+// Country first and the default: the company's country in Gloomberg, else the listing's market.
 const GROUP_BY = [
-  { id: "group", label: "group" }, { id: "purpose", label: "why tracked" }, { id: "country", label: "country" }, { id: "sector", label: "sector" }, { id: "none", label: "none" },
+  { id: "country", label: "country", tip: "Country in Gloomberg (the company's), else the market the ticker lists on. Each country line is an equal-weighted basket." },
+  { id: "group", label: "group", tip: "Your own groups, each read as an equal-weighted basket." },
+  { id: "purpose", label: "why tracked" }, { id: "sector", label: "sector" }, { id: "none", label: "none" },
 ];
 const FILTERS = [{ id: "all", label: "all" }, { id: "held", label: "held" }, { id: "thesis", label: "thesis" }, ...PURPOSES.map(p => ({ id: p.id, label: p.label, tip: p.tip }))];
 
@@ -89,27 +92,27 @@ function Row({ r, fs, cols, open, onToggle, onRemove, busy }) {
       <span role="cell" style={{ minWidth: 0, display: "flex", alignItems: "baseline", gap: 5, overflow: "hidden" }}>
         <span style={{ fontFamily: SERIF, fontSize: fs(12.5), color: C.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }} title={r.name}>{r.name}</span>
         <span style={{ ...smallMono(fs), whiteSpace: "nowrap" }}>{r.ticker}</span>
-        {r.hold && <span title="Held in Gloomberg" style={{ color: C.green, fontSize: fs(9) }}>●</span>}
-        {r.thesis && <span title={`Thesis ${r.thesis.date_completed || ""}${r.thesis.conviction_score ? ` · conviction ${r.thesis.conviction_score}/10` : ""}`} style={{ ...smallMono(fs, C.blue), whiteSpace: "nowrap" }}>◆{r.thesis.conviction_score || ""}</span>}
-        {r.mute && <span title="Alerts muted for this name" style={{ fontSize: fs(9) }}>🔕</span>}
-        {r.stale && <span title={`Last price ${q?.lastDate} — Yahoo has not updated this ticker for over 5 days`} style={{ ...smallMono(fs, C.amber), fontWeight: 700 }}>stale</span>}
+        {r.hold && <Tip underline={false} tip="Held in Gloomberg"><span style={{ fontFamily: MONO, fontSize: fs(8), fontWeight: 600, color: C.green, border: `1px solid ${C.green}66`, borderRadius: 3, padding: "0 3px", lineHeight: 1.3 }}>H</span></Tip>}
+        {r.thesis && <Tip underline={false} tip={`Thesis ${r.thesis.date_completed || ""}${r.thesis.conviction_score ? ` · conviction ${r.thesis.conviction_score}/10` : ""}`}><span style={{ ...smallMono(fs, C.blue), whiteSpace: "nowrap" }}>◆{r.thesis.conviction_score || ""}</span></Tip>}
+        {r.mute && <Tip underline={false} tip="Alerts muted for this name"><span style={{ fontSize: fs(9) }}>🔕</span></Tip>}
+        {r.stale && <Tip underline={false} tip={`Last price ${q?.lastDate} — Yahoo has not updated this ticker for over 5 days`}><span style={{ ...smallMono(fs, C.amber), fontWeight: 700 }}>stale</span></Tip>}
       </span>
-      <span role="cell" style={{ ...cell, fontWeight: 500 }} title={q ? `${q.currency || ""} ${fmtPx(q.last)} · ${q.lastDate}` : "no price"}>{q ? fmtPx(q.last) : "—"}</span>
-      <span role="cell" style={{ textAlign: "right" }} title={unusual ? `${Math.abs(q.z1d).toFixed(1)}σ move` : undefined}><Chg v={q?.chg1d} fs={fs} strong={unusual} /></span>
+      <span role="cell" style={{ ...cell, fontWeight: 500 }}><Tip underline={false} tip={q ? `${q.currency || ""} ${fmtPx(q.last)} · last price ${q.lastDate}` : "no price"}>{q ? fmtPx(q.last) : "—"}</Tip></span>
+      <span role="cell" style={{ textAlign: "right" }}>{unusual ? <Tip underline={false} tip={`${Math.abs(q.z1d).toFixed(1)}σ move — against the name's previous 60 daily moves`}><Chg v={q?.chg1d} fs={fs} strong /></Tip> : <Chg v={q?.chg1d} fs={fs} />}</span>
       <span role="cell" style={{ textAlign: "right" }}><Chg v={q?.chg1w} fs={fs} /></span>
       <span role="cell" style={{ textAlign: "right" }}><Chg v={q?.chg1m} fs={fs} /></span>
       <span role="cell" style={{ textAlign: "right" }}><Chg v={q?.ytd} fs={fs} /></span>
-      <span role="cell" style={{ textAlign: "right" }} title={r.benchQ ? `${r.benchLabel || r.benchSym} 1M ${fmtPct(r.benchQ.chg1m)}` : "no benchmark"}><Chg v={r.rel1m} fs={fs} pp /></span>
+      <span role="cell" style={{ textAlign: "right" }}><Tip underline={false} tip={r.benchQ ? `Against ${r.benchLabel || r.benchSym}: index 1M ${fmtPct(r.benchQ.chg1m)}` : "No benchmark for this market"}><Chg v={r.rel1m} fs={fs} pp /></Tip></span>
       <span role="cell" style={{ textAlign: "center" }} onClick={e => e.stopPropagation()}>
         {q?.spark?.length > 2 ? <Spark points={q.spark} width={62} height={18} days={380} fmt={v => fmtPx(v)} /> : null}
       </span>
-      <span role="cell" style={{ display: "flex", justifyContent: "center" }} title={q ? `52w ${fmtPx(q.lo52)} – ${fmtPx(q.hi52)} · ${fmtPct(q.offHi)} from high` : undefined}><RangeBar pos={q?.pos52} /></span>
+      <span role="cell" style={{ display: "flex", justifyContent: "center" }}>{q ? <Tip underline={false} tip={`52-week range ${fmtPx(q.lo52)} – ${fmtPx(q.hi52)} · ${fmtPct(q.offHi)} from the high`}><RangeBar pos={q?.pos52} /></Tip> : <RangeBar pos={null} />}</span>
       <span role="cell" style={{ ...cell, color: f?.fpe > 0 ? C.ink : C.ghost }} onClick={e => e.stopPropagation()}><Tip tip={valTip} underline={false}>{fmtX(f?.fpe)}</Tip></span>
       <span role="cell" style={{ fontFamily: MONO, fontSize: fs(10), color: levelTone(n), whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", paddingLeft: 12,
         ...(n?.met ? { fontWeight: 700 } : {}) }} onClick={e => e.stopPropagation()}>
-        {n ? <Tip tip={lvTip} underline={false}>{n.met ? `${n.side === "risk" ? "✗" : "✓"} ${SHORT[n.key] || n.key}` : `${SHORT[n.key] || n.key} ${fmtPct(n.move)}`}</Tip>
-          : r.unitsOff ? <span title="A level is more than 20× away from the price — probably pence vs pounds or a split; check it in Gloomberg">units?</span>
-          : r.ccyMismatch ? <span title="Levels are in a different currency from the quote">ccy?</span> : "—"}
+        {n ? <Tip tip={lvTip} underline={false}>{n.met ? `${n.side === "risk" ? "✗" : "✓"} ${SHORT[n.key] || n.key}` : `${fmtPct(n.move)} to ${SHORT[n.key] || n.key}`}</Tip>
+          : r.unitsOff ? <Tip underline={false} tip="A level is more than 20× away from the price — probably pence vs pounds or a split; check it in Gloomberg"><span>units?</span></Tip>
+          : r.ccyMismatch ? <Tip underline={false} tip="Levels are in a different currency from the quote"><span>ccy?</span></Tip> : "—"}
       </span>
       <span role="cell" style={{ ...cell, fontSize: fs(10), color: r.news.surge ? C.amber : r.news.n24 ? C.ink : C.faint, fontWeight: r.news.surge ? 700 : 400 }} onClick={e => e.stopPropagation()}>
         <Tip tip={newsTip} underline={false}>{r.skipNews ? "·" : `${r.news.n24}·${r.news.n7}${r.news.capped ? "+" : ""}`}</Tip>
@@ -126,7 +129,7 @@ function Row({ r, fs, cols, open, onToggle, onRemove, busy }) {
 }
 
 // Catch-all buckets aren't baskets, so they carry no averages.
-const CATCH_ALL = new Set(["Ungrouped", "Untagged", "No sector", "—", "All names"]);
+const CATCH_ALL = new Set(["Ungrouped", "Untagged", "No sector", "No country", "All names"]);
 
 function GroupRow({ label, rows, fs, cols }) {
   const b = CATCH_ALL.has(label) ? { n: rows.length, priced: rows.filter(r => r.q).length } : basket(rows);
@@ -148,7 +151,7 @@ function GroupRow({ label, rows, fs, cols }) {
 export default function NamesBoard({ w, rows }) {
   const fs = useFs();
   const { cols, minW } = useMemo(() => layout(fs(100) / 100), [fs]);
-  const [groupBy, setGroupBy] = useState("group");
+  const [groupBy, setGroupBy] = useState("country");
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState({ k: "chg1d", dir: -1 });
@@ -161,7 +164,7 @@ export default function NamesBoard({ w, rows }) {
   const shown = useMemo(() => {
     const s = search.trim().toLowerCase();
     return rows.filter(r => (filter === "all" || (filter === "held" ? !!r.hold : filter === "thesis" ? !!r.thesis : r.purposes.includes(filter)))
-      && (!s || r.name.toLowerCase().includes(s) || r.ticker.toLowerCase().includes(s) || (r.group || "").toLowerCase().includes(s)));
+      && (!s || r.name.toLowerCase().includes(s) || r.ticker.toLowerCase().includes(s) || (r.group || "").toLowerCase().includes(s) || (r.country || "").toLowerCase().includes(s)));
   }, [rows, filter, search]);
 
   const groups = useMemo(() => {
@@ -174,7 +177,7 @@ export default function NamesBoard({ w, rows }) {
     };
     const keyOf = r => groupBy === "group" ? r.group || "Ungrouped"
       : groupBy === "purpose" ? (r.purposes.length ? r.purposes.join(" + ") : "Untagged")
-      : groupBy === "country" ? r.country || "—" : groupBy === "sector" ? r.sector || "No sector" : "All names";
+      : groupBy === "country" ? r.country || "No country" : groupBy === "sector" ? r.sector || "No sector" : "All names";
     const m = new Map();
     for (const r of shown) { const k = keyOf(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); }
     const last = CATCH_ALL;
@@ -189,10 +192,10 @@ export default function NamesBoard({ w, rows }) {
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
         <span style={kickerStyle(fs)}>NAMES · {shown.length}{shown.length !== rows.length ? ` of ${rows.length}` : ""}</span>
         <span style={smallMono(fs)}>group by</span>
-        {GROUP_BY.map(g => <button key={g.id} onClick={() => setGroupBy(g.id)} style={chipBtn(groupBy === g.id, C.ink)}>{g.label}</button>)}
+        {GROUP_BY.map(g => <Tip key={g.id} underline={false} tip={g.tip}><button onClick={() => setGroupBy(g.id)} style={chipBtn(groupBy === g.id, C.ink)}>{g.label}</button></Tip>)}
         <span style={{ ...smallMono(fs), marginLeft: 6 }}>show</span>
         {FILTERS.map(f => (
-          <button key={f.id} onClick={() => setFilter(f.id)} title={f.tip} style={chipBtn(filter === f.id)}>{f.label}</button>
+          <Tip key={f.id} underline={false} tip={f.tip}><button onClick={() => setFilter(f.id)} style={chipBtn(filter === f.id, C.ink)}>{f.label}</button></Tip>
         ))}
         <input value={search} onChange={e => setSearch(e.target.value)} placeholder="find a name…" aria-label="Find a name"
           style={{ ...inputStyle, width: 130, marginLeft: "auto" }} />

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import Spark from "./Spark.jsx";
 import Tip from "./Tip.jsx";
-import { C, MONO, SERIF, card, kickerStyle, smallMono, useFs, TIER_COLOR, chipBtn } from "./macroStyles.js";
+import { C, MONO, SERIF, card, kickerStyle, smallMono, useFs, TIER_COLOR, chipBtn, isPriceSeries, moveColor, UNUSUAL } from "./macroStyles.js";
 import { SOURCE_META } from "../../data/macroSeries.js";
 import { GLOSSARY } from "../../data/macroGlossary.js";
 import { fmtLevel, fmtChg, bigMove, asOfLabel, sourceTitle } from "../../macroFormat.js";
@@ -37,10 +37,10 @@ function Row({ s, fs }) {
       <span role="cell" style={{ fontFamily: MONO, fontSize: fs(11), color: has ? C.ink : C.ghost, textAlign: "right", fontWeight: 500 }}>
         {has ? fmtLevel(s) : (s.error || "").includes("FRED_API_KEY") ? "key" : "—"}
       </span>
-      <span role="cell" style={{ fontFamily: MONO, fontSize: fs(10), textAlign: "right", color: big ? C.amber : C.sub, fontWeight: big ? 700 : 400 }}>
-        {s.freq === "M" ? "" : fmtChg(s, s.chg1d)}
+      <span role="cell" style={{ fontFamily: MONO, fontSize: fs(10), textAlign: "right" }}>
+        {s.freq === "M" ? "" : <span style={{ color: moveColor(s.chg1d, isPriceSeries(s)), ...(big ? { ...UNUSUAL, color: isPriceSeries(s) ? moveColor(s.chg1d) : C.ink } : {}) }}>{fmtChg(s, s.chg1d)}</span>}
       </span>
-      <span role="cell" style={{ fontFamily: MONO, fontSize: fs(10), textAlign: "right", color: C.sub }}>{fmtChg(s, s.chg1m)}</span>
+      <span role="cell" style={{ fontFamily: MONO, fontSize: fs(10), textAlign: "right", color: moveColor(s.chg1m, isPriceSeries(s)) }}>{fmtChg(s, s.chg1m)}</span>
       <span role="cell" style={{ textAlign: "center" }}>
         <Spark points={s.points} thr={s.thr} fmt={v => fmtLevel(s, v)} width={64} height={18} monthly={s.freq === "M"} />
       </span>
@@ -65,7 +65,7 @@ export default function SeriesTable({ label, ids, series, note, more }) {
       <div role="table" aria-label={label}>
         <div role="row" style={{ display: "grid", gridTemplateColumns: COLS, gap: 6,
           ...smallMono(fs, C.faint), fontSize: fs(8), letterSpacing: "0.06em", padding: "0 0 3px", borderBottom: `1px solid ${C.line2}` }}>
-          <span role="columnheader" style={{ whiteSpace: "nowrap", overflow: "hidden" }}>hover a name</span>
+          <span role="columnheader" style={{ whiteSpace: "nowrap", overflow: "hidden" }}>NAME</span>
           <span role="columnheader" style={{ textAlign: "right" }}>LAST</span>
           <span role="columnheader" style={{ textAlign: "right" }}>1D</span>
           <span role="columnheader" style={{ textAlign: "right" }}>1M</span>

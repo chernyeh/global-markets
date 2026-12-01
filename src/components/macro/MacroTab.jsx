@@ -6,7 +6,7 @@ import { TABLE_PANELS, TILE_GROUPS } from "../../data/macroSeries.js";
 import SignalsBoard from "./SignalsBoard.jsx";
 import ScenarioStrip from "./ScenarioStrip.jsx";
 import PolicyPanel from "./PolicyPanel.jsx";
-import SeriesTable from "./SeriesTable.jsx";
+import SeriesTable, { InfoTip } from "./SeriesTable.jsx";
 import InflationCard from "./InflationCard.jsx";
 import BreadthCard from "./BreadthCard.jsx";
 import GasBaseCard from "./GasBaseCard.jsx";
@@ -18,6 +18,7 @@ import SourceHealth from "./SourceHealth.jsx";
 import MacroRead from "./MacroRead.jsx";
 import SetupPanel from "./SetupPanel.jsx";
 import BottomLine from "./BottomLine.jsx";
+import ColourKey from "./ColourKey.jsx";
 import Tip from "./Tip.jsx";
 import { bottomLine } from "../../macroSummary.js";
 import { fedDoneSuggestion } from "../../macroSpeech.js";
@@ -84,25 +85,26 @@ export default function MacroTab({ m, canonical, onOpenTab }) {
               {dataTo ? `data to ${fmtDate(dataTo)}` : "no data yet"} · refreshed {fmtStamp(m.fetchedAt)} · sources {srcOk}/{healthList.length} ok
               {m.unread > 0 && <span style={{ color: C.red }}> · {m.unread} new alert{m.unread > 1 ? "s" : ""}</span>}
               {dueCount > 0 && <span style={{ color: C.red }}> · ⏰ {dueCount} decision{dueCount > 1 ? "s" : ""} due</span>}
+              {" · "}<ColourKey />
             </div>
           </div>
           <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-            {m.fetchError && <span style={smallMono(fs, C.red)} title={m.fetchError}>⚠ refresh failed</span>}
+            {m.fetchError && <Tip underline={false} tip={{ t: "Refresh failed", d: m.fetchError }}><span style={smallMono(fs, C.red)}>⚠ refresh failed</span></Tip>}
             <button onClick={m.refresh} disabled={m.loading} style={{ ...chipBtn(false, C.ink), padding: "4px 10px", fontSize: 10, opacity: m.loading ? 0.6 : 1 }}>
-              {m.loading ? <Dots /> : "⟳ refresh data"}
+              {m.loading ? <Dots /> : "⟳ refresh"}
             </button>
           </div>
         </div>
         <BottomLine rows={summary} />
+        <AlertInbox m={m} today={today} />
         <MacroRead read={m.read} busy={m.readBusy} onGenerate={m.generateRead} />
-        <div style={{ borderTop: `1px solid ${C.line2}`, marginTop: 8, paddingTop: 8 }}>
-          <ScenarioStrip tally={m.tally} scen={m.scen} onSave={m.setScenWeights} flipsSinceWeights={m.flipsSinceWeights} />
-        </div>
       </div>
 
-      <AlertInbox m={m} today={today} />
-
-      <SignalsBoard results={m.results} onSetManual={m.setManual} pasted={m.pasted} setPasted={m.setPasted} now={now} suggestions={suggestions} />
+      {/* What to do (the board), then what is likely (the odds, whose evidence counts come from the board). */}
+      <SignalsBoard results={m.results} onSetManual={m.setManual} pasted={m.pasted} setPasted={m.setPasted} now={now} today={today} suggestions={suggestions} />
+      <div style={{ ...card, padding: "12px 14px", marginBottom: 14 }}>
+        <ScenarioStrip tally={m.tally} scen={m.scen} onSave={m.setScenWeights} flipsSinceWeights={m.flipsSinceWeights} />
+      </div>
 
       <PolicyPanel today={today} now={now} mpt={m.mpt} speech={m.speech} speechBusy={m.speechBusy} onSpeechRefresh={() => m.runSpeech({ force: true })} series={S} paths={m.paths} pasted={m.pasted} setPasted={m.setPasted} />
 
@@ -136,10 +138,8 @@ export default function MacroTab({ m, canonical, onOpenTab }) {
         <div className="gm-news" style={{ ...card, padding: "12px 14px", minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginBottom: 4 }}>
             <span style={kickerStyle(fs)}>RELATED HEADLINES · LAST 24H</span>
-            <Tip tip={{ t: "How these are chosen", d: "Stories from your news feeds whose headline is about rates and central banks, macro data, oil, credit, FX, or a playbook signal (10-year, real yields, term premium, core inflation, the Fed path, the curve, Brent, OAT–Bund, tariffs and US–China, USD/SGD, credit stress, hyperscaler capex).",
-              r: "Ranked by relevance, not time: a playbook term, a hard figure in the headline, the AI's macro read and source quality push a story up; opinion, stock lists and personal-finance pieces push it down, and older stories slip. At most two per source; the same story from two outlets shows once. Your Breaking-tab dials apply: a hidden topic stays hidden. The tag on each card says why it is here." }}>
-              <span style={smallMono(fs)}>ranked by relevance to the playbook — rates & CBs, macro data, oil, credit, FX</span>
-            </Tip>
+            <InfoTip tip={{ t: "How these are chosen", d: "Stories from your news feeds whose headline is about rates and central banks, macro data, oil, credit, FX, or a playbook signal (10-year, real yields, term premium, core inflation, the Fed path, the curve, Brent, OAT–Bund, tariffs and US–China, USD/SGD, credit stress, hyperscaler capex).",
+              r: "Ranked by relevance, not time: a playbook term, a hard figure in the headline, the AI's macro read and source quality push a story up; opinion, stock lists and personal-finance pieces push it down, and older stories slip. At most two per source; the same story from two outlets shows once. Your Breaking-tab dials apply: a hidden topic stays hidden. The tag on each card says why it is here." }} />
             <button onClick={() => onOpenTab("breaking")} style={{ ...chipBtn(false, C.ink), marginLeft: "auto" }}>all news → Breaking</button>
           </div>
           {headlines.length ? headlines.map(({ a, why }, i) => <ArticleCard key={a.id || i} art={a} why={why} />)
