@@ -31,6 +31,9 @@ export const SK = {
   watchLocalTried:"gm_watch_localtried_v1",
   watchView:      "gm_watch_view_v1",
   watchRemoved:   "gm_watch_removed_v1",
+  // Countries tab (src/components/countries/)
+  countryQuotes:  "gm_country_quotes_v1",
+  countryView:    "gm_country_view_v1",
 };
 
 export const EM_SK = {

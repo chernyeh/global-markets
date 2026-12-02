@@ -233,7 +233,8 @@ export async function setPrefs(body) {
 // keep a second copy of the cookie logic. If it fails, the valuation
 // columns show "—" and the error appears in the page's source line.
 const V7_FIELDS = "symbol,currency,longName,shortName,trailingPE,forwardPE,priceToBook,marketCap,trailingAnnualDividendYield,dividendYield," +
-  "earningsTimestamp,earningsTimestampStart,earningsTimestampEnd,isEarningsDateEstimate,averageDailyVolume3Month,epsForward,epsTrailingTwelveMonths,financialCurrency";
+  "earningsTimestamp,earningsTimestampStart,earningsTimestampEnd,isEarningsDateEstimate,averageDailyVolume3Month,epsForward,epsTrailingTwelveMonths,financialCurrency," +
+  "netExpenseRatio,netAssets,quoteType"; // the last three: ETFs (Countries tab)
 
 export async function fetchFundamentals(symbols, signal) {
   const base = process.env.SUPABASE_URL || DEFAULT_URL;
@@ -255,6 +256,8 @@ export async function fetchFundamentals(symbols, signal) {
             pe: q.trailingPE ?? null, fpe: q.forwardPE ?? null, pb: q.priceToBook ?? null, mcap: q.marketCap ?? null, dy,
             earn: earn ? new Date(earn * 1000).toISOString().slice(0, 10) : null, earnEst: !!q.isEarningsDateEstimate,
             adv: q.averageDailyVolume3Month ?? null, ccy: q.currency || null, name: q.longName || q.shortName || null,
+            // ETFs only: Yahoo's net expense ratio (in %, e.g. 0.59) and fund assets.
+            er: q.netExpenseRatio ?? null, aum: q.netAssets ?? null, type: q.quoteType || null,
           };
         }
         got = true; break;
