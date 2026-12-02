@@ -7,13 +7,16 @@ Carson Investment Research's country ETF table, live: one US-listed ETF per coun
 column (the 90th-percentile move gets the full shade), SPY ruled off as the benchmark row, and a *Number higher (of N)*
 footer. Default view = Carson's 46, sorted by 1D.
 
-- **Sort** by any column header (click again to reverse). **Filter** by region (Carson's labels), by fund type, or with
-  the find box (country, ticker, fund or issuer). **Group** by region (the line is the equal-weighted average of the
+- **Sort** by any column header (click again to reverse). **Filter** by region — Carson's labels plus *Asia-Pac ex
+  Japan* (developed and emerging Asia-Pacific less Japan, with Vietnam); click several to combine them — by fund type,
+  or with the find box (country, ticker, fund or issuer). **Group** by region (the line is the equal-weighted average of the
   region's core funds) or by country (core fund first, its variants under it). **vs SPY** turns every figure into
   percentage points against SPY over the same period; the footer then counts how many beat it.
 - **Variants** (`funds` chips): small cap, large cap, low-cost (Franklin FTSE, JPMorgan BetaBuilders, Vanguard),
   FX-hedged, factor (value, dividend, earnings-weighted, JPX-Nikkei 400), equal-weight, onshore China A-shares, sector
   (China internet) and other-index funds. Picking a type brings each country's core fund along, marked *base*, to compare.
+  Each variant's row says what sets it apart (*value*, *quality: ROE screen*, *¥ hedged to USD*, *FTSE index*…); hovering
+  its name lists the index rules, its fee against the core fund's, assets and daily trading, one point per line.
 - **Fee** (last column, faint): Yahoo's live net expense ratio where it returns one, otherwise the figure checked for
   this tab (Nov 2026, issuer page = PRIMARY, data site = SECONDARY). Hover for the fund, issuer, source and assets.
 - **thin** = under $50m of assets or under $1m traded a day: wide spreads and a slow exit.

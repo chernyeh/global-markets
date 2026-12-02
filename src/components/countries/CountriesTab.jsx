@@ -24,7 +24,15 @@ const COLS = [
   { k: "qtd", label: "QTD", tip: { t: "Quarter to date", d: "Against the last close of the previous quarter." } },
   { k: "ytd", label: "YTD", tip: { t: "Year to date", d: "Against the last close of the previous year." } },
 ];
-const DEFAULT_VIEW = { region: "all", type: "core", groupBy: "none", rel: false, sort: { k: "chg1d", dir: -1 } };
+const DEFAULT_VIEW = { regions: [], type: "core", groupBy: "none", rel: false, sort: { k: "chg1d", dir: -1 } };
+
+// A region of our own on top of Carson's labels: every Asia-Pacific market but
+// Japan, developed and emerging. MSCI's AC Asia Pacific ex Japan leaves out
+// Vietnam (frontier); it is in here as an Asia-Pacific market.
+const APXJ = "Asia-Pac ex Japan";
+const APXJ_TIP = "Every Asia-Pacific market except Japan: Australia, New Zealand, Hong Kong and Singapore, plus emerging Asia (China, India, Korea, Taiwan, ASEAN) and Vietnam. MSCI's AC Asia Pacific ex Japan index leaves out Vietnam (frontier).";
+const inApxj = r => r.c !== "Japan" && (r.r === "Dev. Asia-Pac" || r.r === "EM Asia-Pac" || r.c === "Vietnam");
+const inRegions = (r, sel) => !sel.length || sel.some(rg => (rg === APXJ ? inApxj(r) : r.r === rg));
 
 async function getJson(url) {
   const r = await fetch(url);
@@ -124,8 +132,18 @@ export default function CountriesTab() {
   const [view, setView] = useState(DEFAULT_VIEW);
   const [search, setSearch] = useState("");
   const [showHidden, setShowHidden] = useState(false);
-  useEffect(() => { sGet(SK.countryView).then(v => { if (v && typeof v === "object") setView(x => ({ ...x, ...v })); }); }, []);
+  const [regionsOpen, setRegionsOpen] = useState(false);
+  useEffect(() => {
+    sGet(SK.countryView).then(v => {
+      if (!v || typeof v !== "object") return;
+      // Earlier versions kept one region as a string.
+      const { region, ...rest } = v;
+      const regions = Array.isArray(rest.regions) ? rest.regions : region && region !== "all" ? [region] : [];
+      setView(x => ({ ...x, ...rest, regions }));
+    });
+  }, []);
   const set = patch => setView(v => { const n = { ...v, ...patch }; sSet(SK.countryView, n); return n; });
+  const toggleRegion = rg => set({ regions: rg === "all" ? [] : view.regions.includes(rg) ? view.regions.filter(x => x !== rg) : [...view.regions, rg] });
 
   // Every fund with its prices; ones Yahoo can't price (or hasn't for 5+ days) go to "not shown".
   const { all, hidden } = useMemo(() => {
@@ -138,6 +156,9 @@ export default function CountriesTab() {
       if (!q && e.extra) continue;
       all.push({ ...e, q, fd: f, fee: feeOf(e, f), thin: thinness(q, f) });
     }
+    // Each variant knows its country's core fund, for the fee comparison.
+    const core = Object.fromEntries(all.filter(r => r.k === "core").map(r => [r.c, r]));
+    for (const r of all) if (r.k !== "core" && core[r.c]) r.core = { t: core[r.c].t, fee: core[r.c].fee.v };
     return { all, hidden };
   }, [quotes, fund, meta.loaded]);
 
@@ -147,7 +168,6 @@ export default function CountriesTab() {
 
   const shown = useMemo(() => {
     const s = search.trim().toLowerCase();
-    const inRegion = r => view.region === "all" || r.r === view.region;
     const match = r => !s || r.c.toLowerCase().includes(s) || r.t.toLowerCase().includes(s) || r.n.toLowerCase().includes(s) || r.i.toLowerCase().includes(s);
     let rows;
     if (view.type === "core") rows = all.filter(r => r.k === "core");
@@ -158,7 +178,7 @@ export default function CountriesTab() {
       const cs = new Set(picked.map(r => r.c));
       rows = [...picked, ...all.filter(r => r.k === "core" && cs.has(r.c)).map(r => ({ ...r, ref: true }))];
     }
-    rows = rows.filter(r => inRegion(r) && match(r));
+    rows = rows.filter(r => inRegions(r, view.regions) && match(r));
     // Figures as shown: absolute, or minus SPY's over the same period.
     return rows.map(r => {
       const v = {};
@@ -168,7 +188,7 @@ export default function CountriesTab() {
       }
       return { ...r, v };
     });
-  }, [all, view.type, view.region, view.rel, search, spy]);
+  }, [all, view.type, view.regions, view.rel, search, spy]);
 
   const scales = useMemo(() => Object.fromEntries(COLS.map(c => [c.k, scaleOf(shown.filter(r => !r.bench), c.k)])), [shown]);
 
@@ -235,14 +255,14 @@ export default function CountriesTab() {
             <option value="core">core funds</option><option value="all">all funds</option>
             {types.filter(t => t.id !== "core").map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
           </select>
-          <select value={view.region} onChange={e => set({ region: e.target.value })} aria-label="Region" style={inputStyle}>
-            <option value="all">all regions</option>
-            {regions.map(rg => <option key={rg} value={rg}>{rg}</option>)}
-          </select>
+          <button onClick={() => setRegionsOpen(o => !o)} aria-expanded={regionsOpen} style={{ ...inputStyle, cursor: "pointer" }}>
+            {view.regions.length ? `${view.regions.length} region${view.regions.length > 1 ? "s" : ""}` : "all regions"} ▾
+          </button>
           <select value={view.groupBy} onChange={e => set({ groupBy: e.target.value })} aria-label="Group by" style={inputStyle}>
             {["none", "region", "country"].map(g => <option key={g} value={g}>{g === "none" ? "no groups" : `by ${g}`}</option>)}
           </select>
           <button onClick={() => set({ rel: !view.rel })} style={chipBtn(view.rel, C.blue)}>vs SPY</button>
+          {regionsOpen && <div style={{ display: "flex", gap: 5, flexWrap: "wrap", width: "100%" }}><RegionChips regions={regions} sel={view.regions} toggle={toggleRegion} /></div>}
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="find a country or ticker…" aria-label="Find a country or ticker"
             style={{ ...inputStyle, width: "100%" }} />
         </div>
@@ -258,10 +278,9 @@ export default function CountriesTab() {
               </Tip>
             ))}
           </div>
-          <span style={smallMono(fs)}>region</span>
+          <Tip underline={false} tip="Click several regions to combine them; ‘all’ clears the choice."><span style={smallMono(fs)}>region</span></Tip>
           <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
-            <button onClick={() => set({ region: "all" })} style={chipBtn(view.region === "all", C.ink)}>all</button>
-            {regions.map(rg => <button key={rg} onClick={() => set({ region: rg })} style={chipBtn(view.region === rg, C.ink)}>{rg}</button>)}
+            <RegionChips regions={regions} sel={view.regions} toggle={toggleRegion} />
           </div>
           <span style={smallMono(fs)}>group</span>
           <div style={{ display: "flex", gap: 5, flexWrap: "wrap", alignItems: "center" }}>
@@ -310,7 +329,7 @@ export default function CountriesTab() {
 
       {/* Footnote: source, hidden funds */}
       <div style={{ ...smallMono(fs), marginTop: 8, lineHeight: 1.6 }}>
-        Prices: Yahoo Finance · SECONDARY-reliable · layout after Carson Investment Research's country table.
+        Prices: Yahoo Finance · SECONDARY-reliable.
         {" "}Fees checked {FEES_CHECKED}; Yahoo's live figure used where it has one.
         {hidden.length > 0 && (
           <> {" · "}
@@ -358,15 +377,18 @@ function Row({ r, cols, narrow, fs, scales, rel }) {
   const differ = ok(fee.live) && ok(fee.checked) && Math.abs(fee.live - fee.checked) >= 0.015;
   const feeTip = ok(fee.v) ? {
     t: `${r.t} · ${fmtFee(fee.v)}% a year`,
-    d: [`${r.n} (${r.i}).`, differ ? `Checked figure ${fmtFee(fee.checked)}% (${FEE_SRC[r.src]?.label || ""}) — Yahoo now shows ${fmtFee(fee.live)}%.` : null,
-      ok(r.fd?.aum) ? `Assets $${fmtBig(r.fd.aum)}.` : null].filter(Boolean).join(" "),
+    d: [`${r.n} (${r.i})`, r.core && ok(r.core.fee) ? `Core fund ${r.core.t}: ${fmtFee(r.core.fee)}%` : null,
+      differ ? `Checked figure ${fmtFee(fee.checked)}% (${FEE_SRC[r.src]?.label || ""}); Yahoo now shows ${fmtFee(fee.live)}%` : null,
+      ok(r.fd?.aum) ? `Assets $${fmtBig(r.fd.aum)}` : null].filter(Boolean),
     src: feeSrc ? `${feeSrc.label} · ${feeSrc.tier}` : null,
   } : `${r.n} — no fee figure yet; Yahoo has not returned one.`;
   const nameTip = {
     t: r.n,
-    d: [`${r.i} · tracks ${r.x}.`, r.k !== "core" ? `Type: ${typeLabel(r.k)}.` : null, r.extra ? "Not in Carson's 46." : null,
-      ok(r.fd?.aum) ? `Assets $${fmtBig(r.fd.aum)}.` : null, ok(r.fd?.adv) && ok(r.q?.last) ? `Trades ~$${fmtBig(r.fd.adv * r.q.last)} a day (3-month average).` : null].filter(Boolean).join(" "),
-    r: r.thin ? `Thin (${r.thin}): wider spreads and a slow exit — demand a higher hurdle and keep the position small.` : null,
+    d: [`${r.i} · index: ${r.x}`, ...(r.notes || []),
+      r.k !== "core" ? `Fee ${fmtFee(r.fee.v)}%${r.core && ok(r.core.fee) ? ` vs ${fmtFee(r.core.fee)}% for ${r.core.t}` : ""}` : null,
+      ok(r.fd?.aum) ? `Assets $${fmtBig(r.fd.aum)}` : null, ok(r.fd?.adv) && ok(r.q?.last) ? `Trades ~$${fmtBig(r.fd.adv * r.q.last)} a day (3-month average)` : null,
+      r.extra ? "Not in Carson's 46" : null].filter(Boolean),
+    r: [TYPES.find(t => t.id === r.k)?.how, r.thin ? `Thin (${r.thin}): wider spreads and a slow exit — demand a higher hurdle and keep the position small.` : null].filter(Boolean).join(" ") || null,
     src: r.q ? `Last price ${r.q.lastDate} · Yahoo Finance` : null,
   };
   const bg = bench ? C.cream : C.card;
@@ -379,6 +401,7 @@ function Row({ r, cols, narrow, fs, scales, rel }) {
         </Tip>
         <span style={{ ...smallMono(fs), whiteSpace: "nowrap" }}>{r.t}</span>
         {r.k !== "core" && <span style={{ ...smallMono(fs, C.blue), fontSize: fs(8), whiteSpace: "nowrap" }}>{typeLabel(r.k)}</span>}
+        {r.tag && <span style={{ ...smallMono(fs, C.mute), fontSize: fs(8), whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>· {r.tag}</span>}
         {r.ref && <span style={{ ...smallMono(fs, C.faint), fontSize: fs(8), whiteSpace: "nowrap" }}>base</span>}
         {r.thin && <span style={{ ...smallMono(fs, C.amber), fontSize: fs(8), fontWeight: 700, whiteSpace: "nowrap" }}>thin</span>}
       </span>
@@ -396,5 +419,18 @@ function Row({ r, cols, narrow, fs, scales, rel }) {
         <Tip underline={false} tip={feeTip}>{fmtFee(fee.v)}</Tip>
       </span>
     </div>
+  );
+}
+
+// Carson's regions, then our Asia-Pac ex Japan; any number can be on at once.
+function RegionChips({ regions, sel, toggle }) {
+  return (
+    <>
+      <button onClick={() => toggle("all")} style={chipBtn(!sel.length, C.ink)}>all</button>
+      {regions.map(rg => <button key={rg} onClick={() => toggle(rg)} aria-pressed={sel.includes(rg)} style={chipBtn(sel.includes(rg), C.ink)}>{rg}</button>)}
+      <Tip underline={false} tip={APXJ_TIP}>
+        <button onClick={() => toggle(APXJ)} aria-pressed={sel.includes(APXJ)} style={{ ...chipBtn(sel.includes(APXJ), C.ink), marginLeft: 6 }}>{APXJ}</button>
+      </Tip>
+    </>
   );
 }
