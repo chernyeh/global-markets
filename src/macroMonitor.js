@@ -11,6 +11,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { SK, sGet, sSet } from "./storage.js";
 import { fetchMacro, mergeMacro, resolveMacro } from "./macroData.js";
 import { evaluateSignals, scenarioTally } from "./macroSignals.js";
+import { evaluateLayers } from "./macroLayers.js";
 import { updateAlerts, emptyAlertState, unreadCount } from "./macroAlerts.js";
 import { SCENARIOS } from "./data/macroSignals.js";
 import { collectSpeechItems, officialText, pickForClassification, classifyItems, mergeSpeechStore, speechAlerts, evidenceSuggestions } from "./macroSpeech.js";
@@ -158,8 +159,10 @@ export function useMacroMonitor() {
       sSet(SK.macroData, merged);
       // Alerts are evaluated once per data refresh, not on every render.
       const series = resolveMacro(merged);
-      const results = evaluateSignals(series, { manual: manualRef.current, pasted: pastedRef.current });
-      const next = updateAlerts(alertRef.current, { results, series, health: merged.health });
+      const paths = merged.sources?.cbw?.paths || {};
+      const results = evaluateSignals(series, { manual: manualRef.current, pasted: pastedRef.current, paths });
+      const layers = evaluateLayers(series, results, { paths, pasted: pastedRef.current });
+      const next = updateAlerts(alertRef.current, { results, series, health: merged.health, layers, decisions: decisionsRef.current });
       const { newAlerts, ...toStore } = next;
       alertRef.current = toStore;
       setAlertState(toStore);
@@ -275,7 +278,9 @@ export function useMacroMonitor() {
   }, [ready, runSpeech]);
 
   const series = useMemo(() => resolveMacro(raw), [raw]);
-  const results = useMemo(() => evaluateSignals(series, { manual, pasted }), [series, manual, pasted]);
+  const cbwPaths = raw?.sources?.cbw?.paths;
+  const results = useMemo(() => evaluateSignals(series, { manual, pasted, paths: cbwPaths || {} }), [series, manual, pasted, cbwPaths]);
+  const layers = useMemo(() => evaluateLayers(series, results, { paths: cbwPaths || {}, pasted }), [series, results, cbwPaths, pasted]);
   const tally = useMemo(() => scenarioTally(results), [results]);
 
   const setManual = useCallback((id, rec) => {
@@ -308,7 +313,7 @@ export function useMacroMonitor() {
     setReadBusy(true);
     try {
       const today = new Date().toISOString().slice(0, 10);
-      const digest = buildMacroDigest({ series, results, tally, scen, paths: raw?.sources?.cbw?.paths || {},
+      const digest = buildMacroDigest({ series, results, layers, tally, scen, paths: raw?.sources?.cbw?.paths || {},
         mpt: raw?.sources?.mpt?.paths?.fed || null, speech: speechRef.current, today, userEvents });
       const text = await callClaude(`DIGEST:\n${digest}`, 1600, { model: MODEL_SYNTHESIZE, system: MACRO_READ_SYSTEM, throwOnError: true, timeoutMs: 60000 });
       const rec = { text, at: Date.now(), model: SYNTH_MODELS[getSynthModel()]?.label || getSynthModel(), digestChars: digest.length, error: null };
@@ -316,7 +321,7 @@ export function useMacroMonitor() {
     } catch (e) {
       setRead(r => ({ ...(r || {}), error: e.message }));
     } finally { setReadBusy(false); }
-  }, [series, results, tally, scen, raw, userEvents]);
+  }, [series, results, layers, tally, scen, raw, userEvents]);
 
   const toggleNotify = useCallback(async () => {
     if (notifyRef.current) { notifyRef.current = false; setNotifyState(false); sSet(SK.macroNotify, false); return; }
@@ -358,7 +363,7 @@ export function useMacroMonitor() {
   const alerts = useMemo(() => mergeServerAlerts(alertState.alerts, serverAlerts, serverRead), [alertState.alerts, serverAlerts, serverRead]);
 
   return {
-    ready, loading, fetchError, raw, series, results, tally, refresh,
+    ready, loading, fetchError, raw, series, results, layers, tally, refresh,
     health: raw?.health || {}, fetchedAt: raw?.fetchedAt || null,
     paths: raw?.sources?.cbw?.paths || {},
     manual, setManual, pasted, setPasted,

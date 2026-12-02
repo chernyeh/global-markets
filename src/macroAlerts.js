@@ -14,12 +14,20 @@
 //   leadcb  a lead central bank moved (WATCH if it is a turn or ends a long
 //           hold, else INFO), or the lead banks started moving together
 //           (WATCH) — src/macroLeadBanks.js
+//   layer   a stress layer turned red or green (WATCH) or left red/green (INFO);
+//           a daily-data layer indicator flipped to bearish or all-clear (INFO)
+//           — src/macroLayers.js. Indicators read from board signals are left
+//           to those signals' own alerts.
+//   fortify an add rule (signals 20, 21) has been met for 7 days with no
+//           decision logged against it (WATCH) — the spec's FORTIFY_CHECK.
+//           Needs the decision log (`decisions`); skipped without it.
 // The first run records a baseline and raises nothing, so opening the page for
 // the first time doesn't flood the inbox with every signal already in place.
 
 import { SIGNAL_MAP } from "./data/macroSignals.js";
 import { SOURCE_META } from "./data/macroSeries.js";
 import { leadAlertUpdate } from "./macroLeadBanks.js";
+import { layerLine } from "./macroLayers.js";
 
 const DAY = 86400000;
 const MAX_ALERTS = 120;
@@ -27,12 +35,16 @@ export const SEV_RANK = { info: 0, watch: 1, act: 2 };
 const RANK = { na: -1, unset: -1, not: 0, partial: 1, met: 2 };
 const STATUS_WORD = { met: "met", partial: "partly met", not: "not met" };
 
-export const emptyAlertState = () => ({ baseline: false, last: {}, alerts: [], moves: {}, srcDown: {}, flips: 0, lead: null, leadCluster: null });
+export const emptyAlertState = () => ({ baseline: false, last: {}, alerts: [], moves: {}, srcDown: {}, flips: 0, lead: null, leadCluster: null,
+  layerTone: {}, indStatus: {}, metAt: {}, fortified: {} });
+const FORTIFY_IDS = ["s20", "s21"];
+const FORTIFY_DAYS = 7;
+const IND_WORD = { bearish: "bearish", all_clear: "all-clear", neutral: "neutral" };
 
 const sg = (v, dp) => `${Number(Math.abs(v).toFixed(dp)) === 0 ? "±" : v > 0 ? "+" : "−"}${Math.abs(v).toFixed(dp)}`;
 const fmtMove = (s, v) => (s.chg === "pct" ? `${sg(v, 1)}%` : s.chg === "bp" ? `${sg(v, 0)}bp` : sg(v, 2));
 
-export function updateAlerts(prev, { results, series, health, now = Date.now() }) {
+export function updateAlerts(prev, { results, series, health, layers = null, decisions = null, now = Date.now() }) {
   const st = { ...emptyAlertState(), ...(prev || {}) };
   const last = { ...st.last };
   const moves = { ...st.moves };
@@ -92,9 +104,56 @@ export function updateAlerts(prev, { results, series, health, now = Date.now() }
   const lb = leadAlertUpdate(st, series || {}, { today });
   if (st.baseline) fresh.push(...lb.fresh);
 
+  // Stress layers
+  const layerTone = { ...(st.layerTone || {}) }, indStatus = { ...(st.indStatus || {}) };
+  const cooled = ref => st.alerts.some(a => a.kind === "layer" && a.ref === ref && now - a.at < DAY);
+  for (const L of layers?.layers || []) {
+    const before = layerTone[L.id];
+    if (L.tone === "na") continue;
+    layerTone[L.id] = L.tone;
+    if (!st.baseline || before === undefined || before === L.tone) continue;
+    const into = L.tone === "red" || L.tone === "green";
+    if (!into && before !== "red" && before !== "green") continue;
+    if (cooled(L.id)) continue;
+    fresh.push({ kind: "layer", ref: L.id, sev: into ? "watch" : "info",
+      title: `Stress layer ${L.n} (${L.name}) ${into ? `turned ${L.tone}` : `no longer ${before}`}`,
+      detail: layerLine(L),
+      guard: into ? "one of the board's rules (signals 19–21) fires — a layer colour is a count, not a trade." : null });
+  }
+  for (const x of Object.values(layers?.indicators || {})) {
+    if (x.ind.detail || (x.ind.feed && x.ind.feed !== "auto") || !IND_WORD[x.status]) continue;
+    const before = indStatus[x.id];
+    indStatus[x.id] = x.status;
+    if (!st.baseline || before === undefined || before === x.status || x.status === "neutral" || cooled(x.id)) continue;
+    fresh.push({ kind: "layer", ref: x.id, sev: "info",
+      title: `${x.id} ${x.ind.name} now ${IND_WORD[x.status]}`,
+      detail: `${x.now || ""}${x.now ? " · " : ""}${x.status === "bearish" ? `bearish when ${x.ind.bearText}` : `all-clear when ${x.ind.clearText}`} (was ${IND_WORD[before] || before})` });
+  }
+
+  // Fortification check: an add rule met for a week with nothing logged.
+  const metAt = { ...(st.metAt || {}) }, fortified = { ...(st.fortified || {}) };
+  for (const id of FORTIFY_IDS) {
+    const r = results?.[id];
+    if (r?.status === "met") metAt[id] ||= now;
+    else if (r && r.status !== "na") { delete metAt[id]; delete fortified[id]; }
+  }
+  if (decisions && st.baseline) {
+    for (const [id, at] of Object.entries(metAt)) {
+      if (now - at < FORTIFY_DAYS * DAY || fortified[id] === at) continue;
+      const logged = decisions.some(d => d.signal_id === id && Date.parse(d.created_at || 0) >= at);
+      if (logged) continue;
+      fortified[id] = at;
+      const sig = SIGNAL_MAP[id];
+      fresh.push({ kind: "fortify", ref: id, sev: "watch",
+        title: `Fortification check: signal ${sig.n} (${sig.short}) met ${Math.floor((now - at) / DAY)} days ago, no action logged`,
+        detail: `${sig.label}. The pre-set action is the decision: log acted, deferred (naming the reading you are waiting for) or no action. "Waiting for more information" is not an action unless you can name the reading that would change it.`,
+        action: sig.action });
+    }
+  }
+
   const stamped = fresh.map((a, i) => ({ ...a, id: `${now}-${i}`, at: now, read: false }));
   return {
-    baseline: true, last, moves, srcDown, flips, lead: lb.lead, leadCluster: lb.leadCluster,
+    baseline: true, last, moves, srcDown, flips, lead: lb.lead, leadCluster: lb.leadCluster, layerTone, indStatus, metAt, fortified,
     alerts: [...stamped, ...st.alerts].slice(0, MAX_ALERTS),
     newAlerts: stamped,
   };

@@ -12,7 +12,10 @@
 // BoJ: Monetary Policy Meeting schedule for 2026 and 2027, read 22 Nov 2026 from
 //   https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm (PRIMARY). The decision
 //   comes on the second day; "Outlook Report" meetings publish new forecasts.
-// Catalysts: the playbook's dated list (rev 54) and the 19 Nov note's calendar.
+// Catalysts: the playbook's dated list (rev 54), the 19 Nov note's calendar and
+//   the Market Stress Monitor spec's dated events (27 Nov; Asia data, BDC and
+//   Nvidia filings). The spec calls Nvidia's late-Feb filing a 10-Q; Nvidia's
+//   fiscal year ends in late January, so it is the 10-K.
 //   Dates marked approx are the playbook's "mid-Jan" / "early Dec" style dates;
 //   replace them with the agency's release-schedule date when published.
 
@@ -49,14 +52,25 @@ export const MACRO_EVENTS = [
   { date: "2026-11-25", type: "us",   label: "US October PCE inflation", release: rel("corePce", "mom", "2026-10", "core PCE m/m") },
   { date: "2026-12-02", type: "eu",   label: "Euro-area November flash HICP", approx: true, release: rel("ezCore", "level", "2026-11", "euro core HICP y/y", "eu") },
   { date: "2026-12-10", type: "us",   label: "US November CPI — the day after the FOMC", release: rel("coreCpi", "mom", "2026-11", "core CPI m/m") },
+  { date: "2026-12-10", type: "asia", label: "TSMC November revenue", approx: true },
+  { date: "2026-12-11", type: "asia", label: "Korea exports, 1–10 December (chip exports, daily average)" },
+  { date: "2026-12-15", end: "2027-01-31", type: "asia", label: "1Q27 DRAM contract negotiations — do prices still rise?", approx: true },
+  { date: "2026-12-21", type: "asia", label: "Taiwan November export orders", approx: true },
+  { date: "2026-12-21", type: "asia", label: "Korea exports, 1–20 December" },
+  { date: "2026-12-23", type: "us",   label: "US November PCE inflation", approx: true, release: rel("corePce", "mom", "2026-11", "core PCE m/m") },
+  { date: "2027-01-01", type: "asia", label: "Korea full-month December exports" },
+  { date: "2027-01-05", type: "cred", label: "Q4 non-traded BDC tender results (shareholder letters)", approx: true },
   { date: "2026-12-15", type: "us",   label: "US November PPI", approx: true, release: rel("ppiCore", "mom", "2026-11", "core PPI m/m") },
   { date: "2027-01-10", type: "geo",  label: "US–China truce expires unless extended" },
   { date: "2027-01-13", type: "us",   label: "US December CPI", approx: true, release: rel("coreCpi", "mom", "2026-12", "core CPI m/m") },
   { date: "2027-01-21", type: "ust",  label: "New 10y TIPS auction" },
-  { date: "2027-01-26", end: "2027-02-06", type: "earn", label: "Hyperscaler Q4 calls — 2027 capex vs ≈$935bn consensus", approx: true },
+  { date: "2027-01-26", end: "2027-02-06", type: "earn", label: "Hyperscaler Q4 calls — 2027 capex vs ≈$900–935bn consensus", approx: true },
+  { date: "2027-01-31", type: "asia", label: "Korea's deferral of forced margin sales ends" },
   { date: "2027-02-03", type: "ust",  label: "Treasury February refunding — coupon sizes", approx: true },
   { date: "2027-02-07", type: "eu",   label: "Lagarde leaves the ECB" },
   { date: "2027-02-11", type: "us",   label: "US January CPI — start-of-year price resets", approx: true, release: rel("coreCpi", "mom", "2027-01", "core CPI m/m") },
+  { date: "2027-02-15", end: "2027-03-15", type: "cred", label: "BDC 10-Ks — non-accruals and payment-in-kind income", approx: true },
+  { date: "2027-02-25", type: "earn", label: "Nvidia Q4 results and 10-K — neocloud commitments and guarantees", approx: true },
   { date: "2027-03-01", end: "2027-06-30", type: "us", label: "Oil base effects pull headline CPI down (≈1–1.5pp, note estimate)", approx: true },
   { date: "2027-04-11", type: "geo",  label: "French presidential election, first round (date to be set by decree)", approx: true },
   { date: "2027-05-05", type: "ust",  label: "Treasury May refunding", approx: true },
@@ -85,6 +99,8 @@ export const EVENT_TYPES = {
   ust:  { label: "UST",  color: "#555" },
   geo:  { label: "GEO",  color: "#c0392b" },
   earn: { label: "EARN", color: "#6b4c9a" },
+  asia: { label: "ASIA", color: "#2e7d6b" },
+  cred: { label: "CRED", color: "#9a4c2e" },
   mine: { label: "YOU",  color: "#1b7a3e" },
 };
 

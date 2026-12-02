@@ -24,8 +24,9 @@ export default function AlertInbox({ m, today }) {
   const pushOn = !!(m.sync.status?.telegram?.linked && !m.sync.status?.telegram?.paused && m.sync.status?.env?.TELEGRAM_BOT_TOKEN);
 
   const decide = async (a, f) => {
-    const r = a.kind === "signal" ? results?.[a.ref] : null;
-    await logDecision({ ...f, alert_id: a.id, signal_id: a.kind === "signal" ? a.ref : null,
+    const sigRef = a.kind === "signal" || a.kind === "fortify";
+    const r = sigRef ? results?.[a.ref] : null;
+    await logDecision({ ...f, alert_id: a.id, signal_id: sigRef ? a.ref : null,
       status_at: r?.status || a.sev, value_at: (r?.value ? String(r.value) : a.detail || "").slice(0, 300) });
     setDeciding(null);
     if (!a.read) markRead([a.id]);
@@ -59,7 +60,7 @@ export default function AlertInbox({ m, today }) {
         </div>
       ) : list.map(a => {
         const d = byAlert[a.id];
-        const decidable = a.sev === "act" && a.kind !== "decision";
+        const decidable = (a.sev === "act" && a.kind !== "decision") || a.kind === "fortify";
         return (
           <AlertRow key={a.id} a={a} dim={a.read && !d}
             controls={<>

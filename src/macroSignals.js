@@ -12,6 +12,8 @@ import { SIGNALS, SCENARIOS } from "./data/macroSignals.js";
 import { monthlyChanges, round1, valueAtOrBefore, isoDay } from "./macroData.js";
 import { breadth } from "./macroInflation.js";
 import { rule10Signal } from "./macroRule10.js";
+import { evaluateLayers } from "./macroLayers.js";
+import { LAYER_RULE_IDS } from "./data/macroLayers.js";
 
 const DAY = 86400000;
 export const PASTE_LIFE_MS = 21 * DAY;
@@ -200,9 +202,11 @@ const EVAL = {
   },
 };
 
-export function evaluateSignals(S, { manual = {}, pasted = {} } = {}) {
+// `paths` (Central Bank Watch meeting odds) feed the stress layers' Fed row.
+export function evaluateSignals(S, { manual = {}, pasted = {}, paths = {} } = {}) {
   const out = {};
   for (const sig of SIGNALS) {
+    if (LAYER_RULE_IDS.includes(sig.id)) continue;   // after the layers, below
     if (sig.auto && EVAL[sig.id]) {
       try { out[sig.id] = EVAL[sig.id](S, { pasted }); }
       catch (e) { out[sig.id] = { status: "na", value: "evaluation error", detail: e.message }; }
@@ -212,6 +216,14 @@ export function evaluateSignals(S, { manual = {}, pasted = {} } = {}) {
         ? { status: m.status, value: m.note || "set by you", asOf: m.at ? isoDay(m.at) : null, manual: true }
         : { status: "unset", value: sig.preset || "your call — click to set", manual: true };
     }
+  }
+  // Signals 19–21 read the stress layers, which read the signals above (15, 17,
+  // and the ones you set) — so they come last.
+  try {
+    const { rules } = evaluateLayers(S, out, { paths, pasted });
+    for (const id of LAYER_RULE_IDS) out[id] = { asOf: null, ...rules[id] };
+  } catch (e) {
+    for (const id of LAYER_RULE_IDS) out[id] = { status: "na", value: "evaluation error", detail: e.message };
   }
   return out;
 }

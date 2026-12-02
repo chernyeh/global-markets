@@ -18,7 +18,9 @@
 //                       history (policy rates: the move before the last one can be years back)
 //   thr                 reference lines [{ v, label }] drawn on the sparkline
 //   move                daily-move alert threshold (in the `chg` unit); upOnly for VIX
-//   derived             { op:"sub"|"div", a, b, scale } — computed from two entries
+//   derived             { op:"sub"|"div", a, b, scale } — computed from two entries;
+//                       { op:"ew", of:[ids] } — equal-weight basket, rebalanced daily,
+//                       100 at the start of the window (members without data are left out)
 //   note                shown on hover
 //   src                 [[source, key, { scale }?], …] — a per-source scale converts a
 //                       fallback's unit (Sina's copper is in ¢/lb, the tile in $/lb)
@@ -141,6 +143,10 @@ export const MACRO_SERIES = {
   trucking: { group: "inflation", label: "Truck freight PPI", unit: "idx", dp: 3, freq: "M", src: [["bls", "WPU3012"], ["fred", "WPU3012"]] },
   gasAvg:   { group: "inflation", label: "US gasoline, avg price $/gal", unit: "$", dp: 3, freq: "M", src: [["bls", "APU000074714"], ["fred", "APU000074714"]],
               note: "BLS average retail price, unleaded regular — the price CPI collects. Base for the base-effect projector." },
+  // CPI components the stress layers read that are outside the services-breadth set.
+  cpiAir:   { hidden: true, group: "inflation", label: "Airline fares (SA)", unit: "idx", dp: 3, freq: "M", src: [["bls", "CUSR0000SETG01"], ["fred", "CUSR0000SETG01"]] },
+  cpiElec:  { hidden: true, group: "inflation", label: "Electricity (SA)", unit: "idx", dp: 3, freq: "M", src: [["bls", "CUSR0000SEHF01"], ["fred", "CUSR0000SEHF01"]] },
+  cpiGas:   { hidden: true, group: "inflation", label: "Gasoline, all types (SA)", unit: "idx", dp: 3, freq: "M", src: [["bls", "CUSR0000SETB01"], ["fred", "CUSR0000SETB01"]] },
   gasWeekly:{ group: "inflation", label: "US gasoline, weekly $/gal", unit: "$", dp: 3, src: [["fred", "GASREGW"]], note: "EIA weekly retail price via FRED." },
   ...breadthRegistry(),
 
@@ -168,9 +174,36 @@ export const MACRO_SERIES = {
   vix:    { group: "credit", label: "VIX", unit: "x", dp: 1, chg: "pct", move: 15, upOnly: true, src: [["yahoo", "^VIX"], ["fred", "VIXCLS"]] },
   moveIx: { group: "credit", label: "MOVE (bond vol)", unit: "x", dp: 1, chg: "pct", src: [["yahoo", "^MOVE"]] },
   hyg:    { group: "credit", label: "HYG (HY ETF)", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "HYG"], ["sinaus", "HYG"]] },
-  crwv:   { group: "credit", label: "CoreWeave shares", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "CRWV"], ["sinaus", "CRWV"]],
+
+  // ── AI credit & private credit (stress layers 1–2, monitoring spec 27 Nov) ──
+  // Equal-weight baskets (derived op "ew"): rebalanced daily, 100 at the start
+  // of the window, on the days every member traded. Members show behind a toggle.
+  crwv:   { group: "ai", label: "CoreWeave", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "CRWV"], ["sinaus", "CRWV"]],
             note: "Equity proxy for neocloud credit stress; CoreWeave bond and CDS prices have no free feed." },
-  orcl:   { group: "credit", label: "Oracle shares", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "ORCL"], ["sinaus", "ORCL"]] },
+  nbis:   { group: "ai", label: "Nebius", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "NBIS"], ["sinaus", "NBIS"]] },
+  iren:   { group: "ai", label: "IREN", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "IREN"], ["sinaus", "IREN"]] },
+  apld:   { group: "ai", label: "Applied Digital", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "APLD"], ["sinaus", "APLD"]] },
+  cifr:   { group: "ai", label: "Cipher Mining", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "CIFR"], ["sinaus", "CIFR"]] },
+  wulf:   { group: "ai", label: "TeraWulf", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "WULF"], ["sinaus", "WULF"]] },
+  hut:    { group: "ai", label: "Hut 8", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "HUT"], ["sinaus", "HUT"]] },
+  corz:   { group: "ai", label: "Core Scientific", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "CORZ"], ["sinaus", "CORZ"]] },
+  neoBasket:{ group: "ai", label: "Neoclouds", unit: "idx", dp: 1, chg: "pct",
+            derived: { op: "ew", of: ["crwv", "nbis", "iren", "apld", "cifr", "wulf", "hut", "corz"] } },
+  orcl:   { group: "ai", label: "Oracle", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "ORCL"], ["sinaus", "ORCL"]] },
+  owl:    { group: "ai", label: "Blue Owl", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "OWL"], ["sinaus", "OWL"]] },
+  apo:    { group: "ai", label: "Apollo", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "APO"], ["sinaus", "APO"]] },
+  ares:   { group: "ai", label: "Ares", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "ARES"], ["sinaus", "ARES"]] },
+  bx:     { group: "ai", label: "Blackstone", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "BX"], ["sinaus", "BX"]] },
+  kkr:    { group: "ai", label: "KKR", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "KKR"], ["sinaus", "KKR"]] },
+  altBasket:{ group: "ai", label: "Alt managers", unit: "idx", dp: 1, chg: "pct",
+            derived: { op: "ew", of: ["owl", "apo", "ares", "bx", "kkr"] } },
+  bizd:   { group: "ai", label: "BDCs (BIZD)", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "BIZD"], ["sinaus", "BIZD"]] },
+  bizdRel:{ group: "ai", label: "BIZD ÷ S&P", unit: "x", dp: 4, chg: "pct", derived: { op: "div", a: "bizd", b: "spy", sameSrc: true } },
+  sox:    { group: "ai", label: "Semis (SOX)", unit: "idx", dp: 0, chg: "pct", src: [["yahoo", "^SOX"]] },
+
+  // ── Labour (stress layer 3) ──────────────────────────────────────────────
+  claims4w: { group: "labour", label: "Jobless claims 4wk", unit: "idx", dp: 0, chg: "pct", src: [["fred", "IC4WSA"]] },
+  ahe:      { group: "labour", label: "Hourly earnings", unit: "$", dp: 2, chg: "pct", freq: "M", src: [["fred", "CES0500000003"]] },
 
   // ── Equities & breadth ───────────────────────────────────────────────────
   spx:    { group: "equity", label: "S&P 500", unit: "idx", dp: 0, chg: "pct", move: 2, src: [["yahoo", "^GSPC"], ["sinaus", ".INX"], ["fred", "SP500"]] },
@@ -186,6 +219,7 @@ export const MACRO_SERIES = {
   // ratio of two ECB rates) ahead of FRED's H.10 rates, which arrive a week late.
   dxy:    { group: "fx", label: "DXY", unit: "fx", dp: 2, chg: "pct", src: [["yahoo", "DX-Y.NYB"], ["ecbfx", "DXY"]],
             note: "Fallback rebuilt from the ECB's daily fixes with ICE's published DXY formula (six currencies, 57.6% euro) — the same index at a different time of day." },
+  usdBroad:{ group: "fx", label: "Broad dollar", unit: "idx", dp: 2, chg: "pct", src: [["fred", "DTWEXBGS"]] },
   eurusd: { group: "fx", label: "EUR/USD", unit: "fx", dp: 4, chg: "pct", src: [["yahoo", "EURUSD=X"], ["ecbfx", "EURUSD"], ["fred", "DEXUSEU"]] },
   usdjpy: { group: "fx", label: "USD/JPY", unit: "fx", dp: 2, chg: "pct", move: 1, src: [["yahoo", "JPY=X"], ["ecbfx", "USDJPY"], ["fred", "DEXJPUS"]] },
   usdsgd: { group: "fx", label: "USD/SGD", unit: "fx", dp: 4, chg: "pct", src: [["yahoo", "SGD=X"], ["ecbfx", "USDSGD"], ["fred", "DEXSIUS"]],
@@ -297,12 +331,16 @@ export const MACRO_SERIES = {
 
 // Panels on the page, in order, and which groups they show.
 export const TABLE_PANELS = [
-  { id: "rates",  label: "RATES & YIELDS", ids: ["ust3m", "ust2y", "ust10y", "ust30y", "c2s10s", "real10y", "bei10y", "infl5y5", "tp10y", "impl10y", "bund10", "oatBund", "btpBund", "jgb10"] },
-  { id: "credit", label: "CREDIT, STRESS & BREADTH", ids: ["hyOas", "igOas", "cccOas", "stlfsi", "vix", "moveIx", "hyg", "crwv", "orcl", "spx", "ndq", "rut", "ewRatio"] },
+  { id: "rates",  label: "RATES & YIELDS", ids: ["ust3m", "ust2y", "ust10y", "ust30y", "c2s10s", "real10y", "bei10y", "infl5y5", "tp10y", "impl10y", "bund10", "oatBund", "btpBund", "jgb10"],
+    more: [{ id: "labour", label: "Labour", ids: ["claims4w", "ahe"], tip: "labourMore" }] },
+  { id: "credit", label: "CREDIT, STRESS & BREADTH", ids: ["hyOas", "igOas", "cccOas", "stlfsi", "vix", "moveIx", "hyg", "spx", "ndq", "rut", "ewRatio"] },
+  { id: "ai",     label: "AI & PRIVATE CREDIT", ids: ["neoBasket", "crwv", "orcl", "sox", "altBasket", "bizd", "bizdRel"],
+    more: [{ id: "neo", label: "Neocloud members", ids: ["nbis", "iren", "apld", "cifr", "wulf", "hut", "corz"], tip: "neoMore" },
+           { id: "alt", label: "Alt managers", ids: ["owl", "apo", "ares", "bx", "kkr"], tip: "altMore" }] },
   // INR, IDR and THB sit behind a toggle: the playbook (section 4) uses them only as
   // oil-importer stress gauges ("treat Indonesia, India and Thailand cautiously until Hormuz clears").
   // SGD crosses: your base currency against where your costs and holdings are.
-  { id: "fx",     label: "FX", ids: ["dxy", "eurusd", "usdjpy", "usdcnh", "usdsgd", "audusd", "usdnok"],
+  { id: "fx",     label: "FX", ids: ["dxy", "usdBroad", "eurusd", "usdjpy", "usdcnh", "usdsgd", "audusd", "usdnok"],
     more: [{ id: "oil", label: "Asia oil importers", ids: ["usdinr", "usdidr", "usdthb"], tip: "fxMore" },
            { id: "sgd", label: "SGD crosses", ids: SGD_CROSS_IDS, tip: "fxSgd" }] },
 ];

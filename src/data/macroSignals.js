@@ -4,6 +4,10 @@
 // Source: "Bear-Market Playbook: 1973–2026" (rev 54, 20 Nov 2026) — sections
 // "What bond yields are pricing", "Signals that would justify adding risk" and
 // the PM bias check — and the 19 Nov 2026 oil, inflation and rates note.
+// Signals 19–21 are the portfolio rules of the Market Stress Monitor spec
+// (v1.0, 27 Nov 2026, from playbook rev 55), read from the stress layers
+// (src/data/macroLayers.js, src/macroLayers.js); the same spec updated the
+// CoreWeave and capex-consensus figures in signals 13 and 15.
 // Thresholds marked * in the playbook are illustrative; they are editable here
 // and are labelled as such on the board.
 //
@@ -127,14 +131,14 @@ export const SIGNALS = [
     threshold: "IG OAS +20bp* and HY OAS +50bp* in a month (either = partial). Proxy for AI-debt stress reaching hyperscalers and banks",
     supports: ["credit"], src: "ICE BofA OAS via FRED",
     action: "2007 template — credit cracks first: cut leveraged and AI-debt exposure; build the distressed shopping list.",
-    guard: "CoreWeave bond and CDS quotes have no free feed; confirm with news (bonds > 16%, CDS > 1,000bp on 6 Nov)." },
+    guard: "CoreWeave bond and CDS quotes have no free feed; confirm with news (2031 bonds yielding > 16% on 1 Nov; 5y CDS ≈1,155–1,289bp on 18 Nov — spec of 27 Nov, SECONDARY-unverified). Signal 19 counts the AI-credit layer." },
   { id: "s14", n: 14, group: "defence", short: "2y drop", label: "2y falls faster than 10y, abruptly", auto: true,
     threshold: "2y −20bp* in 5 sessions with the curve steepening ≥10bp (−10bp = partial)",
     supports: ["credit"], src: "US Treasury par curve",
     action: "Credit-accident signature: yields peak abruptly, but equities may keep falling (2000, 2007).",
     guard: "A soft CPI also drops the 2y — check credit spreads (signal 13) before reading it as an accident." },
   { id: "s15", n: 15, group: "defence", short: "hyperscaler capex", label: "Hyperscaler capex cut, revisions negative", auto: false, phase: 3, due: { date: "2027-01-26", approx: true, what: "Q4 calls", label: "late Jan" },
-    threshold: "Q4 calls (late Jan–Feb 2027) cut 2027 capex vs ≈$935bn consensus",
+    threshold: "Q4 calls (late Jan–Feb 2027) cut 2027 capex vs ≈$900–935bn consensus (Koyfin, 31 Oct). Set \"not met\" once the calls hold or raise it — that is half of signal 21",
     supports: ["credit"], src: "Company calls and filings (PRIMARY)",
     action: "Negative for AI hardware and Korea/Taiwan-heavy EM first; potentially positive for the broad market via lower yields.",
     guard: "Rule 10 applies: a beat-and-raise that fails to lift the shares is the earlier warning." },
@@ -157,6 +161,24 @@ export const SIGNALS = [
     src: "Calendar releases (BLS/BEA/Eurostat) vs your pasted consensus; same-day S&P, UST, Bund",
     action: "Red flag: sector over-owned or good news already priced.",
     guard: "Needs a clean surprise vs consensus — paste consensus from your own source." },
+
+  // ── Stress-layer rules (Market Stress Monitor spec, §4.3) ────────────────
+  // Read from the stress layers card; evaluated in src/macroLayers.js.
+  { id: "s19", n: 19, group: "defence", short: "AI-credit cluster", label: "AI & private-credit stress cluster", auto: true, layerRule: "CUT_HEDGE",
+    threshold: "3 or more Layer 1–2 stress indicators bearish within 30 days (2 = partial). The spec's other trigger — a contagion-grade news item — arrives with the stress-news stream (Phase D)",
+    supports: ["credit"], src: "Stress layers 1–2: neocloud and alt-manager baskets, BIZD vs S&P (Yahoo); HY and IG OAS (ICE BofA via FRED); hand-entered readings from Phase B",
+    action: "Cut or hedge: cut leveraged and AI-debt exposure; hedge what stays (spec rule CUT_HEDGE).",
+    guard: "Count only live feeds. A reading from a SECONDARY-unverified source needs a second source before it counts (spec §5.5)." },
+  { id: "s20", n: 20, group: "risk", short: "first tranche", label: "Money all-clear + AI all-clear", auto: true, layerRule: "ADD_T1",
+    threshold: "Within 14 days, both: a Layer 3 all-clear from Fed done (signal 1), the broad dollar 3% off its peak, or core CPI/PCE ≤0.2% twice; and any all-clear in Layer 1 (AI credit) or Layer 4 (AI demand)",
+    supports: ["disinf"], src: "Stress layers 1, 3 and 4",
+    action: "Add the pre-set first tranche (spec rule ADD_T1). If it fires, the tranche is the action — \"waiting for more information\" is not, unless you can name the reading that would change it.",
+    guard: "Layer 1–2 must not be in a stress cluster (signal 19 quiet) — an AI-credit accident overrides a money all-clear." },
+  { id: "s21", n: 21, group: "risk", short: "rest of tranches", label: "Capex holds + lower low on less fear", auto: true, layerRule: "ADD_REST",
+    threshold: "Both: 2027 capex held or raised on the Q4 calls (signal 15 set \"not met\"); and a lower low on less fear within 14 days (S&P near its 3-month low with VIX ≤75% of its spike)",
+    src: "Signal 15 (your call); VIX and S&P (Yahoo / FRED)",
+    action: "Deploy the remaining tranches (spec rule ADD_REST).",
+    guard: "Two-thirds of post-war bears made lower lows after a double-digit rebound — keep the tranches, don't go all in." },
 ];
 
 export const SIGNAL_MAP = Object.fromEntries(SIGNALS.map(s => [s.id, s]));
@@ -175,11 +197,11 @@ export const DECISIONS = [
     down: { ids: ["s10", "s11", "s12"], head: "HOLD OFF", when: "if any one is met",
       then: "no long nominal bonds — T-bills, TIPS, gold and real assets instead" } },
   { id: "equity", label: "EQUITY RISK · OVERALL", short: "Equity risk", tag: "equity",
-    tip: { t: "Equity risk (overall)", d: "▲ what marked real market lows (credit leading the turn, breadth improving) or the Fed-done-plus-PCE combination; ▼ the red flags — credit stress, an abrupt 2y fall, capex cuts, good news failing to lift (Rule 10).",
-      w: "Any ▼ met: cut leveraged and AI-debt exposure further. ▲ capitulation met with Rule 10 quiet, or Fed done and core PCE falling both met: deploy the next tranche of the shopping list." },
-    up: { ids: ["s16", "s1+s3"], head: "DEPLOY THE NEXT TRANCHE", when: "capitulation met and Rule 10 quiet, or Fed done + core PCE",
+    tip: { t: "Equity risk (overall)", d: "▲ what marked real market lows (credit leading the turn, breadth improving), the Fed-done-plus-PCE combination, and the stress layers' add rules (20, 21); ▼ the red flags — credit stress, an abrupt 2y fall, capex cuts, good news failing to lift (Rule 10), an AI and private-credit stress cluster (19).",
+      w: "Any ▼ met: cut leveraged and AI-debt exposure further. ▲ signal 20 met: add the first tranche. Capitulation met with Rule 10 quiet, Fed done and core PCE falling, or signal 21: deploy the next tranche of the shopping list." },
+    up: { ids: ["s16", "s1+s3", "s20", "s21"], head: "DEPLOY THE NEXT TRANCHE", when: "capitulation met and Rule 10 quiet, Fed done + core PCE, or a stress-layer add rule",
       then: "2002–03 shopping list: financials, EM, high yield, best-hit cyclicals — in tranches, not all at once" },
-    down: { ids: ["s13", "s14", "s15", "s17"], head: "CUT FURTHER", when: "if any one is met",
+    down: { ids: ["s13", "s19", "s14", "s15", "s17"], head: "CUT FURTHER", when: "if any one is met",
       then: "cut leveraged and AI-debt exposure; build the distressed shopping list" } },
 ];
 

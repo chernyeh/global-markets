@@ -4,6 +4,7 @@ import { Dots } from "../helpers.jsx";
 import { rankMacroHeadlines } from "../../macroHeadlines.js";
 import { TABLE_PANELS, TILE_GROUPS } from "../../data/macroSeries.js";
 import SignalsBoard from "./SignalsBoard.jsx";
+import StressLayers from "./StressLayers.jsx";
 import ScenarioStrip from "./ScenarioStrip.jsx";
 import PolicyPanel from "./PolicyPanel.jsx";
 import SeriesTable, { InfoTip } from "./SeriesTable.jsx";
@@ -29,8 +30,10 @@ import { fmtDate, fmtStamp } from "../../macroFormat.js";
 const NOTES = {
   rates: { t: "Rates & yields", d: "US Treasury par curves (PRIMARY) with FRED fallbacks; Bund from the Bundesbank; JGB from Japan's MoF. OAT–Bund and BTP–Bund are monthly ECB averages — paste a daily spread on signal 8.",
     r: "1D/1M = change in bp (or % for prices). Sparkline = 6 months, with the playbook's threshold line where one applies. SRC tier colour: green PRIMARY, blue SECONDARY-reliable, amber unverified; * = fallback source." },
-  credit: { t: "Credit, stress & breadth", d: "Spreads (ICE BofA via FRED), stress and volatility indices, and the AI-debt bellwethers. CoreWeave's bonds and CDS have no free feed, so the shares stand in.",
+  credit: { t: "Credit, stress & breadth", d: "Spreads (ICE BofA via FRED), stress and volatility indices, US indices and breadth.",
     r: "Spreads up = stress up. Equal- vs cap-weight rising = breadth improving." },
+  ai: { t: "AI & private credit", d: "Stress layers 1, 2 and 4 in prices: the neocloud basket (CoreWeave, Nebius, IREN, Applied Digital, Cipher, TeraWulf, Hut 8, Core Scientific) and the alternative managers that run private-credit funds (Blue Owl, Apollo, Ares, Blackstone, KKR), both equal weight; the listed-BDC ETF on its own and against the S&P; semiconductors. CoreWeave's bonds and CDS have no free feed, so the shares stand in.",
+    r: "Baskets = 100 at the start of the 13-month window, rebalanced daily. BIZD vs S&P falling = BDCs lagging. Members sit behind the buttons." },
   fx: { t: "Currencies", d: "Yahoo Finance first; fallbacks: the ECB's daily reference-rate fix (PRIMARY; crosses computed from it, DXY rebuilt with ICE's formula), then FRED. SGD crosses and the Asia oil importers sit behind the buttons.",
     r: "USD/SGD line at 1.25 = where an unhedged USD T-bill's ≈2pp carry over SGD is lost (playbook)." },
 };
@@ -52,9 +55,9 @@ export default function MacroTab({ m, canonical, onOpenTab }) {
   const yahooDown = m.health.yahoo && m.health.yahoo.ok === 0;
   const dataTo = S.ust10y?.lastDate;
   const dueCount = m.dueDecisions(m.decisions, today).length;
-  const { series: mS, results: mR, paths: mP, mpt: mM, userEvents: mE, decisions: mD, dueDecisions: dueFn } = m;
-  const summary = useMemo(() => bottomLine({ S: mS, results: mR, paths: mP, mpt: mM, today, userEvents: mE, due: dueFn(mD, today) }),
-    [mS, mR, mP, mM, today, mE, mD, dueFn]);
+  const { series: mS, results: mR, layers: mL, paths: mP, mpt: mM, userEvents: mE, decisions: mD, dueDecisions: dueFn } = m;
+  const summary = useMemo(() => bottomLine({ S: mS, results: mR, layers: mL, paths: mP, mpt: mM, today, userEvents: mE, due: dueFn(mD, today) }),
+    [mS, mR, mL, mP, mM, today, mE, mD, dueFn]);
 
   // AI evidence reads for the signals you set: #1 from the classified Fed
   // statements; #6, #9 and #15 from their news queries.
@@ -102,6 +105,7 @@ export default function MacroTab({ m, canonical, onOpenTab }) {
 
       {/* What to do (the board), then what is likely (the odds, whose evidence counts come from the board). */}
       <SignalsBoard results={m.results} onSetManual={m.setManual} pasted={m.pasted} setPasted={m.setPasted} now={now} today={today} suggestions={suggestions} />
+      <StressLayers layers={m.layers} results={m.results} />
       <div style={{ ...card, padding: "12px 14px", marginBottom: 14 }}>
         <ScenarioStrip tally={m.tally} scen={m.scen} onSave={m.setScenWeights} flipsSinceWeights={m.flipsSinceWeights} />
       </div>
@@ -110,7 +114,7 @@ export default function MacroTab({ m, canonical, onOpenTab }) {
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(340px,100%),1fr))", gap: 14, marginBottom: 14, alignItems: "start" }}>
         {TABLE_PANELS.filter(p => p.id !== "fx").map(p => (
-          <SeriesTable key={p.id} label={p.label} ids={p.ids} series={S} note={NOTES[p.id]} />
+          <SeriesTable key={p.id} label={p.label} ids={p.ids} more={p.more} series={S} note={NOTES[p.id]} />
         ))}
         {/* FX is the shortest table; euro-area HICP sits under it so the row stays level */}
         <div style={{ display: "grid", gap: 14, minWidth: 0 }}>

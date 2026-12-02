@@ -130,6 +130,27 @@ function combine(op, A, B, scale = 1) {
   }).filter(p => p[1] !== null);
 }
 
+// Equal-weight basket: each day's level moves by the average of the members'
+// daily returns, on the dates every included member has a close (rebalanced
+// daily, 100 on the first common date). Members with no data are left out and
+// listed, so a missing ticker shrinks the basket rather than blanking it.
+export function equalWeight(lists) {
+  const maps = lists.filter(l => l.length >= 2).map(l => new Map(l));
+  if (!maps.length) return [];
+  const dates = [...maps[0].keys()].filter(d => maps.every(m => m.has(d))).sort();
+  const out = [];
+  let level = 100;
+  dates.forEach((d, i) => {
+    if (i) {
+      const prev = dates[i - 1];
+      const r = maps.reduce((a, m) => a + (m.get(prev) ? m.get(d) / m.get(prev) - 1 : 0), 0) / maps.length;
+      level *= 1 + r;
+    }
+    out.push([d, level]);
+  });
+  return out;
+}
+
 // Value on the last date at or before `date`.
 export function valueAtOrBefore(points, date) {
   for (let i = points.length - 1; i >= 0; i--) if (points[i][0] <= date) return points[i];
@@ -199,6 +220,16 @@ export function resolveMacro(raw, registry = MACRO_SERIES, now = Date.now()) {
   // …then derived ones (inputs may themselves be fallbacks).
   for (const [id, def] of Object.entries(registry)) {
     if (!def.derived) continue;
+    if (def.derived.op === "ew") {
+      const of = def.derived.of;
+      const have = of.filter(k => (out[k]?.points?.length || 0) >= 2);
+      const pts = equalWeight(have.map(k => out[k].points));
+      const missing = of.filter(k => !have.includes(k));
+      out[id] = { id, ...withStats(def, pts), srcUsed: "derived", inputs: have, missing,
+                  fallback: have.some(k => out[k]?.fallback),
+                  error: pts.length ? null : "no member has data" };
+      continue;
+    }
     const { op, a, b, scale, sameSrc } = def.derived;
     const A = out[a]?.points || [], B = out[b]?.points || [];
     // sameSrc: both legs must come from the same source (e.g. two futures contracts),

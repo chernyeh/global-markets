@@ -325,7 +325,7 @@ export default function SignalsBoard({ results, onSetManual, pasted, setPasted, 
   return (
     <div style={{ ...card, padding: "12px 14px", marginBottom: 14 }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginBottom: 4 }}>
-        <span style={kickerStyle(fs)}>PLAYBOOK TRIGGERS<InfoTip tip={{ t: "What this board is for", d: "The Bear-Market Playbook (rev 54, 20 Nov) names in advance the conditions that would change the portfolio. They are grouped by the position they change: long bonds, overall equity risk, then specific trades. ▲ adds to the position, ▼ cuts it or holds it off; each side says what to do when it fires.",
+        <span style={kickerStyle(fs)}>PLAYBOOK TRIGGERS<InfoTip tip={{ t: "What this board is for", d: "The Bear-Market Playbook (rev 54, 20 Nov) names in advance the conditions that would change the portfolio; signals 19–21 are the stress-layer rules from the Market Stress Monitor spec (27 Nov, from rev 55), read from the card below. They are grouped by the position they change: long bonds, overall equity risk, then specific trades. ▲ adds to the position, ▼ cuts it or holds it off; each side says what to do when it fires.",
           r: "● met · ◐ partly · ○ not met · – no data · ◇ your call (no feed decides it; the date it gets decided is shown). * = the playbook's illustrative threshold. Click a row for its test, its \"no action unless\" guard and its source." }} /></span>
       </div>
       <Verdict results={results} today={today} fs={fs} />
