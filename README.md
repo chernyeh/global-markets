@@ -17,6 +17,12 @@ footer. Default view = Carson's 46, sorted by 1D.
   (China internet) and other-index funds. Picking a type brings each country's core fund along, marked *base*, to compare.
   Each variant's row says what sets it apart (*value*, *quality: ROE screen*, *¥ hedged to USD*, *FTSE index*…); hovering
   its name lists the index rules, its fee against the core fund's, assets and daily trading, one point per line.
+- **Regional funds** (`regional` chip, and in *all*): world (ACWI, VT, ACWX, VXUS), developed ex-US (EFA, IEFA, VEA),
+  global EM (EEM, IEMG, VWO, EMXC, EEMS, FRDM), Europe and the eurozone (VGK, IEUR, EZU, FEZ, HEDJ), Pacific (VPL,
+  IPAC, EPP), Asia ex Japan (AAXJ, AIA), emerging Asia (EEMA, GMF), Latin America (ILF), Africa (AFK) and the Middle
+  East (GULF, only while Yahoo prices it). Each sits in its region — three new ones, *Global*, *Dev. ex-US* and
+  *Global EM*, plus the Carson regions — and EPP, EEMA and GMF also count as *Asia-Pac ex Japan*. No US-listed MENA or
+  EM-EMEA fund is active (iShares' EEME closed; its frontier fund FM went into liquidation in 2025).
 - **Fee** (last column, faint): Yahoo's live net expense ratio where it returns one, otherwise the figure checked for
   this tab (Nov 2026, issuer page = PRIMARY, data site = SECONDARY). Hover for the fund, issuer, source and assets.
 - **thin** = under $50m of assets or under $1m traded a day: wide spreads and a slow exit.

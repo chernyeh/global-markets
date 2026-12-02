@@ -20,13 +20,19 @@
 
 export const FEES_CHECKED = "Nov 2026";
 
+// Carson's labels, then the multi-country buckets regional funds sit in:
+// Global, Dev. ex-US, Global EM and Asia-Pac ex Japan (the last also a filter
+// that gathers the country funds of developed and emerging Asia less Japan).
 export const REGIONS = [
+  "Global", "Dev. ex-US", "Global EM",
   "Dev. Americas", "Dev. Europe", "Dev. Asia-Pac", "Dev. MEA",
   "EM Americas", "EM Europe", "EM Asia-Pac", "EM MEA", "Frontier", "Standalone",
+  "Asia-Pac ex Japan",
 ];
 
 export const TYPES = [
   { id: "core", label: "core", tip: "The standard country fund — Carson's set, mostly iShares MSCI, cap-weighted." },
+  { id: "regional", label: "regional", tip: "Funds that hold a whole region rather than one country — world, developed ex-US, emerging markets, Europe, Asia ex Japan, Latin America, Africa. Each sits in its region, so a region filter shows its regional funds alongside its country funds." },
   { id: "small", label: "small cap", tip: "Smaller companies in the same country — usually more domestic, less export- and index-heavyweight-driven." },
   { id: "large", label: "large cap", tip: "Only the largest names (e.g. FTSE China 50, Nifty 50, DAX)." },
   { id: "lowcost", label: "low-cost", tip: "Same country, cheaper tracker (Franklin FTSE, JPMorgan BetaBuilders, Vanguard) — usually a broader index at a fraction of the fee.",
@@ -189,6 +195,70 @@ export const COUNTRY_ETFS = [
     { tag: "Russell 2000", notes: ["US small caps: the 2,000 companies below the Russell 1000"] }),
   E("VOO", "United States", "Dev. Americas", "lowcost", "Vanguard S&P 500 ETF", "Vanguard", "S&P 500", null, null,
     { tag: "S&P 500", notes: ["Same index as SPY at a lower fee"] }),
+
+  // ── Regional funds: a whole region in one fund. `zones` = further regions it is listed under. ──
+  // Global
+  E("ACWI", "World", "Global", "regional", "iShares MSCI ACWI ETF", "iShares", "MSCI ACWI", null, null,
+    { tag: "MSCI ACWI", notes: ["Large and mid caps across developed and emerging markets", "Roughly two-thirds US: read it against SPY to see the rest of the world's pull"] }),
+  E("VT", "World", "Global", "regional", "Vanguard Total World Stock ETF", "Vanguard", "FTSE Global All Cap", null, null,
+    { tag: "FTSE, all caps", notes: ["Developed and emerging markets including small caps (about 10,000 stocks)", "Cheaper and broader than ACWI"] }),
+  E("ACWX", "World ex-US", "Global", "regional", "iShares MSCI ACWI ex U.S. ETF", "iShares", "MSCI ACWI ex USA", null, null,
+    { tag: "MSCI, ex-US", notes: ["Every developed and emerging market except the US, large and mid caps"] }),
+  E("VXUS", "World ex-US", "Global", "regional", "Vanguard Total International Stock ETF", "Vanguard", "FTSE Global All Cap ex US", null, null,
+    { tag: "FTSE, ex-US, all caps", notes: ["Every market except the US, including small caps and Canada"] }),
+  // Developed ex-US
+  E("EFA", "Developed ex-US", "Dev. ex-US", "regional", "iShares MSCI EAFE ETF", "iShares", "MSCI EAFE", null, null,
+    { tag: "MSCI EAFE", notes: ["Developed markets outside the US and Canada: Europe, Australasia and the Far East", "Large and mid caps; Japan and the UK are the largest countries"] }),
+  E("IEFA", "Developed ex-US", "Dev. ex-US", "regional", "iShares Core MSCI EAFE ETF", "iShares", "MSCI EAFE IMI", null, null,
+    { tag: "MSCI EAFE + small caps", notes: ["EFA's markets including small caps, at a much lower fee"] }),
+  E("VEA", "Developed ex-US", "Dev. ex-US", "regional", "Vanguard FTSE Developed Markets ETF", "Vanguard", "FTSE Developed All Cap ex US", null, null,
+    { tag: "FTSE, incl. Canada and Korea", notes: ["Developed markets outside the US, all caps", "Unlike EFA it includes Canada, and South Korea (which FTSE counts as developed)"] }),
+  // Global emerging markets
+  E("EEM", "Emerging markets", "Global EM", "regional", "iShares MSCI Emerging Markets ETF", "iShares", "MSCI Emerging Markets", null, null,
+    { tag: "MSCI EM", notes: ["Large and mid caps across emerging markets; China, Taiwan, India and Korea are the largest", "The most traded EM fund — what most investors mean by GEM"] }),
+  E("IEMG", "Emerging markets", "Global EM", "regional", "iShares Core MSCI Emerging Markets ETF", "iShares", "MSCI Emerging Markets IMI", null, null,
+    { tag: "MSCI EM + small caps", notes: ["EEM's markets including small caps, at a much lower fee"] }),
+  E("VWO", "Emerging markets", "Global EM", "regional", "Vanguard FTSE Emerging Markets ETF", "Vanguard", "FTSE Emerging Markets All Cap China A Inclusion", null, null,
+    { tag: "FTSE EM, no Korea", notes: ["Emerging markets, all caps, including mainland China A-shares", "Leaves out South Korea, which FTSE counts as developed"] }),
+  E("EMXC", "Emerging markets", "Global EM", "regional", "iShares MSCI Emerging Markets ex China ETF", "iShares", "MSCI Emerging Markets ex China", null, null,
+    { tag: "EM ex China", notes: ["MSCI EM without China: Taiwan, India and Korea lead", "The gap to EEM is China's performance"] }),
+  E("EEMS", "Emerging markets", "Global EM", "regional", "iShares MSCI Emerging Markets Small-Cap ETF", "iShares", "MSCI Emerging Markets Small Cap", null, null,
+    { tag: "EM small cap", notes: ["Smaller emerging-market companies: more domestic, India and Taiwan weigh heavily"] }),
+  E("FRDM", "Emerging markets", "Global EM", "regional", "Freedom 100 Emerging Markets ETF", "Life + Liberty", "Life + Liberty Freedom 100 EM", null, null,
+    { tag: "freedom-weighted, no state-owned", notes: ["100 EM stocks; countries weighted by personal and economic freedom scores", "Excludes state-owned companies"] }),
+  // Europe
+  E("VGK", "Europe", "Dev. Europe", "regional", "Vanguard FTSE Europe ETF", "Vanguard", "FTSE Developed Europe All Cap", null, null,
+    { tag: "FTSE, incl. UK and Switzerland", notes: ["Developed Europe including the UK and Switzerland, all caps"] }),
+  E("IEUR", "Europe", "Dev. Europe", "regional", "iShares Core MSCI Europe ETF", "iShares", "MSCI Europe IMI", null, null,
+    { tag: "MSCI, all caps", notes: ["Developed Europe including small caps (MSCI)"] }),
+  E("EZU", "Eurozone", "Dev. Europe", "regional", "iShares MSCI Eurozone ETF", "iShares", "MSCI EMU", null, null,
+    { tag: "eurozone only", notes: ["Euro-area countries only — no UK, Switzerland or the Nordics outside the euro"] }),
+  E("FEZ", "Eurozone", "Dev. Europe", "regional", "SPDR EURO STOXX 50 ETF", "SPDR (State Street)", "EURO STOXX 50", null, null,
+    { tag: "Euro Stoxx 50", notes: ["The euro area's 50 largest companies"] }),
+  E("HEDJ", "Eurozone", "Dev. Europe", "regional", "WisdomTree Europe Hedged Equity Fund", "WisdomTree", "WisdomTree Europe Hedged Equity", null, null,
+    { tag: "€ hedged to USD · exporters", notes: ["Eurozone dividend payers earning most of their revenue outside Europe", "Euro hedged back to US dollars"] }),
+  // Asia-Pacific
+  E("VPL", "Pacific", "Dev. Asia-Pac", "regional", "Vanguard FTSE Pacific ETF", "Vanguard", "FTSE Developed Asia Pacific All Cap", null, null,
+    { tag: "developed, incl. Japan", notes: ["Japan, Australia, Korea, Hong Kong, Singapore and New Zealand; Japan is the largest weight"] }),
+  E("IPAC", "Pacific", "Dev. Asia-Pac", "regional", "iShares Core MSCI Pacific ETF", "iShares", "MSCI Pacific IMI", null, null,
+    { tag: "developed, incl. Japan", notes: ["Japan, Australia, Hong Kong, Singapore and New Zealand, all caps; Japan is the largest weight"] }),
+  E("EPP", "Pacific ex Japan", "Dev. Asia-Pac", "regional", "iShares MSCI Pacific ex Japan ETF", "iShares", "MSCI Pacific ex Japan", null, null,
+    { zones: ["Asia-Pac ex Japan"], tag: "developed ex Japan", notes: ["Australia, Hong Kong, Singapore and New Zealand — Australia is the bulk"] }),
+  E("AAXJ", "Asia ex Japan", "Asia-Pac ex Japan", "regional", "iShares MSCI All Country Asia ex Japan ETF", "iShares", "MSCI AC Asia ex Japan", 0.72, "3rd",
+    { tag: "MSCI AC Asia ex Japan", notes: ["Developed and emerging Asia less Japan: China, Taiwan, India, Korea, Hong Kong, Singapore and ASEAN", "No Australia or New Zealand"] }),
+  E("AIA", "Asia ex Japan", "Asia-Pac ex Japan", "regional", "iShares Asia 50 ETF", "iShares", "S&P Asia 50", 0.50, "3rd",
+    { tag: "50 largest, no India", notes: ["The 50 largest companies in China/Hong Kong, Taiwan, Korea and Singapore", "No India; very concentrated in the top names"] }),
+  E("EEMA", "Emerging Asia", "EM Asia-Pac", "regional", "iShares MSCI Emerging Markets Asia ETF", "iShares", "MSCI EM Asia", 0.49, "3rd",
+    { zones: ["Asia-Pac ex Japan"], tag: "MSCI EM Asia", notes: ["Emerging Asia only: China, Taiwan, India, Korea and ASEAN — no Hong Kong or Singapore"] }),
+  E("GMF", "Emerging Asia", "EM Asia-Pac", "regional", "SPDR S&P Emerging Asia Pacific ETF", "SPDR (State Street)", "S&P Emerging Asia Pacific BMI", 0.49, "3rd",
+    { zones: ["Asia-Pac ex Japan"], tag: "S&P, all caps", notes: ["Emerging Asia across company sizes (S&P)"] }),
+  // Americas, Middle East and Africa
+  E("ILF", "Latin America", "EM Americas", "regional", "iShares Latin America 40 ETF", "iShares", "S&P Latin America 40", null, null,
+    { tag: "Latin America 40", notes: ["40 large caps from Brazil, Mexico, Chile, Peru and Colombia; Brazil is the largest"] }),
+  E("AFK", "Africa", "EM MEA", "regional", "VanEck Africa Index ETF", "VanEck", "MarketVector GDP Africa", null, null,
+    { tag: "Africa", notes: ["African companies, plus foreign-listed ones earning most of their revenue in Africa"] }),
+  E("GULF", "Middle East", "EM MEA", "regional", "WisdomTree Middle East Dividend Fund", "WisdomTree", "WisdomTree Middle East Dividend", null, null,
+    { tag: "Middle East dividend", notes: ["Middle East dividend payers (WisdomTree)", "Status unconfirmed — shown only while Yahoo prices it"] }),
 ];
 
 export const FEE_SRC = {

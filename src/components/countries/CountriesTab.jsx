@@ -31,10 +31,13 @@ const DEFAULT_VIEW = { regions: [], type: "core", groupBy: "none", rel: false, s
 // Vietnam (frontier); it is in here as an Asia-Pacific market.
 const APXJ = "Asia-Pac ex Japan";
 const APXJ_TIP = "Every Asia-Pacific market except Japan: Australia, New Zealand, Hong Kong and Singapore, plus emerging Asia (China, India, Korea, Taiwan, ASEAN) and Vietnam. MSCI's AC Asia Pacific ex Japan index leaves out Vietnam (frontier).";
-const inApxj = r => r.c !== "Japan" && (r.r === "Dev. Asia-Pac" || r.r === "EM Asia-Pac" || r.c === "Vietnam");
+const APXJ_TIP_REGIONAL = " Regional funds: AAXJ and AIA (Asia ex Japan), EPP (developed Pacific ex Japan), EEMA and GMF (emerging Asia).";
+// Regional funds belong by their own region or the further regions they list (`zones`).
+const inApxj = r => (r.k === "regional" ? r.r === APXJ || !!r.zones?.includes(APXJ)
+  : r.c !== "Japan" && (r.r === "Dev. Asia-Pac" || r.r === "EM Asia-Pac" || r.c === "Vietnam"));
 // The find box types in the same face and size as the fund names it searches.
 const searchFont = fs => ({ fontFamily: SERIF, fontSize: fs(12.5), padding: "2px 8px" });
-const inRegions = (r, sel) => !sel.length || sel.some(rg => (rg === APXJ ? inApxj(r) : r.r === rg));
+const inRegions = (r, sel) => !sel.length || sel.some(rg => (rg === APXJ ? inApxj(r) : r.r === rg || !!r.zones?.includes(rg)));
 
 async function getJson(url) {
   const r = await fetch(url);
@@ -165,14 +168,15 @@ export default function CountriesTab() {
   }, [quotes, fund, meta.loaded]);
 
   const spy = all.find(r => r.bench)?.q || null;
-  const regions = REGIONS.filter(rg => all.some(r => r.r === rg));
+  const regions = REGIONS.filter(rg => rg !== APXJ && all.some(r => r.r === rg));
   const types = TYPES.filter(t => t.id === "core" || all.some(r => r.k === t.id));
 
   const shown = useMemo(() => {
     const s = search.trim().toLowerCase();
-    const match = r => !s || r.c.toLowerCase().includes(s) || r.t.toLowerCase().includes(s) || r.n.toLowerCase().includes(s) || r.i.toLowerCase().includes(s);
+    const match = r => !s || [r.c, r.t, r.n, r.i, r.tag || ""].some(x => x.toLowerCase().includes(s));
     let rows;
     if (view.type === "core") rows = all.filter(r => r.k === "core");
+    else if (view.type === "regional") rows = all.filter(r => r.k === "regional");
     else if (view.type === "all") rows = all;
     else {
       // A variant type brings its country's core fund along, marked, for comparison.
@@ -269,13 +273,13 @@ export default function CountriesTab() {
             style={{ ...inputStyle, ...searchFont(fs), width: "100%" }} />
         </div>
       ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", columnGap: 8, rowGap: 5, alignItems: "center", margin: "8px 0" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", columnGap: 8, rowGap: 5, alignItems: "baseline", margin: "8px 0" }}>
           <span style={smallMono(fs)}>funds</span>
           <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
             <Tip underline={false} tip="Carson's set: one standard fund per country."><button onClick={() => set({ type: "core" })} style={chipBtn(view.type === "core", C.ink)}>core</button></Tip>
             <Tip underline={false} tip="Core funds and every variant."><button onClick={() => set({ type: "all" })} style={chipBtn(view.type === "all", C.ink)}>all</button></Tip>
             {types.filter(t => t.id !== "core").map(t => (
-              <Tip key={t.id} underline={false} tip={`${t.tip} The country's core fund is shown alongside, marked "base".`}>
+              <Tip key={t.id} underline={false} tip={t.id === "regional" ? t.tip : `${t.tip} The country's core fund is shown alongside, marked "base".`}>
                 <button onClick={() => set({ type: t.id })} style={chipBtn(view.type === t.id, C.ink)}>{t.label}</button>
               </Tip>
             ))}
@@ -430,7 +434,7 @@ function RegionChips({ regions, sel, toggle }) {
     <>
       <button onClick={() => toggle("all")} style={chipBtn(!sel.length, C.ink)}>all</button>
       {regions.map(rg => <button key={rg} onClick={() => toggle(rg)} aria-pressed={sel.includes(rg)} style={chipBtn(sel.includes(rg), C.ink)}>{rg}</button>)}
-      <Tip underline={false} tip={APXJ_TIP}>
+      <Tip underline={false} tip={APXJ_TIP + APXJ_TIP_REGIONAL}>
         <button onClick={() => toggle(APXJ)} aria-pressed={sel.includes(APXJ)} style={{ ...chipBtn(sel.includes(APXJ), C.ink), marginLeft: 6 }}>{APXJ}</button>
       </Tip>
     </>
