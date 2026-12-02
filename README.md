@@ -1,5 +1,35 @@
 # Global Markets
 
+## Countries (the 🌐 Countries tab — between Macro and Watchlist)
+
+Carson Investment Research's country ETF table, live: one US-listed ETF per country, **price return in USD** for
+1D / week-to-date / month-to-date / quarter-to-date / year-to-date, each cell tinted green or red by its size within the
+column (the 90th-percentile move gets the full shade), SPY ruled off as the benchmark row, and a *Number higher (of N)*
+footer. Default view = Carson's 46, sorted by 1D.
+
+- **Sort** by any column header (click again to reverse). **Filter** by region (Carson's labels), by fund type, or with
+  the find box (country, ticker, fund or issuer). **Group** by region (the line is the equal-weighted average of the
+  region's core funds) or by country (core fund first, its variants under it). **vs SPY** turns every figure into
+  percentage points against SPY over the same period; the footer then counts how many beat it.
+- **Variants** (`funds` chips): small cap, large cap, low-cost (Franklin FTSE, JPMorgan BetaBuilders, Vanguard),
+  FX-hedged, factor (value, dividend, earnings-weighted, JPX-Nikkei 400), equal-weight, onshore China A-shares, sector
+  (China internet) and other-index funds. Picking a type brings each country's core fund along, marked *base*, to compare.
+- **Fee** (last column, faint): Yahoo's live net expense ratio where it returns one, otherwise the figure checked for
+  this tab (Nov 2026, issuer page = PRIMARY, data site = SECONDARY). Hover for the fund, issuer, source and assets.
+- **thin** = under $50m of assets or under $1m traded a day: wide spreads and a slow exit.
+- A fund Yahoo hasn't priced for 5+ days (closed, renamed, delisted) drops out of the table and is listed under
+  *N not shown* — so closures show up without a code change. Egypt, Pakistan, Nigeria and Portugal funds are in the
+  list on that basis; they appear only while they trade.
+
+| Item | Source | Tier |
+|---|---|---|
+| Prices, 1D–YTD | Yahoo spark via `/api/watch?kind=quotes` (CDN 5 min; refreshed every 10 min while the tab is open) | SECONDARY-reliable |
+| Fee (live), assets, volume | Yahoo v7 quote via Gloomberg's proxy, `/api/watch?kind=fund` (`netExpenseRatio`, `netAssets`) | SECONDARY-reliable |
+| Fee (checked), fund list, index | `src/data/countryEtfs.js` | PRIMARY / SECONDARY per fund |
+
+Files: `src/components/countries/CountriesTab.jsx`, `src/data/countryEtfs.js`; week/month/quarter-to-date are computed
+in `seriesStats` (`src/watchCalc.js`).
+
 ## Watchlist (the ◎ Watchlist tab — second after Macro)
 
 A names board built like the Macro cover: a *Bottom line* of six questions answered from the board's own numbers

@@ -36,12 +36,19 @@ export function seriesStats(s) {
   const mean = rets.reduce((a, b) => a + b, 0) / (rets.length || 1);
   const sd = Math.sqrt(rets.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, rets.length - 1));
   const r1 = Math.log(last / back(1));
+  // Calendar periods, as fund reports quote them: against the last close
+  // before the current week (Monday), month and quarter began.
+  const before = iso => { for (let i = n - 1; i >= 0; i--) if (pts[i][0] < iso) return pts[i][1]; return null; };
+  const ld = new Date(`${lastDate}T00:00:00Z`);
+  const monday = new Date(ld.getTime() - ((ld.getUTCDay() + 6) % 7) * DAY).toISOString().slice(0, 10);
+  const mo = Number(lastDate.slice(5, 7));
+  const qStart = `${yr}-${String(mo - ((mo - 1) % 3)).padStart(2, "0")}-01`;
   const spark = [];
   for (let i = n - 1; i >= 0 && spark.length < 53; i -= 5) spark.unshift([pts[i][0], r4(pts[i][1])]);
   return {
     last: r4(last), prev: r4(back(1)), lastDate, time: s.time || null, currency: ccy,
     chg1d: pct(last, back(1)), chg1w: pct(last, back(5)), chg1m: pct(last, back(21)), chg3m: pct(last, back(63)),
-    ytd: pct(last, prevYr), chg1y: n >= 200 ? pct(last, pts[Math.max(0, n - 253)][1]) : null,
+    ytd: pct(last, prevYr), wtd: pct(last, before(monday)), mtd: pct(last, before(lastDate.slice(0, 8) + "01")), qtd: pct(last, before(qStart)), chg1y: n >= 200 ? pct(last, pts[Math.max(0, n - 253)][1]) : null,
     hi52: r4(hi52), lo52: r4(lo52), pos52: hi52 > lo52 ? (last - lo52) / (hi52 - lo52) : null, offHi: pct(last, hi52),
     z1d: rets.length >= 30 && sd > 0 ? r1 / sd : null, spark, n,
   };
