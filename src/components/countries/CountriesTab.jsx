@@ -32,6 +32,8 @@ const DEFAULT_VIEW = { regions: [], type: "core", groupBy: "none", rel: false, s
 const APXJ = "Asia-Pac ex Japan";
 const APXJ_TIP = "Every Asia-Pacific market except Japan: Australia, New Zealand, Hong Kong and Singapore, plus emerging Asia (China, India, Korea, Taiwan, ASEAN) and Vietnam. MSCI's AC Asia Pacific ex Japan index leaves out Vietnam (frontier).";
 const inApxj = r => r.c !== "Japan" && (r.r === "Dev. Asia-Pac" || r.r === "EM Asia-Pac" || r.c === "Vietnam");
+// The find box types in the same face and size as the fund names it searches.
+const searchFont = fs => ({ fontFamily: SERIF, fontSize: fs(12.5), padding: "2px 8px" });
 const inRegions = (r, sel) => !sel.length || sel.some(rg => (rg === APXJ ? inApxj(r) : r.r === rg));
 
 async function getJson(url) {
@@ -264,7 +266,7 @@ export default function CountriesTab() {
           <button onClick={() => set({ rel: !view.rel })} style={chipBtn(view.rel, C.blue)}>vs SPY</button>
           {regionsOpen && <div style={{ display: "flex", gap: 5, flexWrap: "wrap", width: "100%" }}><RegionChips regions={regions} sel={view.regions} toggle={toggleRegion} /></div>}
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="find a country or ticker…" aria-label="Find a country or ticker"
-            style={{ ...inputStyle, width: "100%" }} />
+            style={{ ...inputStyle, ...searchFont(fs), width: "100%" }} />
         </div>
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", columnGap: 8, rowGap: 5, alignItems: "center", margin: "8px 0" }}>
@@ -289,7 +291,7 @@ export default function CountriesTab() {
               <button onClick={() => set({ rel: !view.rel })} style={{ ...chipBtn(view.rel, C.blue), marginLeft: 8 }}>vs SPY</button>
             </Tip>
             <input value={search} onChange={e => setSearch(e.target.value)} placeholder="find a country or ticker…" aria-label="Find a country or ticker"
-              style={{ ...inputStyle, width: 170, marginLeft: "auto" }} />
+              style={{ ...inputStyle, ...searchFont(fs), width: 190, marginLeft: "auto" }} />
           </div>
         </div>
       )}
