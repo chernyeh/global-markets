@@ -25,7 +25,7 @@ export function groupCounts(results) {
   }));
 }
 
-export function bottomLine({ S, results, paths, mpt = null, today, userEvents = [], due = [] }) {
+export function bottomLine({ S, results, layers = null, paths, mpt = null, today, userEvents = [], due = [] }) {
   const g = groupCounts(results);
   const rows = [];
 
@@ -92,12 +92,21 @@ export function bottomLine({ S, results, paths, mpt = null, today, userEvents = 
   // 5. Credit and risk
   const hy = S.hyOas, vix = S.vix;
   const hyUp = has(hy?.chg1m) && hy.chg1m >= 25;
+  const cluster = results.s19?.status;
+  const [l1, l2] = [1, 2].map(n => layers?.layers?.find(L => L.n === n)).map(L => (L && L.tone !== "na" ? L : null));
+  const aiRed = l1?.tone === "red" || l2?.tone === "red";
   rows.push({ id: "credit", q: "Is credit cracking?",
-    a: !has(hy?.last) ? "HY spread not loaded (needs FRED key)" : results.s13?.status === "met" ? "Yes — credit stress is spreading" : hyUp ? "Widening — watch" : "No sign of a crack yet",
-    tone: results.s13?.status === "met" ? "bad" : hyUp ? "warn" : "neutral",
+    a: !has(hy?.last) && !l1 ? "HY spread not loaded (needs FRED key)"
+      : results.s13?.status === "met" ? "Yes — credit stress is spreading"
+      : cluster === "met" ? "In AI and private credit — stress is clustering"
+      : hyUp || aiRed || cluster === "partial" ? "Widening — watch" : "No sign of a crack yet",
+    tone: results.s13?.status === "met" || cluster === "met" ? "bad" : hyUp || aiRed || cluster === "partial" ? "warn" : "neutral",
     detail: [has(hy?.last) && `HY spread ${Math.round(hy.last)}bp${has(hy.chg1m) ? ` (${sgn(hy.chg1m)}bp in 1m)` : ""}`, has(S.igOas?.last) && `IG ${Math.round(S.igOas.last)}bp`,
-      has(vix?.last) && `VIX ${vix.last.toFixed(1)}`].filter(Boolean).join(" · "),
-    tip: { t: "The 2007 template", d: "In a credit-led bear market spreads widen before equities fully crack. Signal 13 tracks it; the credit-accident scenario depends on it." } });
+      has(vix?.last) && `VIX ${vix.last.toFixed(1)}`,
+      l1 && `AI-credit layer ${l1.tone}`, l2 && `private-credit layer ${l2.tone}`,
+      results.s19?.short && `cluster ${results.s19.short.split(" · ")[0]}`].filter(Boolean).join(" · "),
+    tip: { t: "The 2007 template", d: "In a credit-led bear market spreads widen before equities fully crack. Signal 13 tracks broad spreads; the stress layers track where this cycle's crack would start — AI credit (layer 1) and private credit (layer 2) — and signal 19 counts their bearish readings.",
+      r: "\"Clustering\" = 3 or more Layer 1–2 indicators bearish within 30 days (signal 19)." } });
 
   // 6. Next events
   const next = buildCalendar(userEvents).filter(e => !e.minor && e.date >= today && daysUntil(e.date, today) <= 21);

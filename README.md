@@ -131,6 +131,32 @@ On the *Bottom line*, *What does the playbook say to do?* reads the board's verd
 risk: hold", plus any specific trade met) and names what is met or partly met and your next call; *What's next?* lists
 the key dates of the next 3 weeks one per line (first 8, then *+N more*).
 
+**Stress layers** (Market Stress Monitor spec v1.0, 27 Nov 2026, from playbook rev 55) — a card under the triggers board:
+six layers ranked by lead time (L1 AI credit · L2 private credit and lenders · L3 price of money 6–9 months out · L4 AI
+demand · L5 market internals · L6 event risk). Each indicator reads *bearish*, *neutral* or *all-clear* by the spec's
+rules (thresholds illustrative); a layer is red when a third or more of its live indicators are bearish, green when a
+third or more are all-clear and none bearish, amber otherwise — stale, no-data and hand-entered rows are left out of the
+count and shown beside it. A layer opens to its indicators (reading, 6-month line, status, both rules in words); CPI
+components sit under L3 as detail and don't change its colour; the readings with no free feed (CoreWeave bond and CDS,
+GPU rents, advance rates, BDC tenders, DRAM, Korea/Taiwan data and others) are listed with the spec's 27 Nov baseline
+and source tier, to be entered by hand in Phase B. L6 reads the board's own signals (truce, refunding, France, oil)
+until the news classifier arrives (Phase D). The spec's three portfolio rules are board signals with alerts, Telegram
+and the decision log like any other: **19** AI & private-credit stress cluster (≥3 Layer 1–2 indicators bearish within
+30 days → equity ▼, *cut further*), **20** money all-clear + AI all-clear within 14 days (→ equity ▲, *add first
+tranche*) and **21** capex held on the Q4 calls + a lower low on less fear (→ equity ▲, *deploy next tranche*).
+"Within N days" is read from the data (each rule re-run on the series as they stood on each session of the window), so
+the browser and the server check agree without stored history. Deliberate readings of the spec, all in
+`src/data/macroLayers.js`: signal 20's Layer 3 leg counts only the spec's named examples (Fed done, broad dollar off
+its peak, core CPI/PCE ≤0.2% twice) — any L3 all-clear would let the 2.0–2.4% breakeven band satisfy it on its own;
+"lower low on less fear" reuses signal 16's calmer-lows test; stale = no reading in 10 days (daily), 21 (weekly), 100
+(monthly). Alerts: a layer turning red or green (WATCH), a daily-data indicator flipping (INFO), and a **fortification
+check** (WATCH) when signal 20 or 21 has been met for 7 days with no decision logged against it. Logic:
+`src/macroLayers.js`; card: `components/macro/StressLayers.jsx`. The new *AI & private credit* panel shows the
+neocloud basket (CRWV NBIS IREN APLD CIFR WULF HUT CORZ) and alt-manager basket (OWL APO ARES BX KKR) — equal weight,
+rebalanced daily, 100 at the start of the window — with BIZD, BIZD ÷ S&P and the SOX; members sit behind buttons.
+Claims (`IC4WSA`), average hourly earnings (`CES0500000003`) and the Fed's broad dollar (`DTWEXBGS`) come from FRED;
+airline fares, electricity and gasoline CPI from BLS. No new keys.
+
 **Same conventions as the Watchlist** — header order: Bottom line, then alerts (inside the header card), then the AI
 read; the triggers board follows, then the scenario odds (their evidence counts come from the board). Alerts use the
 same row on both pages (`components/macro/AlertRow.jsx`): ACT alerts ask what you did for the decision log; WATCH and

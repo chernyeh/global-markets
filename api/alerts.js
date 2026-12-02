@@ -19,6 +19,7 @@ import { kvGet, kvSet, insertAlerts, listDecisions, supabaseConfigured } from ".
 import { sendMessage, formatAlert, formatDigest, telegramConfigured } from "./_telegram.js";
 import { collectMacro, resolveMacro } from "../src/macroData.js";
 import { evaluateSignals } from "../src/macroSignals.js";
+import { evaluateLayers } from "../src/macroLayers.js";
 import { updateAlerts, SEV_RANK } from "../src/macroAlerts.js";
 import { parseRss } from "../src/macroSpeech.js";
 import { loadCoverage } from "./_watchlist.js";
@@ -86,8 +87,12 @@ export default async function handler(req, res) {
 
     const raw = await collectMacro(r => fetchSourceDirect(r.src, r.ids, r.start, ctl.signal));
     const series = resolveMacro(raw);
-    const results = evaluateSignals(series, { manual: settings.manual || {}, pasted: settings.pasted || {} });
-    const { newAlerts, ...state } = updateAlerts(prev, { results, series, health: raw.health, now });
+    const paths = raw.sources?.cbw?.paths || {};
+    const results = evaluateSignals(series, { manual: settings.manual || {}, pasted: settings.pasted || {}, paths });
+    const layers = evaluateLayers(series, results, { paths, pasted: settings.pasted || {}, now });
+    // The decision log feeds the fortification check (an add rule met a week with nothing logged).
+    const decisions = await listDecisions(60).catch(() => null);
+    const { newAlerts, ...state } = updateAlerts(prev, { results, series, health: raw.health, layers, decisions, now });
 
     const seen = new Set(prev?.seenOfficial || []);
     const extra = await officialAlerts(seen, ctl.signal, now, !prev);

@@ -14,6 +14,7 @@ import { monthlyChanges, round1 } from "./macroData.js";
 import { fmtChg } from "./macroFormat.js";
 import { leadStats, leadSummary, fmtD, sgnBp } from "./macroLeadBanks.js";
 import { oddsText, bandOdds, bankOutlook, outlookSentences } from "./macroPolicy.js";
+import { layerLine } from "./macroLayers.js";
 
 const f = (v, dp = 2) => (v === null || v === undefined || !Number.isFinite(v) ? "n/a" : v.toFixed(dp));
 const sg = (v, dp = 0) => (v === null || v === undefined || !Number.isFinite(v) ? "n/a" : `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(dp)}`);
@@ -31,7 +32,7 @@ Policy pricing: where the digest gives "odds vs today", state the consensus outc
 
 Rules: use only numbers and facts in the DIGEST; never introduce outside data or forecasts. Label any judgement as "judgement". Write for a professional investor; no generic caveats. Maximum 260 words.`;
 
-export function buildMacroDigest({ series: S, results, tally, scen, paths, mpt, speech, today, userEvents = [] }) {
+export function buildMacroDigest({ series: S, results, layers = null, tally, scen, paths, mpt, speech, today, userEvents = [] }) {
   const lines = [`DATE: ${today}`];
   const row = (id, label = S[id]?.label) => {
     const s = S[id];
@@ -41,7 +42,7 @@ export function buildMacroDigest({ series: S, results, tally, scen, paths, mpt, 
     return `${label}: ${f(s.last, s.dp ?? 2)}${unit} (${ch}; ${s.srcUsed}, ${s.lastDate})`;
   };
   lines.push("MARKETS:");
-  ["ust2y", "ust10y", "real10y", "bei10y", "tp10y", "c2s10s", "bund10", "oatBund", "jgb10", "hyOas", "igOas", "vix", "brent", "ttf", "gasStore", "gold", "dxy", "usdsgd"]
+  ["ust2y", "ust10y", "real10y", "bei10y", "tp10y", "c2s10s", "bund10", "oatBund", "jgb10", "hyOas", "igOas", "vix", "neoBasket", "altBasket", "bizdRel", "sox", "brent", "ttf", "gasStore", "gold", "dxy", "usdBroad", "usdsgd", "claims4w"]
     .forEach(id => S[id] && lines.push(`  ${row(id)}`));
   if (S.gasStore?.thr?.length) lines.push(`  EU gas storage 5y same-day average: ${f(S.gasStore.thr[S.gasStore.thr.length - 1].v, 1)}%`);
 
@@ -50,6 +51,14 @@ export function buildMacroDigest({ series: S, results, tally, scen, paths, mpt, 
     const r = results[sig.id];
     if (!r) continue;
     lines.push(`  #${sig.n} ${sig.label} — ${r.status}${r.manual ? " (set by PM)" : ""}: ${r.value}${r.status === "met" ? ` → action: ${sig.action}` : ""}`);
+  }
+  if (layers?.layers?.length) {
+    lines.push("STRESS LAYERS (monitoring spec 27 Nov; lead time falls from L1 to L5; colour = share of live indicators bearish/all-clear):");
+    for (const L of layers.layers) {
+      const hot = L.items.filter(x => !x.ind.detail && (x.status === "bearish" || x.status === "all_clear"))
+        .map(x => `${x.ind.name} ${x.status === "bearish" ? "bearish" : "all-clear"} (${x.now || "n/a"})`);
+      lines.push(`  ${layerLine(L)}${hot.length ? ` — ${hot.join("; ")}` : ""}${L.counts.manual ? `; ${L.counts.manual} hand-entered inputs not yet tracked` : ""}`);
+    }
   }
   lines.push(`SCENARIOS (PM weights${scen?.setAt ? `, set ${new Date(scen.setAt).toISOString().slice(0, 10)}` : ", playbook 20 Nov"}):`);
   for (const sc of SCENARIOS) {

@@ -6,8 +6,9 @@
 // position, "what does the playbook say to do now?". Rules are the playbook's:
 //   Long bonds   any ▼ met → hold off; 4 of 6 ▲ met → buy in thirds; #2 alone →
 //                the first third.
-//   Equity risk  any ▼ met → cut further; #16 met with #17 quiet, or #1 and #3
-//                both met → deploy the next tranche; both at once → mixed.
+//   Equity risk  any ▼ met → cut further; #20 met → add the first tranche;
+//                #16 met with #17 quiet, #1 and #3 both met, or #21 met →
+//                deploy the next tranche; ▲ and ▼ at once → mixed.
 // Nothing here changes a position: it only says which rule has fired.
 
 import { SIGNAL_MAP, DECISIONS, TRADES, COMBOS } from "./data/macroSignals.js";
@@ -74,10 +75,13 @@ export function decisionVerdict(dec, results) {
     return waiting;
   }
   if (dec.id === "equity") {
-    const deploy = (st("s16") === "met" && quiet(st("s17"))) || st("s1+s3") === "met";
-    if (downMet.length && deploy) return { tone: "warn", text: "MIXED", why: "▲ and ▼ both met — check the guards" };
+    const next = (st("s16") === "met" && quiet(st("s17"))) || st("s1+s3") === "met" || st("s21") === "met";
+    const first = st("s20") === "met";
+    if (downMet.length && (next || first)) return { tone: "warn", text: "MIXED", why: "▲ and ▼ both met — check the guards" };
     if (downMet.length) return { tone: "bad", text: "CUT FURTHER", why: `${tag(downMet)} met` };
-    if (deploy) return { tone: "good", text: "DEPLOY NEXT TRANCHE", why: st("s1+s3") === "met" ? "Fed done + core PCE met" : "capitulation met, Rule 10 quiet" };
+    if (next) return { tone: "good", text: "DEPLOY NEXT TRANCHE",
+      why: st("s1+s3") === "met" ? "Fed done + core PCE met" : st("s21") === "met" ? "capex held + calmer low" : "capitulation met, Rule 10 quiet" };
+    if (first) return { tone: "good", text: "ADD FIRST TRANCHE", why: "money and AI all-clears met" };
     return waiting;
   }
   return waiting;
