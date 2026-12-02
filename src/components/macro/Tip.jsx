@@ -13,7 +13,9 @@ function Body({ tip, fs }) {
   return (
     <div style={{ fontFamily: SERIF, fontSize: fs(12), color: C.sub, lineHeight: 1.45 }}>
       {tip.t && <div style={{ fontWeight: 700, color: C.ink, fontSize: fs(12.5), marginBottom: 2 }}>{tip.t}</div>}
-      {tip.d && <div>{tip.d}</div>}
+      {Array.isArray(tip.d)
+        ? tip.d.length > 0 && <ul style={{ margin: 0, paddingLeft: 14 }}>{tip.d.map((line, i) => <li key={i} style={{ marginTop: i ? 2 : 0 }}>{line}</li>)}</ul>
+        : tip.d && <div>{tip.d}</div>}
       {tip.w && <div style={{ marginTop: 4 }}><b style={{ color: C.ink }}>Why it matters: </b>{tip.w}</div>}
       {tip.r && <div style={{ marginTop: 4 }}><b style={{ color: C.ink }}>How to read: </b>{tip.r}</div>}
       {tip.src && <div style={{ fontFamily: MONO, fontSize: fs(9), color: C.mute, marginTop: 5 }}>{tip.src}</div>}
