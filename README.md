@@ -5,7 +5,8 @@
 Carson Investment Research's country ETF table, live: one US-listed ETF per country, **price return in USD** for
 1D / week-to-date / month-to-date / quarter-to-date / year-to-date, each cell tinted green or red by its size within the
 column (the 90th-percentile move gets the full shade), SPY ruled off as the benchmark row, and a *Number higher (of N)*
-footer. Default view = Carson's 46, sorted by 1D.
+footer. Default view = Carson's 46, sorted by 1D. Two sub-tabs share the same table: **US-listed** (this) and
+**Asia-listed** (below).
 
 - **Sort** by any column header (click again to reverse). **Filter** by region — Carson's labels plus *Asia-Pac ex
   Japan* (developed and emerging Asia-Pacific less Japan, with Vietnam); click several to combine them — by fund type,
@@ -23,6 +24,14 @@ footer. Default view = Carson's 46, sorted by 1D.
   East (GULF, only while Yahoo prices it). Each sits in its region — three new ones, *Global*, *Dev. ex-US* and
   *Global EM*, plus the Carson regions — and EPP, EEMA and GMF also count as *Asia-Pac ex Japan*. No US-listed MENA or
   EM-EMEA fund is active (iShares' EEME closed; its frontier fund FM went into liquidation in 2025).
+- **Bond funds** (`asset` chips: stocks / bonds / both; then `bond funds` chips by segment): 49 US-listed bond ETFs —
+  Treasuries by maturity (SGOV, BIL, SHY, IEI, IEF, TLH, TLT, EDV, GOVT), TIPS, aggregate (AGG, BND, BNDW), IG and high-
+  yield corporates, floating rate (USFR, FLOT, BKLN, SRLN, JAAA), agency MBS, munis, preferreds and convertibles,
+  international developed (BNDX and IAGG hedged; BWX and IGOV unhedged) and EM debt (EMB, VWOB, PCY, CEMB, EMHY in USD;
+  EMLC, LEMB, EBND in local currency; CBON onshore China). Each carries the region of its borrowers, so the region chips
+  work on bonds too; with *both* on, **group by asset** keeps stocks and bonds apart.
+- **Yield** (next to the fee): Yahoo's trailing-12-month distribution yield, for every row. The return columns are price
+  only, so for bond funds the yield is the income they leave out.
 - **Fee** (last column, faint): Yahoo's live net expense ratio where it returns one, otherwise the figure checked for
   this tab (Nov 2026, issuer page = PRIMARY, data site = SECONDARY). Hover for the fund, issuer, source and assets.
 - **thin** = under $50m of assets or under $1m traded a day: wide spreads and a slow exit.
@@ -30,13 +39,28 @@ footer. Default view = Carson's 46, sorted by 1D.
   *N not shown* — so closures show up without a code change. Egypt, Pakistan, Nigeria and Portugal funds are in the
   list on that basis; they appear only while they trade.
 
+### Asia-listed sub-tab
+
+72 liquid, unleveraged equity and bond ETFs on **SGX, HKEX and TSE**, priced during Asian hours (Yahoo's delayed
+intraday price during a session). Returns are in each fund's **trading currency** — the main counter (SGD, HKD, JPY,
+or USD where that is the main line, e.g. N6M, O9P, S27, 2821); other counters are named in the row's tooltip. The same
+controls as the US view, plus an **exchange** filter and **group by exchange** (the default). Equity: home-market
+trackers (STI, Hang Seng, H-shares, TOPIX, Nikkei 225, JPX-Nikkei 400), S-REITs and J-REITs, Hang Seng TECH, China
+A-shares (A50, CSI 300, SSE 50), US, world and Asia ex Japan trackers. Bonds: SGD government and corporate, Asian USD
+credit (IG and high yield), pan-Asian local-currency government bonds, Chinese and HK government bonds, JGBs, world
+government bonds (hedged and unhedged), ¥-hedged US Treasuries and corporates, HKD/USD money market. Codes were checked
+by web search in Dec 2026; each row's tooltip shows Yahoo's own name for the fund so a changed code is caught, and an
+unpriced code drops into *not shown*. Yahoo rarely returns fees for Asian listings, so fees appear where one was found
+(Japanese fees before consumption tax; the "thin" test converts to USD at rough fixed rates).
+
 | Item | Source | Tier |
 |---|---|---|
 | Prices, 1D–YTD | Yahoo spark via `/api/watch?kind=quotes` (CDN 5 min; refreshed every 10 min while the tab is open) | SECONDARY-reliable |
-| Fee (live), assets, volume | Yahoo v7 quote via Gloomberg's proxy, `/api/watch?kind=fund` (`netExpenseRatio`, `netAssets`) | SECONDARY-reliable |
+| Fee (live), assets, volume, yield | Yahoo v7 quote via Gloomberg's proxy, `/api/watch?kind=fund` (`netExpenseRatio`, `netAssets`, `trailingAnnualDividendYield`) | SECONDARY-reliable |
 | Fee (checked), fund list, index | `src/data/countryEtfs.js` | PRIMARY / SECONDARY per fund |
 
-Files: `src/components/countries/CountriesTab.jsx`, `src/data/countryEtfs.js`; week/month/quarter-to-date are computed
+Files: `src/components/countries/CountriesTab.jsx`, `src/data/countryEtfs.js` (US funds and bonds),
+`src/data/asiaEtfs.js` (Asia-listed); the lists go to `/api/watch` in chunks of 100 symbols; week/month/quarter-to-date are computed
 in `seriesStats` (`src/watchCalc.js`).
 
 ## Watchlist (the ◎ Watchlist tab — second after Macro)

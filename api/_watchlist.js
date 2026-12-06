@@ -258,6 +258,9 @@ export async function fetchFundamentals(symbols, signal) {
             adv: q.averageDailyVolume3Month ?? null, ccy: q.currency || null, name: q.longName || q.shortName || null,
             // ETFs only: Yahoo's net expense ratio (in %, e.g. 0.59) and fund assets.
             er: q.netExpenseRatio ?? null, aum: q.netAssets ?? null, type: q.quoteType || null,
+            // Distribution yield for the Countries tab: the trailing 12 months where Yahoo has
+            // it, else its own dividendYield (already in %). dy is left as it was for the Watchlist.
+            yld: q.trailingAnnualDividendYield > 0 ? q.trailingAnnualDividendYield * 100 : q.dividendYield ?? (q.trailingAnnualDividendYield === 0 ? 0 : null),
           };
         }
         got = true; break;
