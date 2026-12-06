@@ -34,6 +34,9 @@ export const SK = {
   // Countries tab (src/components/countries/)
   countryQuotes:  "gm_country_quotes_v1",
   countryView:    "gm_country_view_v1",
+  countrySub:     "gm_country_sub_v1",
+  asiaQuotes:     "gm_asia_quotes_v1",
+  asiaView:       "gm_asia_view_v1",
 };
 
 export const EM_SK = {

@@ -263,6 +263,141 @@ export const COUNTRY_ETFS = [
 
 export const FEE_SRC = {
   issuer: { label: "issuer page / fact sheet / shareholder report", tier: "PRIMARY" },
+  exchange: { label: "exchange's ETF list (JPX)", tier: "PRIMARY" },
   "3rd": { label: "data site (not the issuer)", tier: "SECONDARY-reliable" },
   unverified: { label: "not confirmed this round", tier: "SECONDARY-unverified" },
 };
+
+// ── Bond funds ───────────────────────────────────────────────────────────────
+// `a: "bond"` marks a bond fund; `k` is then its segment (BOND_TYPES), `c` the
+// label shown in the table and `geo` the market it lends to (for the
+// Asia-Pac ex Japan filter). Region = where the borrowers are. Returns in the
+// table are price only; a bond fund's income shows in the YIELD column.
+export const BOND_TYPES = [
+  { id: "govt", label: "government", tip: "Government and quasi-government bonds: US Treasuries by maturity (0–3 month bills to 20+ years), and in Asia SGS, JGBs, Hong Kong and pan-Asian government bonds." },
+  { id: "tips", label: "inflation-linked", tip: "Bonds whose principal rises with the CPI (US TIPS): the real yield is fixed, inflation is paid on top." },
+  { id: "agg", label: "aggregate", tip: "The whole investment-grade market in one fund: government, corporate and mortgage bonds (Bloomberg US Aggregate and peers)." },
+  { id: "ig", label: "IG corporate", tip: "Investment-grade company bonds (BBB- and above): Treasury yield plus a credit spread." },
+  { id: "hy", label: "high yield", tip: "Company bonds rated below investment grade: more income, more default risk — trades closer to equities in a sell-off." },
+  { id: "float", label: "floating rate", tip: "Coupons that reset with short rates — floating-rate notes, leveraged loans and AAA CLOs. Little rate risk; loans carry credit risk." },
+  { id: "mbs", label: "MBS", tip: "US agency mortgage-backed securities: government-guaranteed, but prepayments shorten them when rates fall." },
+  { id: "muni", label: "munis", tip: "US state and local government bonds; interest is exempt from US federal tax, so the yield reads low against taxable bonds." },
+  { id: "hybrid", label: "pref. & convertible", tip: "Preferred shares and convertible bonds — part bond, part equity." },
+  { id: "intl", label: "intl developed", tip: "Government and corporate bonds of developed markets outside the US. Hedged funds strip out the currency; unhedged ones carry it." },
+  { id: "em", label: "EM debt", tip: "Emerging-market bonds: in US dollars (sovereign or corporate credit risk) or in local currency (rates and currency risk)." },
+  { id: "cash", label: "money market", tip: "Money-market funds: near-cash, the yield is close to the whole return." },
+];
+
+// t ticker · seg segment · c label · geo market · r region · n name · i issuer · x index · extra
+const B = (t, seg, c, geo, r, n, i, x, extra = {}) => ({ t, k: seg, a: "bond", c, geo, r, n, i, x, er: extra.er ?? null, src: extra.src ?? null, ...extra });
+
+export const US_BOND_ETFS = [
+  // US Treasuries, by maturity
+  B("SGOV", "govt", "US T-bills", "United States", "Dev. Americas", "iShares 0-3 Month Treasury Bond ETF", "iShares", "ICE 0-3 Month US Treasury Securities",
+    { tag: "0–3 months", notes: ["Treasury bills: close to cash, the yield tracks the Fed funds rate"] }),
+  B("BIL", "govt", "US T-bills", "United States", "Dev. Americas", "SPDR Bloomberg 1-3 Month T-Bill ETF", "SPDR (State Street)", "Bloomberg 1-3 Month US Treasury Bill",
+    { tag: "1–3 months", notes: ["Treasury bills, 1–3 months"] }),
+  B("SHY", "govt", "US Treasuries", "United States", "Dev. Americas", "iShares 1-3 Year Treasury Bond ETF", "iShares", "ICE US Treasury 1-3 Year",
+    { tag: "1–3y", notes: ["Short Treasuries: tracks where the market expects the Fed over the next two years"] }),
+  B("IEI", "govt", "US Treasuries", "United States", "Dev. Americas", "iShares 3-7 Year Treasury Bond ETF", "iShares", "ICE US Treasury 3-7 Year",
+    { tag: "3–7y", notes: ["Intermediate Treasuries"] }),
+  B("IEF", "govt", "US Treasuries", "United States", "Dev. Americas", "iShares 7-10 Year Treasury Bond ETF", "iShares", "ICE US Treasury 7-10 Year",
+    { tag: "7–10y", notes: ["The 10-year part of the curve: duration about 7 years"] }),
+  B("TLH", "govt", "US Treasuries", "United States", "Dev. Americas", "iShares 10-20 Year Treasury Bond ETF", "iShares", "ICE US Treasury 10-20 Year",
+    { tag: "10–20y", notes: ["Long Treasuries short of the 20+ year bucket"] }),
+  B("TLT", "govt", "US Treasuries", "United States", "Dev. Americas", "iShares 20+ Year Treasury Bond ETF", "iShares", "ICE US Treasury 20+ Year",
+    { tag: "20y+", notes: ["Long bond: duration about 16 years — a 1pp rise in yields costs roughly 16%", "The most traded rates fund"] }),
+  B("EDV", "govt", "US Treasuries", "United States", "Dev. Americas", "Vanguard Extended Duration Treasury ETF", "Vanguard", "Bloomberg US Treasury STRIPS 20-30 Year",
+    { tag: "STRIPS 20–30y", notes: ["Zero-coupon Treasuries: duration about 24 years, the most rate-sensitive of the set"] }),
+  B("GOVT", "govt", "US Treasuries", "United States", "Dev. Americas", "iShares US Treasury Bond ETF", "iShares", "ICE US Treasury Core",
+    { tag: "all maturities", notes: ["The whole Treasury curve, 1–30 years"] }),
+  // Inflation-linked
+  B("TIP", "tips", "US TIPS", "United States", "Dev. Americas", "iShares TIPS Bond ETF", "iShares", "ICE US Treasury Inflation Linked",
+    { tag: "all maturities", notes: ["Treasury inflation-protected securities, about 6–7 years' duration"] }),
+  B("SCHP", "tips", "US TIPS", "United States", "Dev. Americas", "Schwab US TIPS ETF", "Schwab", "Bloomberg US Treasury TIPS",
+    { tag: "low-cost", notes: ["Same exposure as TIP at a fraction of the fee"] }),
+  B("VTIP", "tips", "US TIPS", "United States", "Dev. Americas", "Vanguard Short-Term Inflation-Protected Securities ETF", "Vanguard", "Bloomberg US TIPS 0-5 Year",
+    { tag: "0–5y", notes: ["Short TIPS: mostly an inflation-accrual trade, little rate risk"] }),
+  // Aggregate
+  B("AGG", "agg", "US aggregate", "United States", "Dev. Americas", "iShares Core US Aggregate Bond ETF", "iShares", "Bloomberg US Aggregate",
+    { tag: "Bloomberg Agg", notes: ["Investment-grade US bonds: about 45% Treasuries, 25% mortgages, 25% corporates", "Duration about 6 years"] }),
+  B("BND", "agg", "US aggregate", "United States", "Dev. Americas", "Vanguard Total Bond Market ETF", "Vanguard", "Bloomberg US Aggregate Float Adjusted",
+    { tag: "Bloomberg Agg", notes: ["Same market as AGG (float-adjusted)"] }),
+  // Investment-grade corporate
+  B("LQD", "ig", "US IG corporate", "United States", "Dev. Americas", "iShares iBoxx $ Investment Grade Corporate Bond ETF", "iShares", "iBoxx USD Liquid Investment Grade",
+    { tag: "long-ish, ~8y duration", notes: ["The most traded IG credit fund; long duration, so rates drive it as much as spreads"] }),
+  B("VCSH", "ig", "US IG corporate", "United States", "Dev. Americas", "Vanguard Short-Term Corporate Bond ETF", "Vanguard", "Bloomberg US 1-5 Year Corporate",
+    { tag: "1–5y", notes: ["Short IG corporates"] }),
+  B("VCIT", "ig", "US IG corporate", "United States", "Dev. Americas", "Vanguard Intermediate-Term Corporate Bond ETF", "Vanguard", "Bloomberg US 5-10 Year Corporate",
+    { tag: "5–10y", notes: ["Intermediate IG corporates"] }),
+  B("VCLT", "ig", "US IG corporate", "United States", "Dev. Americas", "Vanguard Long-Term Corporate Bond ETF", "Vanguard", "Bloomberg US Long Corporate",
+    { tag: "10y+", notes: ["Long IG corporates: duration about 13 years"] }),
+  // High yield
+  B("HYG", "hy", "US high yield", "United States", "Dev. Americas", "iShares iBoxx $ High Yield Corporate Bond ETF", "iShares", "iBoxx USD Liquid High Yield",
+    { tag: "iBoxx HY", notes: ["The most traded junk-bond fund; read as a credit-risk gauge"] }),
+  B("JNK", "hy", "US high yield", "United States", "Dev. Americas", "SPDR Bloomberg High Yield Bond ETF", "SPDR (State Street)", "Bloomberg High Yield Very Liquid",
+    { tag: "Bloomberg HY", notes: ["Same market as HYG, different index"] }),
+  B("USHY", "hy", "US high yield", "United States", "Dev. Americas", "iShares Broad USD High Yield Corporate Bond ETF", "iShares", "ICE BofA US High Yield Constrained",
+    { tag: "broad, low-cost", notes: ["Broader high-yield index at a much lower fee than HYG"] }),
+  B("SHYG", "hy", "US high yield", "United States", "Dev. Americas", "iShares 0-5 Year High Yield Corporate Bond ETF", "iShares", "Markit iBoxx USD Liquid High Yield 0-5",
+    { tag: "0–5y", notes: ["Short junk bonds: mostly credit risk, little rate risk"] }),
+  B("ANGL", "hy", "US high yield", "United States", "Dev. Americas", "VanEck Fallen Angel High Yield Bond ETF", "VanEck", "ICE US Fallen Angel High Yield 10% Constrained",
+    { tag: "fallen angels", notes: ["Bonds issued as investment grade and since cut to junk — historically bought cheap after forced selling"] }),
+  // Floating rate
+  B("USFR", "float", "US Treasury floaters", "United States", "Dev. Americas", "WisdomTree Floating Rate Treasury Fund", "WisdomTree", "Bloomberg US Treasury Floating Rate",
+    { tag: "Treasury FRNs", notes: ["Two-year Treasury floating-rate notes: a T-bill yield with no rate risk"] }),
+  B("FLOT", "float", "US IG floaters", "United States", "Dev. Americas", "iShares Floating Rate Bond ETF", "iShares", "Bloomberg US Floating Rate Note <5 Years",
+    { tag: "IG FRNs", notes: ["Investment-grade floating-rate notes, mostly banks"] }),
+  B("BKLN", "float", "US leveraged loans", "United States", "Dev. Americas", "Invesco Senior Loan ETF", "Invesco", "Morningstar LSTA US Leveraged Loan 100",
+    { tag: "senior loans", notes: ["Floating-rate loans to sub-investment-grade companies: credit risk, little rate risk"] }),
+  B("SRLN", "float", "US leveraged loans", "United States", "Dev. Americas", "SPDR Blackstone Senior Loan ETF", "SPDR (State Street) / Blackstone", "Actively managed",
+    { tag: "senior loans, active", notes: ["Actively managed leveraged loans"] }),
+  B("JAAA", "float", "US AAA CLOs", "United States", "Dev. Americas", "Janus Henderson AAA CLO ETF", "Janus Henderson", "Actively managed",
+    { tag: "AAA CLO tranches", notes: ["The top tranche of collateralised loan obligations: floating-rate, AAA-rated, a spread over T-bills"] }),
+  // MBS and munis
+  B("MBB", "mbs", "US agency MBS", "United States", "Dev. Americas", "iShares MBS ETF", "iShares", "Bloomberg US MBS",
+    { tag: "agency MBS", notes: ["Government-guaranteed mortgage pools (Ginnie, Fannie, Freddie)"] }),
+  B("VMBS", "mbs", "US agency MBS", "United States", "Dev. Americas", "Vanguard Mortgage-Backed Securities ETF", "Vanguard", "Bloomberg US MBS Float Adjusted",
+    { tag: "agency MBS, low-cost", notes: ["Same market as MBB"] }),
+  B("MUB", "muni", "US munis", "United States", "Dev. Americas", "iShares National Muni Bond ETF", "iShares", "ICE AMT-Free US National Municipal",
+    { tag: "investment grade", notes: ["Tax-exempt state and local bonds; for a non-US holder the tax break is of no use"] }),
+  B("VTEB", "muni", "US munis", "United States", "Dev. Americas", "Vanguard Tax-Exempt Bond ETF", "Vanguard", "S&P National AMT-Free Municipal Bond",
+    { tag: "investment grade, low-cost", notes: ["Same market as MUB"] }),
+  B("HYD", "muni", "US high-yield munis", "United States", "Dev. Americas", "VanEck High Yield Muni ETF", "VanEck", "ICE Broad High Yield Crossover Municipal",
+    { tag: "high yield", notes: ["Lower-rated tax-exempt bonds"] }),
+  // Preferreds and convertibles
+  B("PFF", "hybrid", "US preferreds", "United States", "Dev. Americas", "iShares Preferred and Income Securities ETF", "iShares", "ICE Exchange-Listed Preferred & Hybrid Securities",
+    { tag: "preferreds", notes: ["Preferred shares, mostly banks and insurers: long duration plus subordinated credit risk"] }),
+  B("CWB", "hybrid", "US convertibles", "United States", "Dev. Americas", "SPDR Bloomberg Convertible Securities ETF", "SPDR (State Street)", "Bloomberg US Convertible Liquid Bond",
+    { tag: "convertibles", notes: ["Convertible bonds: moves with the underlying shares, with a bond floor"] }),
+  // International developed and global
+  B("BNDX", "intl", "Intl bonds ex-US (hedged)", "World ex-US", "Dev. ex-US", "Vanguard Total International Bond ETF", "Vanguard", "Bloomberg Global Aggregate ex-USD Float Adjusted RIC Capped (USD Hedged)",
+    { tag: "$-hedged", notes: ["Non-US investment-grade bonds, government and corporate, hedged to US dollars", "Return = foreign yields plus the hedge gain when US rates are higher"] }),
+  B("IAGG", "intl", "Intl bonds ex-US (hedged)", "World ex-US", "Dev. ex-US", "iShares Core International Aggregate Bond ETF", "iShares", "Bloomberg Global Aggregate ex USD 10% Issuer Capped (USD Hedged)",
+    { tag: "$-hedged", notes: ["Same idea as BNDX"] }),
+  B("BWX", "intl", "Intl govt bonds (unhedged)", "World ex-US", "Dev. ex-US", "SPDR Bloomberg International Treasury Bond ETF", "SPDR (State Street)", "Bloomberg Global Treasury ex-US Capped",
+    { tag: "unhedged", notes: ["Foreign government bonds in their own currencies: largely a bet against the dollar"] }),
+  B("IGOV", "intl", "Intl govt bonds (unhedged)", "World ex-US", "Dev. ex-US", "iShares International Treasury Bond ETF", "iShares", "FTSE World Government Bond Index ex-US Capped",
+    { tag: "unhedged", notes: ["Developed-market government bonds ex-US, in local currencies"] }),
+  B("BNDW", "agg", "World aggregate", "World", "Global", "Vanguard Total World Bond ETF", "Vanguard", "BND + BNDX (non-US hedged)",
+    { tag: "US + intl hedged", notes: ["US aggregate plus the hedged international aggregate in one fund"] }),
+  // Emerging markets
+  B("EMB", "em", "EM USD sovereign", "Emerging markets", "Global EM", "iShares J.P. Morgan USD Emerging Markets Bond ETF", "iShares", "J.P. Morgan EMBI Global Core",
+    { tag: "USD, EMBI", notes: ["Dollar bonds of EM governments and state companies: Treasury yield plus EM sovereign spread"] }),
+  B("VWOB", "em", "EM USD sovereign", "Emerging markets", "Global EM", "Vanguard Emerging Markets Government Bond ETF", "Vanguard", "Bloomberg USD EM Government RIC Capped",
+    { tag: "USD, low-cost", notes: ["Same market as EMB"] }),
+  B("PCY", "em", "EM USD sovereign", "Emerging markets", "Global EM", "Invesco Emerging Markets Sovereign Debt ETF", "Invesco", "DBIQ Emerging Market USD Liquid Balanced",
+    { tag: "USD, equal country weights", notes: ["Countries at equal weight: more of the smaller, higher-yielding issuers"] }),
+  B("CEMB", "em", "EM USD corporate", "Emerging markets", "Global EM", "iShares J.P. Morgan EM Corporate Bond ETF", "iShares", "J.P. Morgan CEMBI Broad Diversified Core",
+    { tag: "USD corporates", notes: ["Dollar bonds of EM companies"] }),
+  B("EMHY", "em", "EM USD high yield", "Emerging markets", "Global EM", "iShares J.P. Morgan EM High Yield Bond ETF", "iShares", "J.P. Morgan USD EM High Yield Diversified",
+    { tag: "USD, high yield", notes: ["Sub-investment-grade EM dollar bonds, sovereign and corporate"] }),
+  B("EMLC", "em", "EM local currency", "Emerging markets", "Global EM", "VanEck J.P. Morgan EM Local Currency Bond ETF", "VanEck", "J.P. Morgan GBI-EM Global Core",
+    { tag: "local currency", notes: ["EM government bonds in their own currencies: local rates plus the currencies against the dollar"] }),
+  B("LEMB", "em", "EM local currency", "Emerging markets", "Global EM", "iShares J.P. Morgan EM Local Currency Bond ETF", "iShares", "J.P. Morgan GBI-EM Global Diversified 15% Cap",
+    { tag: "local currency", notes: ["Same market as EMLC"] }),
+  B("EBND", "em", "EM local currency", "Emerging markets", "Global EM", "SPDR Bloomberg Emerging Markets Local Bond ETF", "SPDR (State Street)", "Bloomberg EM Local Currency Government Diversified",
+    { tag: "local currency", notes: ["Same market as EMLC, Bloomberg index"] }),
+  B("CBON", "em", "China govt & policy bank", "China", "EM Asia-Pac", "VanEck China Bond ETF", "VanEck", "ChinaBond China High Quality Bond",
+    { tag: "onshore, CNY", notes: ["Onshore Chinese government, policy-bank and high-grade bonds in renminbi", "Small fund — check spreads"] }),
+];
