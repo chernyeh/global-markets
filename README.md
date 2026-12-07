@@ -121,6 +121,56 @@ rows and refuses to write if it finds more than one.
 
 **Not covered** — company filings from HKEXnews and SGX (no free APIs); the Filings tab remains SEC-only.
 
+### Change radar (Watchlist → Change radar)
+
+Screens **TOPIX 500, S&P 500 and S&P/ASX 200** (≈1,200 names) for stocks where bad news is already in the price *and*
+something at the company has changed. A name is a **candidate** only when four gates line up; the board groups names
+into candidates, watching (one gate open — the row says which), traps and trim prompts. Thresholds live in one place,
+`RADAR_RULES` in `src/radarCalc.js`.
+
+| Gate | Test | Data |
+|---|---|---|
+| 1 Pool | Within 5% of the 52-week low, **or** ≥30% below the high and in the bottom quarter of the 52-week range — **and** ≥5pp behind the home index over 3 months (or ≥10pp over 6). The last part keeps market-wide falls out. | Yahoo daily closes |
+| 2 Change | 12 months of headlines per pool name (English; plus Japanese for Tokyo names, searched under JPX's own Japanese name) tagged by Haiku into dated events: CEO, CFO, board, activist/shareholder, takeover, strategy, capital, policy, insider, guidance, results, legal, accounting — each ▲/▼ and materiality 1–3. Net positive (materiality × recency: 1 to 90 days, ¾ to 180, ½ to 365) and **confirmed** = a company release/newswire or 2+ outlets. | Google News (SECONDARY) |
+| 3 Macro | The sector's driver in the Macro tab's own series (e.g. USD/JPY ↑ for Japanese exporters, JGB 10y ↑ for Japanese banks, Brent for energy, DCE iron ore for ASX materials) must not be *worsening* (still against the stock over both 1 and 3 months). Defaults by sector are in `src/data/radarExposures.js` — conventional sensitivities, not measured betas; set a name's own drivers in its row. | Macro tab series |
+| 4 Balance sheet | Net debt ≤ 4× EBITDA (amber above 3×), EBITDA positive, operating cash flow ≥ 50% of operating profit over 3 years; amber when the share count rose 10%+ in 3 years. n/a for banks, insurers and brokers. Consolidated figures: groups with a finance arm (carmakers, equipment lenders) carry its debt — check those by hand. | Yahoo fundamentals timeseries |
+
+- **Rule 10 at stock level** — results or guidance tagged ▲ whose 2-session move (event day and the next) trails the index
+  by 2pp or more become a ▼ event ("good news failed to lift"); a ▼ that beats the index by 2pp is a ▲ bottoming marker.
+- **Stress regime** — when two or more of the Macro tab's Stress layers 1–3 are red, a candidate needs two confirmed
+  positive changes instead of one.
+- **Decisions** — at most 5 candidates are put forward at once; each gets a decision within 14 days of first being
+  flagged: **+ watchlist** (adds it to Gloomberg with the change events as the reason and, for Tokyo names, JPX's Japanese
+  name for the local-language news search), **watch** (what you are waiting for and a review date — required) or
+  **pass** (reason required). An overdue decision or a passed review date shows red, and on the Names view's bottom line
+  (a seventh question, read from the radar's last run). **⧉ copy note header** copies the opening fields of the
+  deep-dive template filled from the radar, with a dated timeline of the change events and their sources.
+- **Trim prompts** — your held or watchlist names in the top 10% of their 52-week range with a net negative change or a
+  failed Rule-10 reaction.
+- **Liquidity** — average daily value traded in USD; under USD 5m a day is flagged *thin* (higher hurdle, smaller size).
+- **Runs only while the view is open**: prices for every name (CDN 1 h; ≈20 s cold), valuations for pool names, then the
+  change scan — 40 names a run, deepest resets first, each re-scanned after 7 days (*scan next 40* runs more) — then
+  balance sheets for names with a change and daily closes for Rule 10.
+
+| Item | Source | Tier |
+|---|---|---|
+| Japan universe — TOPIX Core30 + Large70 + Mid400, Japanese name, TSE 33 sector | JPX TOPIX weight file (`topixweight_j.csv`, monthly) | PRIMARY |
+| US universe — S&P 500, GICS sector and sub-industry, CIK | Wikipedia, *List of S&P 500 companies* (iShares' IVV file returned a web page when checked, 7 Dec 2026) | SECONDARY-reliable |
+| Australia universe — S&P/ASX 200, GICS sector | iShares Core S&P/ASX 200 ETF (IOZ) holdings CSV; fallback Wikipedia's S&P/ASX 200 table | PRIMARY (fund holdings) / SECONDARY |
+| Prices, 52-week range, 1/3/6/12-month changes | Yahoo spark via `/api/radar?kind=screen` (a close more than 2× away from the closes either side is dropped as a bad print — Yahoo had 1306.T at ¥37 for two days in March 2026) | SECONDARY-reliable |
+| English name, ADV, P/E, P/B | Yahoo v7 via Gloomberg's proxy (`/api/watch?kind=fund`) | SECONDARY-reliable |
+| Debt, cash, EBITDA, OP, OCF, shares (annual) | Yahoo fundamentals timeseries (`/api/radar?kind=bs`, 24 h) | SECONDARY-reliable |
+| Change events | Google News (`/api/radar?kind=changes`, 6 h), tagged by Haiku | SECONDARY — confirm in the company's own filing |
+
+State — change events, decisions, the drivers you set and the date each name was first flagged — is saved in Supabase
+(`gm_kv` key `radar_state`, through the app key) and in the browser; without the key it stays in the browser. No new
+keys or tables. **Not yet covered** (next phase): primary filings (SEC 8-K 5.02, 13D and Form 4; EDINET large-
+shareholding reports; TDnet), consensus revisions (Koyfin paste-ins), Telegram alerts and a hit-rate log.
+
+Files: `api/radar.js` (endpoint), `api/_universe.js` (constituent parsers), `src/radarCalc.js` (gates, tiers — pure),
+`src/radarMonitor.js` (hook), `src/radarSummary.js` (bottom lines), `src/data/radarExposures.js` (sector drivers), UI in
+`src/components/watch/RadarView.jsx`, `RadarBoard.jsx`, `RadarDetail.jsx`.
+
 Files: `api/watch.js` (endpoint), `api/_watchlist.js` (Gloomberg reads/writes, valuations), `src/watchMonitor.js`
 (hook), `src/watchRows.js`, `src/watchCalc.js`, `src/watchSummary.js`, `src/data/watchMarkets.js`, UI in
 `src/components/watch/`.

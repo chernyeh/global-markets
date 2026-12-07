@@ -37,6 +37,14 @@ export const SK = {
   countrySub:     "gm_country_sub_v1",
   asiaQuotes:     "gm_asia_quotes_v1",
   asiaView:       "gm_asia_view_v1",
+  // Change radar (src/radarMonitor.js)
+  radarUni:       "gm_radar_uni_v1",
+  radarScreen:    "gm_radar_screen_v1",
+  radarFund:      "gm_radar_fund_v1",
+  radarBs:        "gm_radar_bs_v1",
+  radarState:     "gm_radar_state_v1",
+  radarSummary:   "gm_radar_summary_v1",
+  radarView:      "gm_radar_view_v1",
 };
 
 export const EM_SK = {

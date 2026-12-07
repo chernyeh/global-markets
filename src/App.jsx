@@ -1088,7 +1088,7 @@ export default function App() {
 
         {mainTab==="macro"&&<MacroTab m={macro} canonical={canonical} onOpenTab={setMainTab}/>}
         {mainTab==="countries"&&<CountriesTab/>}
-        {mainTab==="watchlist"&&<WatchTab w={watch} setAppKey={macro.setAppKey} allArticles={allArticles} setAllArticles={setAllArticles}/>}
+        {mainTab==="watchlist"&&<WatchTab w={watch} m={macro} setAppKey={macro.setAppKey} allArticles={allArticles} setAllArticles={setAllArticles}/>}
         {mainTab==="filings"&&<FilingsTab />}
         {mainTab==="newsbriefs"&&<NewsBriefsTab canonical={canonical} briefs={briefs} setBriefs={setBriefs} generateBrief={generateBriefUnlimited} generateWorldBrief={generateWorldBriefing} briefLoading={briefLoading} setBriefLoading={setBriefLoading} briefError={briefError} setBriefError={setBriefError}/>}
         {mainTab==="opinions"&&<OpinionsTab canonical={canonical} briefs={briefs} setBriefs={setBriefs} setAllArticles={setAllArticles} briefLoading={briefLoading} setBriefLoading={setBriefLoading} briefError={briefError} setBriefError={setBriefError}/>}
