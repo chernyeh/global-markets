@@ -98,6 +98,10 @@ local-language name, short names, custom news query, mute — live in `gm_kv` (`
 | TSE liquidity tier | Gloomberg `digest_companies` (.T names) | your records |
 | News | Google News, English **and** the home-market language (`"full name" OR "short name"`, 7 days), plus this app's own feeds; only headlines that name the company | SECONDARY |
 
+**Bad prints** — a Yahoo close more than 2× away from the median of the 5 closes before it *and* the 5 after it (the
+latest close: the 5 before) is dropped before any statistic (`src/despike.js`), so 1306.T's ¥37.64 / ¥37.14 on 30–31
+Mar 2026 no longer make a false 52-week low or inflate σ.
+
 **Local-language news** — for Tokyo, Hong Kong, Taiwan, mainland China, Korea and Thailand listings the press writes
 in another script, so the home-language search needs the local name (e.g. トヨタ自動車 / トヨタ). The first time the tab
 opens, Haiku suggests local names and the short English names headlines use (OCBC, LVMH) in one call; they are marked
