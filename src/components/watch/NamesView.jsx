@@ -7,6 +7,8 @@ import { Dots, timeAgo } from "../helpers.jsx";
 import { C, MONO, SERIF, card, kickerStyle, smallMono, chipBtn, inputStyle, useFs } from "../macro/macroStyles.js";
 import { fmtStamp } from "../../macroFormat.js";
 import { watchBottomLine } from "../../watchSummary.js";
+import { radarLine } from "../../radarSummary.js";
+import { SK, sGet } from "../../storage.js";
 import NamesBoard from "./NamesBoard.jsx";
 import AddName from "./AddName.jsx";
 import { fmtDay, LANG_TAG } from "./watchFormat.js";
@@ -161,7 +163,10 @@ export default function NamesView({ w, setAppKey }) {
   const today = localDay(now);
   const rows = w.rows;
   const newsLoaded = rows.some(r => r.newsState);
-  const summary = useMemo(() => watchBottomLine(rows, { today, newsLoaded }), [rows, today, newsLoaded]);
+  // The Change radar's last run adds a seventh question (it runs only while its own view is open).
+  const [radarSum, setRadarSum] = useState(null);
+  useEffect(() => { sGet(SK.radarSummary).then(setRadarSum); }, []);
+  const summary = useMemo(() => [...watchBottomLine(rows, { today, newsLoaded }), radarLine(radarSum)], [rows, today, newsLoaded, radarSum]);
 
   if (!w.ready) return <div style={{ textAlign: "center", padding: 60, fontFamily: MONO, fontSize: 11, color: C.mute }}><Dots /> loading watchlist…</div>;
   if (!w.list && ["no-key", "bad-key"].includes(w.listErr)) return <KeyPrompt state={w.listErr} setAppKey={setAppKey} />;
