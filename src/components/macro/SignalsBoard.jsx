@@ -141,7 +141,7 @@ function SignalLine({ id, results, color, open, onToggle, ctx }) {
     <div style={{ borderBottom: `1px solid ${C.line2}`, padding: "3px 0" }}>
       <button onClick={onToggle} aria-expanded={open}
         style={{ display: "grid", gridTemplateColumns: narrow ? "16px minmax(0,1fr)" : "16px minmax(0,1fr) auto", gap: "0 4px", width: "100%", textAlign: "left",
-          background: "none", border: "none", padding: 0, cursor: "pointer", alignItems: "baseline" }}>
+          background: "none", border: "none", padding: 0, cursor: "default", alignItems: "baseline" }}>
         <span style={{ color: col, fontSize: fs(12), lineHeight: 1.2 }} title={st.word} aria-label={st.word}>{st.icon}</span>
         <span style={{ minWidth: 0 }}>
           <span style={{ fontFamily: SERIF, fontSize: fs(12.5), color: C.ink, fontWeight: r.status === "met" ? 700 : 500 }}>{sig.label}</span>
@@ -258,8 +258,8 @@ function TradeRow({ t, results, open, onToggle, ctx }) {
   return (
     <div style={{ borderBottom: `1px solid ${C.line2}` }}>
       <div role="button" tabIndex={0} aria-expanded={open} onClick={onToggle} onKeyDown={e => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onToggle())}
-        style={narrow ? { display: "grid", gap: 2, padding: "5px 0", cursor: "pointer" }
-          : { display: "grid", gridTemplateColumns: TRADE_COLS, gap: 10, alignItems: "baseline", padding: "4px 0", cursor: "pointer" }}>
+        style={narrow ? { display: "grid", gap: 2, padding: "5px 0", cursor: "default" }
+          : { display: "grid", gridTemplateColumns: TRADE_COLS, gap: 10, alignItems: "baseline", padding: "4px 0", cursor: "default" }}>
         <span style={{ fontFamily: SERIF, fontSize: fs(12.5), fontWeight: 600, color: C.ink }}>{t.label}</span>
         {now}
         <TradeSide side={t.up} kind="up" results={results} fs={fs} narrow={narrow} />

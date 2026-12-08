@@ -21,9 +21,13 @@ export function radarBottomLine(R) {
       a: msg, tone: sm.error ? "bad" : "neutral" }];
   }
   const out = [];
-  const cand = rows.filter(r => r.tier === "candidate").sort((a, b) => b.score - a.score);
+  const all = rows;
+  const removed = all.filter(r => r.removed);
+  // Names you removed are left out of every answer until a new change brings them back.
+  const live = all.filter(r => !r.removed);
+  const cand = live.filter(r => r.tier === "candidate").sort((a, b) => b.score - a.score);
   const open = cand.filter(r => !r.dec);
-  const overdue = rows.filter(r => r.overdue);
+  const overdue = live.filter(r => r.overdue);
   const top = open.slice(0, RADAR_RULES.weeklyCap);
   out.push({ id: "cand", q: "Candidates to decide?",
     tip: { t: "Candidates", d: "Names that pass all four gates: near a 52-week low (or 30%+ off the high, in the bottom quarter of the range) and behind the home index; a confirmed, net-positive change in the last 12 months; the sector's macro driver no longer getting worse; and a balance sheet that passes.",
@@ -33,7 +37,8 @@ export function radarBottomLine(R) {
     ...(top.length ? many(top.map(r => `${short(r)} by ${day(r.due)}`), open.map(r => `${r.name} (${r.t}) — decide by ${day(r.due)}`), 3) : {}),
     ...(open.length > RADAR_RULES.weeklyCap ? { extra: `${open.length - RADAR_RULES.weeklyCap} more held back — decide on these first` } : {}) });
 
-  const watching = rows.filter(r => r.tier === "watching");
+  const watching = live.filter(r => r.tier === "watching");
+  const byYou = rs => rs.filter(r => r.pin).length;
   const reasons = {};
   for (const r of watching) for (const m of r.missing) {
     const k = /worsening/.test(m) ? "macro still worsening" : /not confirmed/.test(m) ? "change not confirmed" : /stress regime/.test(m) ? "stress regime: needs 2 confirmed" : /balance sheet/.test(m) ? "balance sheet not checked" : /offset/.test(m) ? "negatives offset" : m;
@@ -42,17 +47,17 @@ export function radarBottomLine(R) {
   out.push({ id: "watching", q: "What are the watching names missing?",
     tip: { t: "Watching", d: "In the pool, with a positive (or mixed) change — but one gate is still open. Each name's row says which.",
       r: "These move up to candidate without any action from you once the missing piece arrives (a second outlet or a company release confirming the change, the macro driver turning, the balance sheet loading)." },
-    a: watching.length ? `${watching.length} watching` : "None", tone: "neutral",
+    a: watching.length ? `${watching.length} watching${byYou(watching) ? ` (${byYou(watching)} put there by you)` : ""}` : "None", tone: "neutral",
     ...(watching.length ? { detail: Object.entries(reasons).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} ${k}`).join(" · ") } : {}) });
 
-  const traps = rows.filter(r => r.tier === "trap");
+  const traps = live.filter(r => r.tier === "trap");
   out.push({ id: "traps", q: "Any traps at the lows?",
     tip: { t: "Traps", d: "In the pool, but the change is net negative (e.g. an abrupt CFO exit, an accounting problem, a dilutive raise, good results that failed to lift the price) or the balance sheet fails (net debt over 4× EBITDA, negative EBITDA, or operating cash flow under half of operating profit over 3 years).",
       r: "Cheap for a reason, so far. A trap stays here until the negative change ages out (12 months) or something positive outweighs it." },
-    a: traps.length ? `${traps.length} trap${traps.length > 1 ? "s" : ""}` : "None flagged", tone: traps.length ? "bad" : "neutral",
+    a: traps.length ? `${traps.length} trap${traps.length > 1 ? "s" : ""}${byYou(traps) ? ` (${byYou(traps)} by you)` : ""}` : "None flagged", tone: traps.length ? "bad" : "neutral",
     ...(traps.length ? many(traps.map(r => `${short(r)}: ${r.why}`), traps.map(r => `${r.name} (${r.t}): ${r.why}`), 2) : {}) });
 
-  const trims = rows.filter(r => r.trim);
+  const trims = live.filter(r => r.trim);
   out.push({ id: "trim", q: "Trim prompts on your names?",
     tip: { t: "Trim prompts", d: `Your held or watchlist names in the top ${Math.round((1 - RADAR_RULES.nearHighPos) * 100)}% of their 52-week range with a negative change, or good results that failed to lift the price (Rule 10).`,
       r: "The other side of the radar, aimed at riding winners on house money: a change for the worse at a high is when to re-underwrite the position." },
@@ -61,7 +66,7 @@ export function radarBottomLine(R) {
 
   // Macro drivers across the focus list: one line per driver, counted by how many names lean on it.
   const drv = {};
-  for (const r of rows) for (const m of r.macro || []) {
+  for (const r of live) for (const m of r.macro || []) {
     const k = `${m.id}:${m.s}`;
     if (!drv[k]) drv[k] = { ...m, n: 0 };
     drv[k].n++;
@@ -77,13 +82,15 @@ export function radarBottomLine(R) {
     ...(turning.length ? { list: turning.map(d => ({ label: "turning", text: fmt(d) })), listShown: 4 } : {}),
     ...(worse.length ? { extra: `worsening: ${worse.map(d => `${d.label} ${d.s > 0 ? "↑" : "↓"} (${d.n})`).join("; ")}` } : {}) });
 
-  const pool = rows.filter(r => r.pool?.pass);
+  const pool = all.filter(r => r.pool?.pass);
+  const back = live.filter(r => r.back);
   const by = m => pool.filter(r => r.m === m).length;
   out.push({ id: "net", q: "How wide is the net?",
     tip: { t: "The pool (Gate 1)", d: `Within ${RADAR_RULES.nearLowPct}% of the 52-week low, or ${-RADAR_RULES.deepOffHighPct}%+ below the high and in the bottom quarter of the range — and at least ${-RADAR_RULES.rel3mPp}pp behind the home index over 3 months (or ${-RADAR_RULES.rel6mPp}pp over 6), so the fall is the company's, not the market's.`,
       r: `Every pool name is scanned for change events: ${40} a run, deepest resets first, each re-scanned after 7 days. In a stress regime (two or more of Stress layers 1–3 red on the Macro tab) a candidate needs two confirmed positive changes, not one.` },
     a: `${pool.length} in the pool of ${R.priced.toLocaleString()} priced`, tone: "neutral",
-    detail: `Japan ${by("JP")} · US ${by("US")} · Australia ${by("AU")} · ${R.unscanned ? `${R.unscanned} not yet scanned` : "all scanned"}${R.strict ? " · stress regime: 2 confirmed changes needed" : ""}` });
+    detail: `Japan ${by("JP")} · US ${by("US")} · Australia ${by("AU")} · ${R.unscanned ? `${R.unscanned} not yet scanned` : "all scanned"}${removed.length ? ` · ${removed.length} removed by you` : ""}${R.strict ? " · stress regime: 2 confirmed changes needed" : ""}`,
+    ...(back.length ? { extra: `back after you removed them (a new change since): ${back.map(r => r.name).join("; ")}` } : {}) });
   return out;
 }
 

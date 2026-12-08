@@ -102,6 +102,40 @@ function Drivers({ r, R, m, fs }) {
   );
 }
 
+// Your lists: put a name on watching or traps whatever the gates say, take it off the radar, or hand it back to the gates.
+function Lists({ r, R, fs }) {
+  const [removing, setRemoving] = useState(false);
+  const [why, setWhy] = useState("");
+  const btn = { ...chipBtn(false, C.ink), padding: "3px 10px", fontSize: 10 };
+  const gate = r.gate === "none" ? "not in the pool" : r.gate;
+  const where = r.removed ? `Removed by you on ${fmtDayY(r.hide.at)}${r.hide.why ? ` — ${r.hide.why}` : ""}. It comes back by itself if a new change of materiality 2+ is dated after that day.`
+    : r.pin ? `On ${r.pin.list === "trap" ? "traps" : "watching"} because you put it there on ${fmtDayY(r.pin.at)}${r.pin.why ? ` (${r.pin.why})` : ""}. The gates alone say: ${gate}.`
+    : `On ${r.tier === "trap" ? "traps" : r.tier} by the gates.${r.back ? " Back after you removed it: a new change is dated since." : ""}`;
+  const remove = async () => { await R.removeName(r.t, why.trim() || null); setRemoving(false); setWhy(""); };
+  return (
+    <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginBottom: 6 }}>
+      <Tip tip={{ t: "Your lists", d: ["→ watching keeps a name on the watching list even if it leaves the pool (it moves up to candidate by itself if all four gates pass).",
+        "→ traps keeps it on traps whatever the gates say.", "× remove takes it off the radar's lists; it is still scanned and comes back, marked, when a new change of materiality 2+ is dated after the day you removed it."],
+        r: "Saved with the radar's state (Supabase with the app key, and this browser). + watchlist on the line below adds the name to your Gloomberg watchlist — a separate list." }}>
+        <span style={kickerStyle(fs)}>LISTS</span>
+      </Tip>
+      <span style={{ fontFamily: SERIF, fontSize: fs(12), color: C.sub, flex: "1 1 260px" }}>{where}</span>
+      {r.pin?.list !== "watching" && <button onClick={() => R.pinTo(r.t, "watching")} style={btn}>→ watching</button>}
+      {r.pin?.list !== "trap" && <button onClick={() => R.pinTo(r.t, "trap")} style={btn}>→ traps</button>}
+      {r.pin && <button onClick={() => R.unpin(r.t)} style={btn} title="Take your list choice off: the gates decide again">gates decide</button>}
+      {r.removed || r.back ? <button onClick={() => R.restore(r.t)} style={btn}>{r.back ? "keep it back" : "restore"}</button>
+        : <button onClick={() => setRemoving(x => !x)} style={{ ...btn, ...(removing ? { background: C.ink, color: "#fff", borderColor: C.ink } : {}) }}>× remove…</button>}
+      {removing && (
+        <span style={{ display: "flex", gap: 6, flex: "1 1 100%" }}>
+          <input value={why} onChange={e => setWhy(e.target.value)} autoFocus placeholder="why (optional) — e.g. no edge in this sector" onKeyDown={e => e.key === "Enter" && remove()}
+            style={{ ...inputStyle, fontSize: fs(10.5), padding: "4px 6px", flex: "1 1 260px" }} />
+          <button onClick={remove} style={{ ...chipBtn(true, C.ink), padding: "4px 12px", fontSize: 10 }}>remove from radar</button>
+        </span>
+      )}
+    </div>
+  );
+}
+
 function Decide({ r, R, w, today, fs }) {
   const [mode, setMode] = useState(null);
   const [why, setWhy] = useState("");
@@ -133,6 +167,7 @@ function Decide({ r, R, w, today, fs }) {
   const canDecide = r.tier === "candidate" || r.tier === "watching" || r.tier === "trap" || r.trim;
   return (
     <div style={{ borderTop: `1px solid ${C.line}`, marginTop: 8, paddingTop: 8 }}>
+      <Lists r={r} R={R} fs={fs} />
       <div style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}>
         <span style={kickerStyle(fs)}>DECISION</span>
         {d ? (
@@ -198,7 +233,10 @@ export default function RadarDetail({ r, R, w, m, today }) {
                 <span style={{ fontFamily: MONO, fontSize: fs(9.5), color: C.sub }}>{fmtDayY(e.d)}</span>
                 <span style={{ fontFamily: MONO, fontSize: fs(10), color: dirColor(e.dir) }}>{arrow(e.dir)}</span>
                 <span style={{ minWidth: 0 }}>
-                  <span style={{ fontFamily: MONO, fontSize: fs(8.5), color: C.mute, letterSpacing: "0.05em", marginRight: 5 }}>{(CHANGE_CATS[e.cat]?.label || e.cat).toUpperCase()}{e.mat >= 3 ? " · MAJOR" : ""}</span>
+                  <Tip underline={false} tip={e.score !== undefined ? { t: "How much it counts", d: [`materiality ${e.mat} × recency ${(e.base / (e.mat || 1)).toFixed(2)} = ${e.base.toFixed(2)}`,
+                    `× ${e.mult} for ${CHANGE_CATS[e.cat]?.label || e.cat} ${e.dir > 0 ? "improving" : "worsening"} the outlook (${c.preset})`, e.decay < 1 ? `× ${e.decay} as a repeat of the same kind of change` : null, `= ${e.score}`].filter(Boolean) } : null}>
+                    <span style={{ fontFamily: MONO, fontSize: fs(8.5), color: C.mute, letterSpacing: "0.05em", marginRight: 5 }}>{(CHANGE_CATS[e.cat]?.label || e.cat).toUpperCase()}{e.mat >= 3 ? " · MAJOR" : ""}{e.score !== undefined ? ` · ${e.dir > 0 ? "+" : "−"}${e.score}` : ""}</span>
+                  </Tip>
                   <span style={{ fontFamily: SERIF, fontSize: fs(12), color: C.ink }}>{e.what}</span>
                   {e.title && <span style={{ display: "block", ...smallMono(fs), fontSize: fs(8.5), lineHeight: 1.35 }}>
                     {e.link ? <a href={e.link} target="_blank" rel="noreferrer" style={{ color: C.sub }}>{e.title.length > 110 ? `${e.title.slice(0, 110)}…` : e.title}</a> : e.title}
@@ -209,7 +247,7 @@ export default function RadarDetail({ r, R, w, m, today }) {
             ))}
             {!c.events.length && <div style={{ ...smallMono(fs), padding: "4px 0" }}>{c.status === "unscanned" ? "Not scanned yet — it is in the queue (deepest resets first), or ↺ re-scan now." : r.ev?.err && !r.ev?.n ? `⚠ ${r.ev.err}` : `No change events in ${r.ev?.n || 0} headlines.`}</div>}
           </div>
-          {r.ev && <div style={{ ...smallMono(fs), marginTop: 3, fontSize: fs(8.5) }}>Scanned {fmtDayY(new Date(r.ev.at).toISOString().slice(0, 10))} · {r.ev.n} headlines · net +{c.pos} / −{c.neg}{r.r10?.length ? ` · Rule 10 checked on ${r.r10.length} event${r.r10.length > 1 ? "s" : ""}` : ""}</div>}
+          {r.ev && <div style={{ ...smallMono(fs), marginTop: 3, fontSize: fs(8.5) }}>Scanned {fmtDayY(new Date(r.ev.at).toISOString().slice(0, 10))} · {r.ev.n} headlines · net +{c.pos} / −{c.neg} ({c.preset}){r.r10?.length ? ` · Rule 10 checked on ${r.r10.length} event${r.r10.length > 1 ? "s" : ""}` : ""}</div>}
         </div>
 
         <div>

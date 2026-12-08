@@ -6,6 +6,7 @@
 // invalidation, holding target/stop), alert rules, group baskets and news counts.
 
 import { majorCurrency, termRegex } from "./data/watchMarkets.js";
+import { despike } from "./priceClean.js";
 
 const DAY = 86400000;
 const num = v => (v === null || v === undefined || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
@@ -19,7 +20,8 @@ const r4 = v => (v === null ? null : Number(v.toPrecision(6)));
 export function seriesStats(s) {
   if (!s?.points?.length) return null;
   const { ccy, div } = majorCurrency(s.currency);
-  const pts = s.points.filter(p => typeof p[1] === "number" && Number.isFinite(p[1]) && p[1] > 0).map(p => [p[0], p[1] / div]);
+  // Bad prints (a close 2× away from the closes on both sides) are dropped — src/priceClean.js.
+  const pts = despike(s.points.filter(p => typeof p[1] === "number" && Number.isFinite(p[1]) && p[1] > 0).map(p => [p[0], p[1] / div]));
   const n = pts.length;
   if (n < 2) return null;
   const last = pts[n - 1][1];

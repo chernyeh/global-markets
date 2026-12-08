@@ -331,7 +331,7 @@ function EtfTable({ cfg }) {
 
   const head = (key, label, tip, align = "right") => (
     <span key={key} role="columnheader" aria-sort={view.sort.k === key ? (view.sort.dir > 0 ? "ascending" : "descending") : undefined} onClick={() => headClick(key)}
-      style={{ ...smallMono(fs, view.sort.k === key ? C.ink : C.faint), fontSize: fs(8), letterSpacing: "0.06em", whiteSpace: "nowrap", textAlign: align, cursor: "pointer",
+      style={{ ...smallMono(fs, view.sort.k === key ? C.ink : C.faint), fontSize: fs(8), letterSpacing: "0.06em", whiteSpace: "nowrap", textAlign: align, cursor: "default",
         fontWeight: view.sort.k === key ? 700 : 400, ...(key === "name" ? { position: "sticky", left: 0, background: C.card, zIndex: 1 } : {}) }}>
       <Tip tip={tip} underline={false}>{label}{view.sort.k === key ? (view.sort.dir > 0 ? " ↑" : " ↓") : ""}</Tip>
     </span>

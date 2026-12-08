@@ -101,7 +101,7 @@ function Fold({ label, n, fs, children }) {
   return (
     <>
       <button onClick={() => setOpen(o => !o)} aria-expanded={open}
-        style={{ display: "block", width: "100%", textAlign: "left", background: "none", border: "none", borderBottom: `1px solid ${C.line2}`, cursor: "pointer",
+        style={{ display: "block", width: "100%", textAlign: "left", background: "none", border: "none", borderBottom: `1px solid ${C.line2}`, cursor: "default",
           fontFamily: MONO, fontSize: fs(8.5), letterSpacing: "0.06em", color: C.sub, padding: "6px 0 2px" }}>
         {open ? "▾" : "▸"} {label} ({n})
       </button>
@@ -147,7 +147,7 @@ function LayerRow({ L, open, onToggle, fs, narrow }) {
     <div style={{ borderBottom: `1px solid ${C.line2}` }}>
       <button onClick={onToggle} aria-expanded={open}
         style={{ display: "grid", gridTemplateColumns: narrow ? "14px minmax(0,1fr)" : "14px minmax(170px,0.9fr) minmax(0,1.5fr) auto", gap: "0 8px", width: "100%",
-          textAlign: "left", background: "none", border: "none", padding: "5px 0", cursor: "pointer", alignItems: "baseline" }}>
+          textAlign: "left", background: "none", border: "none", padding: "5px 0", cursor: "default", alignItems: "baseline" }}>
         <span aria-label={t.word} title={t.word} style={{ color: t.color, fontSize: fs(12), lineHeight: 1.2 }}>●</span>
         <span style={{ minWidth: 0 }}>
           <Tip tip={L.tip} underline={false}>
