@@ -11,8 +11,10 @@
 //                                     Japanese for Tokyo listings), only headlines naming the company, 6 h
 // Private (header x-gm-key = GM_APP_KEY):
 //   GET  ?kind=state                  the radar's own state (gm_kv radar_state): change events,
-//                                     decisions, drivers you set, when names were first flagged
-//   POST ?kind=state                  { ev?, dec?, exp?, seen? } — each { TICKER: value | null }, merged
+//                                     decisions, drivers you set, when names were first flagged, names
+//                                     you moved to a list or removed, and the weighting preset
+//   POST ?kind=state                  { ev?, dec?, exp?, seen?, pin?, hide? } — each { TICKER: value | null },
+//                                     merged; cfg? { weights } for settings
 
 import { fetchSourceDirect, get } from "./macro.js";
 import { supabaseConfigured, kvGet, kvSet } from "./_supabase.js";
@@ -118,7 +120,9 @@ async function changeNews(p, signal) {
 
 // ─── The radar's own state (gm_kv radar_state) ──────────────────────────────
 const STATE_KEY = "radar_state";
-const PARTS = ["ev", "dec", "exp", "seen"];
+const PARTS = ["ev", "dec", "exp", "seen", "pin", "hide"];
+const WEIGHTS = new Set(["materiality", "evidence", "reform", "turnaround"]);
+const isDay = v => /^\d{4}-\d{2}-\d{2}$/.test(v || "");
 const MAX_BYTES = 900000;
 const clip = (v, n) => (v === null || v === undefined ? null : String(v).slice(0, n));
 
@@ -137,6 +141,9 @@ function cleanPart(part, v) {
   }
   if (part === "exp") return (Array.isArray(v) ? v : []).slice(0, 3).map(x => ({ id: clip(x.id, 20), s: Number(x.s) < 0 ? -1 : 1 })).filter(x => x.id);
   if (part === "seen") return { d: clip(v.d, 10), tier: clip(v.tier, 12), px: Number.isFinite(Number(v.px)) ? Number(v.px) : null };
+  // Names you put on a list (watching or traps) or took off the radar, with the date and your reason.
+  if (part === "pin") return ["watching", "trap"].includes(v.list) ? { list: v.list, at: isDay(v.at) ? v.at : null, why: clip(v.why, 300) } : null;
+  if (part === "hide") return { at: isDay(v.at) ? v.at : null, why: clip(v.why, 300) };
   return null;
 }
 
@@ -153,6 +160,11 @@ async function patchState(body) {
       if (c === null || (Array.isArray(c) && !c.length)) delete into[k]; else into[k] = c;
     }
     cur[part] = into;
+  }
+  // Settings (not per name).
+  if (body?.cfg && typeof body.cfg === "object") {
+    cur.cfg = { ...(cur.cfg || {}) };
+    if (WEIGHTS.has(body.cfg.weights)) cur.cfg.weights = body.cfg.weights;
   }
   // Keep under the size cap: drop the oldest scans first (they are re-run anyway).
   let json = JSON.stringify(cur);

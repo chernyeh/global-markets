@@ -22,7 +22,7 @@ import { getAppKey } from "./macroSync.js";
 import { callClaude, MODEL_CLASSIFY, mapLimit } from "./api.js";
 import { watchApi } from "./watchMonitor.js";
 import { poolTest, changeStatus, rule10, driverStatus, trapCheck, bsSummary, tierOf, rankScore, trimPrompt, advUsd, decideBy,
-  isCompanyOutlet, CHANGE_CATS, RADAR_RULES } from "./radarCalc.js";
+  isCompanyOutlet, CHANGE_CATS, RADAR_RULES, DEFAULT_WEIGHTS } from "./radarCalc.js";
 import { defaultDrivers } from "./data/radarExposures.js";
 
 export const RADAR_MARKETS = [
@@ -92,7 +92,7 @@ export function useRadar({ active, m, w }) {
   const [fund, setFund] = useState({});        // { sym: { ...f, at } }
   const [bs, setBs] = useState({});            // { sym: { rows, ccy, at } }
   const [closes, setCloses] = useState({});    // { sym: [[d, c]] } (this session only)
-  const [st, setSt] = useState({ ev: {}, dec: {}, exp: {}, seen: {} });
+  const [st, setSt] = useState({ ev: {}, dec: {}, exp: {}, seen: {}, pin: {}, hide: {}, cfg: {} });
   const [stMeta, setStMeta] = useState({ server: false, error: null });
   const [scan, setScan] = useState({ busy: false, done: 0, total: 0, error: null, at: null });
   const [ready, setReady] = useState(false);
@@ -107,7 +107,7 @@ export function useRadar({ active, m, w }) {
       if (s?.screen) { setScreen(s.screen); setScreenMeta(x => ({ ...x, at: s.at, errors: s.errors || {} })); }
       if (f) setFund(f);
       if (b) setBs(b);
-      if (rs) setSt({ ev: {}, dec: {}, exp: {}, seen: {}, ...rs });
+      if (rs) setSt({ ev: {}, dec: {}, exp: {}, seen: {}, pin: {}, hide: {}, cfg: {}, ...rs });
       setReady(true);
     });
   }, []);
@@ -118,7 +118,7 @@ export function useRadar({ active, m, w }) {
     if (!getAppKey()) return;
     try {
       const { state } = await radarApi("state");
-      const next = { ev: {}, dec: {}, exp: {}, seen: {}, ...(state || {}) };
+      const next = { ev: {}, dec: {}, exp: {}, seen: {}, pin: {}, hide: {}, cfg: {}, ...(state || {}) };
       // Scans made in this browser before the key was entered are kept.
       for (const [k, v] of Object.entries(stRef.current.ev || {})) if (!next.ev[k] || next.ev[k].at < v.at) next.ev[k] = v;
       setSt(next); saveLocal(next); setStMeta({ server: true, error: null });
@@ -201,8 +201,10 @@ export function useRadar({ active, m, w }) {
     return p;
   }, [names, screen]);
 
-  // Names worth a closer look: the pool, plus your own names near a 52-week high.
-  const focus = useMemo(() => names.filter(n => pool[n.t]?.pass || (watchSet.has(n.t) && (screen[n.t]?.pos52 ?? 0) >= RADAR_RULES.nearHighPos)), [names, pool, watchSet, screen]);
+  // Names worth a closer look: the pool, your own names near a 52-week high, and every name you
+  // moved to a list or took off the radar (so it keeps being scanned and can come back).
+  const focus = useMemo(() => names.filter(n => pool[n.t]?.pass || st.pin[n.t] || st.hide[n.t]
+    || (watchSet.has(n.t) && (screen[n.t]?.pos52 ?? 0) >= RADAR_RULES.nearHighPos)), [names, pool, watchSet, screen, st.pin, st.hide]);
 
   // ── 3. Valuations (English name, ADV) for focus names ──
   const loadFund = useCallback(async list => {
@@ -300,7 +302,7 @@ export function useRadar({ active, m, w }) {
     const s = screen[n.t], f = fund[n.t], own = watchSet.get(n.t) || null;
     const ev = st.ev[n.t];
     const r10 = rule10(ev?.items, closes[n.t], closes[IDX[n.m]]);
-    const change = changeStatus(ev ? { ...ev, items: [...(ev.items || []), ...r10] } : null);
+    const change = changeStatus(ev ? { ...ev, items: [...(ev.items || []), ...r10] } : null, Date.now(), { preset: st.cfg?.weights || DEFAULT_WEIGHTS, m: n.m });
     const mine = st.exp[n.t];
     const drivers = mine?.length ? mine : defaultDrivers(n.m, n);
     const macro = drivers.map(d => driverStatus(S, d.id, d.s));
@@ -309,12 +311,21 @@ export function useRadar({ active, m, w }) {
     if (bs[n.t] && !bs[n.t].rows && trap.status === "pending") { trap.status = "na"; trap.notes = [`no annual figures from Yahoo (${bs[n.t].err})`]; }
     const base = { ...n, name: nameEn(n) || n.nl || n.t, st: s, idx: screen[IDX[n.m]], pool: pool[n.t], f, adv: advUsd(f, s?.last, fx),
       ev, change, r10, drivers, drvSrc: mine?.length ? "yours" : drivers.length ? "default" : "none", macro, bs: bsum, trap, own, held: !!own?.hold };
-    const t = tierOf({ ...base, strict });
+    const g = tierOf({ ...base, strict });
+    // Your lists: "traps" always wins; "watching" holds a name on the list unless the gates make it a
+    // candidate. A name you removed stays off until a new material change (materiality 2+) is dated
+    // after the day you removed it — then it comes back, marked.
+    const pin = st.pin[n.t] || null, hide = st.hide[n.t] || null;
+    const back = !!hide && change.events.some(e => e.cat !== "R10" && e.mat >= 2 && hide.at && e.d > hide.at);
+    const gateNote = g.tier === "none" ? "not in the pool (Gate 1)" : g.tier === "pool" ? (g.missing[0] || "no qualifying change") : g.tier === "trap" ? `gates say trap — ${g.why}` : null;
+    const t = pin?.list === "trap" ? { tier: "trap", missing: [], why: pin.why || "you moved it here" }
+      : pin?.list === "watching" && g.tier !== "candidate" ? { tier: "watching", missing: g.tier === "watching" ? g.missing : [gateNote].filter(Boolean) }
+      : g;
     const trim = own ? trimPrompt(s, change, r10) : null;
     const seen = st.seen[n.t] || null;
     const dec = st.dec[n.t] || null;
     const due = t.tier === "candidate" ? decideBy(seen?.tier === "candidate" ? seen.d : today()) : null;
-    return { ...base, ...t, trim, score: t.tier === "candidate" || t.tier === "watching" ? rankScore(base) : null, seen, dec, due,
+    return { ...base, ...t, gate: g.tier, pin, hide, removed: !!hide && !back, back, trim, score: t.tier === "candidate" || t.tier === "watching" ? rankScore(base) : null, seen, dec, due,
       overdue: !!(due && !dec && due < today()) || !!(dec?.d === "watch" && dec.review && dec.review < today()) };
   }), [focus, screen, fund, watchSet, st, closes, S, bs, pool, fx, strict, nameEn]);
 
@@ -367,17 +378,42 @@ export function useRadar({ active, m, w }) {
 
   useEffect(() => {
     if (!active || !rows.length || screenMeta.busy) return;
-    const cand = rows.filter(r => r.tier === "candidate").sort((a, b) => b.score - a.score);
+    const live = rows.filter(r => !r.removed);
+    const cand = live.filter(r => r.tier === "candidate").sort((a, b) => b.score - a.score);
     sSet(SK.radarSummary, {
       at: Date.now(),
       candidates: cand.map(r => ({ t: r.t, name: r.name, due: r.due, dec: r.dec?.d || null, overdue: r.overdue })),
-      watching: rows.filter(r => r.tier === "watching").length, traps: rows.filter(r => r.tier === "trap").length,
-      trims: rows.filter(r => r.trim).map(r => ({ t: r.t, name: r.name, why: r.trim.why, held: r.held })),
+      watching: live.filter(r => r.tier === "watching").length, traps: live.filter(r => r.tier === "trap").length,
+      trims: live.filter(r => r.trim).map(r => ({ t: r.t, name: r.name, why: r.trim.why, held: r.held })),
       pool: rows.filter(r => r.pool?.pass).length,
     });
   }, [active, rows, screenMeta.busy]);
 
   const decide = useCallback((t, dec) => patchState({ dec: { [t]: dec ? { ...dec, at: today() } : null } }), [patchState]);
+  // Lists you control. Moving a name to a list puts it back on the radar if you had removed it;
+  // removing it takes it off any list.
+  const pinTo = useCallback((t, list, why = null) => patchState({ pin: { [t]: { list, at: today(), why } }, hide: { [t]: null } }), [patchState]);
+  const unpin = useCallback(t => patchState({ pin: { [t]: null } }), [patchState]);
+  const removeName = useCallback((t, why = null) => patchState({ hide: { [t]: { at: today(), why } }, pin: { [t]: null } }), [patchState]);
+  const restore = useCallback(t => patchState({ hide: { [t]: null } }), [patchState]);
+  const setWeights = useCallback(id => patchState({ cfg: { weights: id } }), [patchState]);
+  // English names for index names outside the pool (JPX lists Tokyo names in Japanese only):
+  // fetched once, the first time you search, then kept for a day.
+  const [namesBusy, setNamesBusy] = useState(false);
+  const loadNames = useCallback(async () => {
+    const need = names.filter(n => !n.n && !fund[n.t]);
+    if (!need.length || busy.current.fund) return;
+    setNamesBusy(true);
+    try { await loadFund(need); } finally { setNamesBusy(false); }
+  }, [names, fund, loadFund]);
+  // Any index name not on the radar yet, for "→ watching / → traps" from the find box.
+  const findUniverse = useCallback(q => {
+    const s = String(q || "").trim().toLowerCase();
+    if (s.length < 2) return [];
+    const on = new Set(focus.map(n => n.t));
+    return names.filter(n => !on.has(n.t) && (n.t.toLowerCase().includes(s) || (nameEn(n) || "").toLowerCase().includes(s) || (n.nl || "").includes(q.trim())))
+      .slice(0, 8).map(n => ({ ...n, name: nameEn(n) || n.nl || n.t, st: screen[n.t] || null }));
+  }, [names, focus, nameEn, screen]);
   const setDrivers = useCallback((t, list) => patchState({ exp: { [t]: list?.length ? list : null } }), [patchState]);
   const rescan = useCallback(list => scanNames(list, { force: true }), [scanNames]);
   const refresh = useCallback(async () => { const u = await loadUni(true); await loadScreen(u || uni, true); }, [loadUni, loadScreen, uni]);
@@ -385,7 +421,7 @@ export function useRadar({ active, m, w }) {
   const unscanned = focus.filter(n => !st.ev[n.t]).length;
   return {
     ready, uni, screenMeta, rows, names, focus, st, stMeta, scan, unscanned, strict, closesLoaded: Object.keys(closes).length,
-    decide, setDrivers, rescan, refresh, scanMore: () => scanNames([...focus].sort((a, b) => (screen[a.t]?.offHi ?? 0) - (screen[b.t]?.offHi ?? 0))),
+    decide, setDrivers, rescan, refresh, pinTo, unpin, removeName, restore, setWeights, findUniverse, loadNames, namesBusy, weights: st.cfg?.weights || DEFAULT_WEIGHTS, scanMore: () => scanNames([...focus].sort((a, b) => (screen[a.t]?.offHi ?? 0) - (screen[b.t]?.offHi ?? 0))),
     priced: names.filter(n => screen[n.t]).length,
   };
 }

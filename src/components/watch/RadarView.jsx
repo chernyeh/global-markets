@@ -5,7 +5,7 @@ import { Dots } from "../helpers.jsx";
 import { C, MONO, SERIF, card, smallMono, chipBtn, useFs, TIER_COLOR } from "../macro/macroStyles.js";
 import { fmtStamp } from "../../macroFormat.js";
 import { radarBottomLine } from "../../radarSummary.js";
-import { RADAR_RULES } from "../../radarCalc.js";
+import { RADAR_RULES, WEIGHT_PRESETS } from "../../radarCalc.js";
 import { RADAR_MARKETS } from "../../radarMonitor.js";
 import { fmtDay } from "./watchFormat.js";
 import RadarBoard from "./RadarBoard.jsx";
@@ -70,6 +70,17 @@ export default function RadarView({ R, w, m }) {
             <div style={{ ...smallMono(fs), marginTop: 1 }}>
               TOPIX 500 · S&P 500 · ASX 200 — {R.screenMeta.busy ? `pricing ${R.screenMeta.done || 0} of ${R.screenMeta.total || "…"}` : `${R.priced.toLocaleString()} priced`} · prices to {lastPx ? fmtDay(lastPx) : "—"}
               {R.strict && <Tip underline={false} tip="Two or more of the Macro tab's Stress layers 1–3 are red: a candidate needs two confirmed positive changes, not one."><span style={{ color: C.amber }}> · stress regime</span></Tip>}
+            </div>
+            <div style={{ display: "flex", gap: 4, alignItems: "center", flexWrap: "wrap", marginTop: 4 }}>
+              <Tip underline={false} tip={{ t: "How much each kind of change counts", d: "Every event scores materiality (1–3) × recency × the preset's weight for its kind and direction. The presets other than \"as built\" also count repeats of the same kind of change at ½, ¼ … so many headlines about one event don't outweigh a different, bigger change.",
+                r: "Open a row and hover an event's score in its timeline to see the sum. Your choice is saved with the radar's state." }}>
+                <span style={smallMono(fs)}>change weights:</span>
+              </Tip>
+              {Object.entries(WEIGHT_PRESETS).map(([id, p]) => (
+                <Tip key={id} underline={false} tip={{ t: p.label, d: p.tip }}>
+                  <button onClick={() => R.setWeights(id)} style={chipBtn(R.weights === id, C.ink)}>{p.short}</button>
+                </Tip>
+              ))}
             </div>
           </div>
           <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>

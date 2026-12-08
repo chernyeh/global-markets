@@ -90,7 +90,7 @@ local-language name, short names, custom news query, mute — live in `gm_kv` (`
 
 | Column / item | Source | Tier |
 |---|---|---|
-| Price, 1D / 1W / 1M / YTD, 1Y line, 52-week position, σ of today's move | Yahoo spark (`/api/watch?kind=quotes`, CDN 5 min); London pence converted to pounds | SECONDARY-reliable |
+| Price, 1D / 1W / 1M / YTD, 1Y line, 52-week position, σ of today's move | Yahoo spark (`/api/watch?kind=quotes`, CDN 5 min); London pence converted to pounds; a bad print — a close more than 2× away from the closes on both sides (Yahoo had the TOPIX ETF at ¥37 for two days in March 2026) — is dropped, never the latest close (`src/priceClean.js`) | SECONDARY-reliable |
 | vs IDX | the name's 1M change minus its home index's (TOPIX via the 1306.T ETF, STI, S&P 500, FTSE 100, CAC 40, DAX, Hang Seng, ASX 200, TSX…; `src/data/watchMarkets.js`), or a benchmark you set per name (e.g. `^SOX`) | SECONDARY-reliable |
 | P/E (trailing, forward), P/B, yield, market cap, ADV, earnings date | Yahoo v7 quote **through Gloomberg's `yahoo-proxy` edge function**, which already handles Yahoo's cookie/crumb (CDN 4 h) | SECONDARY-reliable |
 | TO TARGET (your levels) | Gloomberg watchlist `alert_price` (buy at/below); thesis entry, Munger (buy), exit (sell), invalidation (risk); holding target (sell), stop (risk). Shown as the move the price needs to reach the nearest one — *−3.0% to buy* = must fall 3%, *+12% to exit* = 12% upside; *✓ buy* / *✓ exit* / *✗ stop* once there | your records |
@@ -147,6 +147,21 @@ into candidates, watching (one gate open — the row says which), traps and trim
   deep-dive template filled from the radar, with a dated timeline of the change events and their sources.
 - **Trim prompts** — your held or watchlist names in the top 10% of their 52-week range with a net negative change or a
   failed Rule-10 reaction.
+- **Your lists** (a row's *Lists* line) — **→ watching** keeps a name on watching even after it leaves the pool (it still
+  moves up to candidate by itself if all four gates pass); **→ traps** keeps it on traps whatever the gates say; **gates
+  decide** hands it back; **× remove** takes it off every list, with an optional reason. A removed name is still scanned
+  and comes back by itself, marked *back*, when a new change of materiality 2+ is dated after the day you removed it;
+  the *removed* view lists the rest, each with *restore*. Chips read *WATCHING · YOU* / *TRAP · YOU* for your choices,
+  and the tip says what the gates alone would say. The find box also searches every index name not on the radar
+  (English names for Tokyo listings are fetched from Yahoo the first time you search) and puts one on a list directly.
+- **Change weights** (header chips) — each event scores materiality (1–3) × recency × a weight for its kind and
+  direction. *as built*: every kind counts the same, repeats in full. *evidence*: activist stakes, insider buying,
+  buybacks, outsider CEOs and restructuring count more, takeover news less (priced on the day); accounting problems,
+  equity raises and abrupt CFO exits weigh most on the downside. *reform JP*: Tokyo names tilted to the TSE reform
+  agenda (activists, buybacks and cross-shareholding sales, boards, cost-of-capital plans, parent–subsidiary buyouts),
+  evidence-weighted elsewhere. *turnaround*: new CEO/CFO, restructuring and the first results that show it working.
+  All but *as built* count repeats of one kind of event at ½, ¼ …. The weights are `WEIGHT_PRESETS` in
+  `src/radarCalc.js`; a row's timeline shows each event's score, and the hover shows the sum.
 - **Liquidity** — average daily value traded in USD; under USD 5m a day is flagged *thin* (higher hurdle, smaller size).
 - **Runs only while the view is open**: prices for every name (CDN 1 h; ≈20 s cold), valuations for pool names, then the
   change scan — 40 names a run, deepest resets first, each re-scanned after 7 days (*scan next 40* runs more) — then
@@ -162,7 +177,8 @@ into candidates, watching (one gate open — the row says which), traps and trim
 | Debt, cash, EBITDA, OP, OCF, shares (annual) | Yahoo fundamentals timeseries (`/api/radar?kind=bs`, 24 h) | SECONDARY-reliable |
 | Change events | Google News (`/api/radar?kind=changes`, 6 h), tagged by Haiku | SECONDARY — confirm in the company's own filing |
 
-State — change events, decisions, the drivers you set and the date each name was first flagged — is saved in Supabase
+State — change events, decisions, the drivers you set, the date each name was first flagged, your list moves and
+removals, and the weighting preset — is saved in Supabase
 (`gm_kv` key `radar_state`, through the app key) and in the browser; without the key it stays in the browser. No new
 keys or tables. **Not yet covered** (next phase): primary filings (SEC 8-K 5.02, 13D and Form 4; EDINET large-
 shareholding reports; TDnet), consensus revisions (Koyfin paste-ins), Telegram alerts and a hit-rate log.

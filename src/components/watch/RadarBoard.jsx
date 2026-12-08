@@ -1,4 +1,4 @@
-import { useState, useMemo, Fragment } from "react";
+import { useState, useMemo, useEffect, Fragment } from "react";
 import Tip from "../macro/Tip.jsx";
 import { C, MONO, SERIF, card, kickerStyle, smallMono, chipBtn, inputStyle, useFs } from "../macro/macroStyles.js";
 import { fmtPx, fmtPct, fmtBig, fmtDay } from "./watchFormat.js";
@@ -10,7 +10,7 @@ import { RADAR_MARKETS } from "../../radarMonitor.js";
 
 // Columns: name · last · off high · 3M vs index · 52-week position · change events · macro driver ·
 // balance sheet · liquidity · tier · decision. Widths follow the A/A/A font scale, as the Names board.
-const FIXED = [62, 56, 60, 54, 220, 120, 84, 56, 76, 70];
+const FIXED = [62, 56, 60, 54, 220, 120, 84, 56, 98, 70];
 const NAME_MIN = 170;
 const GAP = 6;
 function layout(k) {
@@ -67,7 +67,14 @@ const VIEWS = [
   { id: "candidate", label: "candidates" }, { id: "watching", label: "watching" }, { id: "trap", label: "traps" },
   { id: "trim", label: "trim prompts", tip: "Your names near a 52-week high with a negative change" },
   { id: "pool", label: "whole pool", tip: "Every name that passes Gate 1, scanned or not" },
+  { id: "removed", label: "removed", tip: "Names you took off the radar. Each comes back by itself when a new change of materiality 2+ is dated after the day you removed it; or restore it here." },
 ];
+// Which rows a view shows. Removed names appear only under "removed" (and in the whole pool, marked).
+const inView = (r, id) => (id === "removed" ? r.removed
+  : id === "pool" ? !!r.pool?.pass
+  : r.removed ? false
+  : id === "radar" ? ["candidate", "watching", "trap"].includes(r.tier) || !!r.trim
+  : id === "trim" ? !!r.trim : r.tier === id);
 
 
 function ChangeCell({ r, fs }) {
@@ -123,7 +130,7 @@ function Row({ r, fs, cols, open, onToggle, today }) {
   const decLabel = r.dec ? (r.dec.d === "add" ? "added" : r.dec.d === "watch" ? `watch${r.dec.review ? ` · ${fmtDay(r.dec.review)}` : ""}` : "pass") : r.due ? `by ${fmtDay(r.due)}` : "";
   return (
     <div role="row" onClick={onToggle} aria-expanded={open}
-      style={{ display: "grid", gridTemplateColumns: cols, gap: GAP, alignItems: "center", padding: "4px 0", borderBottom: `1px solid ${C.line2}`, cursor: "pointer", background: open ? C.cream : "transparent" }}>
+      style={{ display: "grid", gridTemplateColumns: cols, gap: GAP, alignItems: "center", padding: "4px 0", borderBottom: `1px solid ${C.line2}`, cursor: "default", background: open ? C.cream : "transparent" }}>
       <span role="cell" style={{ minWidth: 0, display: "flex", alignItems: "baseline", gap: 5, overflow: "hidden" }}>
         <span style={{ fontFamily: SERIF, fontSize: fs(12.5), color: C.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }} title={`${r.name}${r.nl && r.nl !== r.name ? ` · ${r.nl}` : ""} · ${r.sec || ""}`}>{r.name}</span>
         <span style={{ ...smallMono(fs), whiteSpace: "nowrap" }}>{r.t}</span>
@@ -142,10 +149,16 @@ function Row({ r, fs, cols, open, onToggle, today }) {
       <span role="cell" style={{ fontFamily: MONO, fontSize: fs(10), textAlign: "right", color: thin ? C.amber : r.adv ? C.ink : C.faint, fontWeight: thin ? 700 : 400 }}>
         {r.adv ? `${fmtBig(r.adv)}` : "—"}
       </span>
-      <span role="cell">
-        {T.label && <Tip underline={false} tip={r.missing?.length ? { t: T.label.toLowerCase(), d: r.missing } : r.why ? { t: "trap", d: r.why } : T.tip}>
-          <span style={{ fontFamily: MONO, fontSize: fs(8.5), fontWeight: 700, letterSpacing: "0.06em", color: T.color, background: T.bg, border: `1px solid ${T.color}44`, borderRadius: 3, padding: "1px 5px", whiteSpace: "nowrap" }}>{T.label}</span>
+      <span role="cell" style={{ whiteSpace: "nowrap" }}>
+        {r.removed ? (
+          <Tip underline={false} tip={{ t: "Removed by you", d: `${r.hide.at ? `On ${fmtDay(r.hide.at)}` : ""}${r.hide.why ? ` — ${r.hide.why}` : ""}`, r: "It comes back by itself when a new change of materiality 2+ is dated after that day. Open the row to restore it." }}>
+            <span style={{ fontFamily: MONO, fontSize: fs(8.5), fontWeight: 700, letterSpacing: "0.06em", color: C.mute, border: `1px solid ${C.line}`, borderRadius: 3, padding: "1px 5px" }}>REMOVED</span>
+          </Tip>
+        ) : T.label && <Tip underline={false} tip={{ t: `${T.label.toLowerCase()}${r.pin ? " — put here by you" : ""}`, d: r.missing?.length ? r.missing : r.why ? [r.why] : [T.tip],
+          r: r.pin ? `You moved it here${r.pin.at ? ` on ${fmtDay(r.pin.at)}` : ""}${r.pin.why ? ` (${r.pin.why})` : ""}. The gates alone say: ${r.gate === "none" ? "not in the pool" : r.gate}.` : null }}>
+          <span style={{ fontFamily: MONO, fontSize: fs(8.5), fontWeight: 700, letterSpacing: "0.06em", color: T.color, background: T.bg, border: `1px ${r.pin ? "dashed" : "solid"} ${T.color}${r.pin ? "99" : "44"}`, borderRadius: 3, padding: "1px 5px" }}>{T.label}{r.pin ? " · YOU" : ""}</span>
         </Tip>}
+        {r.back && <Tip underline={false} tip={`Back on the radar: a new change is dated after you removed it on ${fmtDay(r.hide.at)}.`}><span style={{ ...smallMono(fs, C.amber), fontWeight: 700, marginLeft: 4 }}>back</span></Tip>}
       </span>
       <span role="cell" style={{ fontFamily: MONO, fontSize: fs(9.5), color: r.overdue ? C.red : r.dec ? C.sub : C.ink, fontWeight: r.overdue ? 700 : 400, whiteSpace: "nowrap" }}>
         {decLabel}{r.overdue && r.due && r.due < today && !r.dec ? " !" : ""}
@@ -165,8 +178,7 @@ export default function RadarBoard({ R, w, m, today }) {
 
   const shown = useMemo(() => {
     const s = search.trim().toLowerCase();
-    return R.rows.filter(r => (mkt === "all" || r.m === mkt)
-      && (view === "radar" ? (["candidate", "watching", "trap"].includes(r.tier) || r.trim) : view === "trim" ? !!r.trim : view === "pool" ? r.pool?.pass : r.tier === view)
+    return R.rows.filter(r => (mkt === "all" || r.m === mkt) && inView(r, view)
       && (!s || r.name.toLowerCase().includes(s) || r.t.toLowerCase().includes(s) || (r.nl || "").includes(search.trim()) || (r.sec || "").toLowerCase().includes(s)));
   }, [R.rows, view, mkt, search]);
 
@@ -178,16 +190,20 @@ export default function RadarBoard({ R, w, m, today }) {
       if (vb === null) return -1;
       return (va < vb ? -1 : va > vb ? 1 : 0) * sort.dir;
     };
-    const keyOf = r => (r.trim && view !== "pool" && !["candidate", "watching", "trap"].includes(r.tier) ? "trim" : r.tier);
+    const keyOf = r => (view === "removed" ? "removed" : r.trim && view !== "pool" && !["candidate", "watching", "trap"].includes(r.tier) ? "trim" : r.tier);
     const mp = new Map();
     for (const r of shown) { const k = keyOf(r); if (!mp.has(k)) mp.set(k, []); mp.get(k).push(r); }
-    const order = { candidate: 0, watching: 1, trap: 2, trim: 3, pool: 4, none: 5 };
+    const order = { candidate: 0, watching: 1, trap: 2, trim: 3, pool: 4, none: 5, removed: 6 };
     return [...mp.entries()].map(([k, rs]) => [k, rs.sort(cmp)]).sort((a, b) => order[a[0]] - order[b[0]]);
   }, [shown, sort, view]);
 
   const headClick = k => setSort(s => (s.k === k ? { k, dir: -s.dir } : { k, dir: ["name", "tier", "due", "offHi", "rel3m", "pos52", "macro", "trap"].includes(k) ? 1 : -1 }));
-  const count = id => R.rows.filter(r => (mkt === "all" || r.m === mkt) && (id === "radar" ? (["candidate", "watching", "trap"].includes(r.tier) || r.trim) : id === "trim" ? !!r.trim : id === "pool" ? r.pool?.pass : r.tier === id)).length;
-  const GROUP_LABEL = { candidate: "CANDIDATES", watching: "WATCHING", trap: "TRAPS", trim: "TRIM PROMPTS ON YOUR NAMES", pool: "POOL — NO QUALIFYING CHANGE (YET)", none: "YOUR NAMES" };
+  const count = id => R.rows.filter(r => (mkt === "all" || r.m === mkt) && inView(r, id)).length;
+  const extra = useMemo(() => R.findUniverse(search), [R, search]);
+  const searching = search.trim().length >= 2;
+  const { loadNames } = R;
+  useEffect(() => { if (searching) loadNames(); }, [searching, loadNames]);
+  const GROUP_LABEL = { candidate: "CANDIDATES", watching: "WATCHING", trap: "TRAPS", trim: "TRIM PROMPTS ON YOUR NAMES", pool: "POOL — NO QUALIFYING CHANGE (YET)", none: "YOUR NAMES", removed: "REMOVED BY YOU" };
 
   return (
     <div style={{ ...card, padding: "12px 14px", marginBottom: 14 }}>
@@ -205,7 +221,7 @@ export default function RadarBoard({ R, w, m, today }) {
             {HEAD.map(h => (
               <span key={h.k} role="columnheader" aria-sort={sort.k === h.k ? (sort.dir > 0 ? "ascending" : "descending") : undefined} onClick={() => headClick(h.k)}
                 style={{ ...smallMono(fs, sort.k === h.k ? C.ink : C.faint), fontSize: fs(8), letterSpacing: "0.06em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0,
-                  textAlign: h.right ? "right" : h.center ? "center" : "left", cursor: "pointer", fontWeight: sort.k === h.k ? 700 : 400 }}>
+                  textAlign: h.right ? "right" : h.center ? "center" : "left", cursor: "default", fontWeight: sort.k === h.k ? 700 : 400 }}>
                 <Tip tip={h.tip} underline={false}>{h.label}{sort.k === h.k ? (sort.dir > 0 ? " ↑" : " ↓") : ""}</Tip>
               </span>
             ))}
@@ -227,7 +243,25 @@ export default function RadarBoard({ R, w, m, today }) {
               ))}
             </div>
           ))}
-          {!shown.length && <div style={{ ...smallMono(fs), padding: "14px 0", textAlign: "center" }}>
+          {extra.length > 0 && (
+            <div style={{ borderTop: `1px solid ${C.line}`, marginTop: 6, paddingTop: 6 }}>
+              <Tip underline={false} tip="Index names that match your search but aren't on the radar (not in the pool). Put one on a list to keep it here, scanned for changes, whatever its price does.">
+                <span style={{ ...kickerStyle(fs), color: C.ink }}>NOT ON THE RADAR · {extra.length}</span>
+              </Tip>
+              {extra.map(n => (
+                <div key={n.t} style={{ display: "flex", alignItems: "baseline", gap: 8, padding: "3px 0", borderBottom: `1px solid ${C.line2}`, flexWrap: "wrap" }}>
+                  <span style={{ fontFamily: SERIF, fontSize: fs(12.5), color: C.ink }}>{n.name}</span>
+                  <span style={smallMono(fs)}>{n.t}{n.nl && n.nl !== n.name ? ` · ${n.nl}` : ""} · {n.sec || "—"}{n.st ? ` · ${fmtPct(n.st.offHi)} off high` : ""}</span>
+                  <span style={{ marginLeft: "auto", display: "flex", gap: 4 }}>
+                    <button onClick={() => R.pinTo(n.t, "watching")} style={chipBtn(false, C.ink)}>→ watching</button>
+                    <button onClick={() => R.pinTo(n.t, "trap")} style={chipBtn(false, C.ink)}>→ traps</button>
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+          {searching && R.namesBusy && <div style={{ ...smallMono(fs), padding: "4px 0" }}>Fetching English names for the index lists to search…</div>}
+          {!shown.length && !extra.length && <div style={{ ...smallMono(fs), padding: "14px 0", textAlign: "center" }}>
             {R.rows.length ? (view === "candidate" ? "No candidates this run — that is an answer, not a gap." : "Nothing here.") : R.screenMeta.busy ? "Pricing the universe…" : "Waiting for prices."}
           </div>}
         </div>

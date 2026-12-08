@@ -15,6 +15,7 @@
 // negative change. No model here — the model only tags headlines (radarMonitor).
 
 import { majorCurrency } from "./data/watchMarkets.js";
+import { despike } from "./priceClean.js";
 import { FINANCIAL_SECTORS } from "./data/radarExposures.js";
 
 const DAY = 86400000;
@@ -41,25 +42,8 @@ export const RADAR_RULES = {
 const R = RADAR_RULES;
 
 // ─── Price statistics from a Yahoo daily series ─────────────────────────────
-// Yahoo occasionally prints a close in the wrong unit for a day or two (the
-// TOPIX ETF 1306.T closed at ¥37.64 and ¥37.14 on 30–31 Mar 2026 between
-// ¥382.7 and ¥389.2), which would make a false 52-week low. A close is dropped
-// only when it is more than 2× away from the median of the 5 closes before it
-// AND of the 5 after it (an island); a real crash survives because the closes
-// after it stay down.
-const median = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : null; };
-const far = (v, med) => med > 0 && (v / med > 2 || v / med < 0.5);
-export function despike(pts) {
-  if (pts.length < 6) return pts;
-  return pts.filter((p, i) => {
-    const before = median(pts.slice(Math.max(0, i - 5), i).map(x => x[1]));
-    const after = median(pts.slice(i + 1, i + 6).map(x => x[1]));
-    // The first close has no "before" and is kept; the last is checked against the closes before it
-    // (a genuine last-day crash is kept on the next run, once a close after it exists).
-    if (before === null) return true;
-    return !(far(p[1], before) && (after === null || far(p[1], after)));
-  });
-}
+// Bad prints are dropped first (src/priceClean.js, shared with the Names board).
+export { despike };
 
 // s = { points: [["YYYY-MM-DD", close|null]], currency } (api/macro.js parser).
 export function screenStats(s) {
@@ -174,14 +158,57 @@ const weightOf = (d, now) => {
   return age <= 90 ? 1 : age <= 180 ? 0.75 : age <= R.changeDays ? 0.5 : 0;
 };
 
+// ─── How much each kind of change counts (your choice of preset) ────────────
+// Each event scores materiality (1–3, from the tagger) × recency (1 to 90 days,
+// ¾ to 180, ½ to 365) × the preset's weight for its category and direction.
+// Presets other than "materiality only" also count repeats of the same kind of
+// event at a discount (1, ½, ¼ …), so ten headlines about one buyback programme
+// don't outweigh a CEO change. Thresholds (net +2 to be positive) are unchanged.
+// Weights: [when it improves the outlook, when it worsens it].
+const EVIDENCE = {
+  ACTIVIST: [1.5, 1], INSIDER: [1.5, 0.5], CAPITAL: [1.5, 1.5], CEO: [1.25, 1], CFO: [0.75, 1.25], BOARD: [0.75, 0.75],
+  STRATEGY: [1.25, 1], TAKEOVER: [0.5, 0.5], POLICY: [1, 1], GUIDANCE: [1, 1.25], RESULTS: [0.5, 0.75], LEGAL: [1, 0.75],
+  ACCOUNTING: [1, 2], R10: [1, 1.25],
+};
+const REFORM_JP = {
+  ...EVIDENCE, ACTIVIST: [2, 1], CAPITAL: [1.75, 1.5], BOARD: [1.25, 0.75], STRATEGY: [1.5, 1], TAKEOVER: [1, 1], CEO: [1, 1], INSIDER: [1, 0.5],
+};
+const TURNAROUND = {
+  ...EVIDENCE, CEO: [2, 1.25], CFO: [1.25, 1.5], STRATEGY: [1.75, 1.25], BOARD: [1, 0.75], ACTIVIST: [1.25, 1], CAPITAL: [1, 1.5],
+  GUIDANCE: [1.25, 1.25], RESULTS: [0.75, 0.75], R10: [1.25, 1.25], INSIDER: [1.25, 0.75],
+};
+export const WEIGHT_PRESETS = {
+  materiality: { label: "materiality only", short: "as built", decay: false, of: () => null,
+    tip: "As first built: every kind of change counts the same; only the tagger's materiality (1–3) and recency matter. Repeats count in full." },
+  evidence: { label: "evidence-weighted", short: "evidence", decay: true, of: () => EVIDENCE,
+    tip: "Leans on the kinds of change that research found prices only slowly: activist stakes, insider buying, buybacks by cheap companies, outsider CEOs and restructuring count more; takeover news counts less (the price moves on the day). On the downside, accounting problems, equity raises and abrupt CFO exits count most." },
+  reform: { label: "governance reform (Japan) + evidence", short: "reform JP", decay: true, of: m => (m === "JP" ? REFORM_JP : EVIDENCE),
+    tip: "Tokyo names: tilted to the reforms the TSE has pushed since March 2023 — activists, buybacks and cross-shareholding sales, board changes, cost-of-capital plans, parent–subsidiary buyouts. US and Australia: evidence-weighted." },
+  turnaround: { label: "turnaround", short: "turnaround", decay: true, of: () => TURNAROUND,
+    tip: "For management-led recoveries: new CEO and CFO, restructuring and the first results and guidance that show it working count most. Pair it with your own read of the new managers' record." },
+};
+export const DEFAULT_WEIGHTS = "materiality";
+export const weightOfEvent = (weights, e) => (weights?.[e.cat] ? weights[e.cat][e.dir > 0 ? 0 : 1] : 1);
+
 // events: [{ d, cat, dir, mat, conf, n, what, ... }] → status for Gate 2.
-export function changeStatus(entry, now = Date.now()) {
+// opts: { preset (WEIGHT_PRESETS id), m (market) } — omitted = materiality only.
+export function changeStatus(entry, now = Date.now(), { preset = DEFAULT_WEIGHTS, m = null } = {}) {
   if (!entry) return { status: "unscanned", pos: 0, neg: 0, confirmed: 0, events: [] };
-  const events = (entry.items || []).filter(e => weightOf(e.d, now) > 0 && e.dir);
+  const P = WEIGHT_PRESETS[preset] || WEIGHT_PRESETS[DEFAULT_WEIGHTS];
+  const weights = P.of(m);
+  const events = (entry.items || []).filter(e => weightOf(e.d, now) > 0 && e.dir)
+    .map(e => ({ ...e, base: (e.mat || 1) * weightOf(e.d, now), mult: weightOfEvent(weights, e) }));
+  // Repeats of one kind of event (same category and direction) at a discount, strongest first.
+  const nth = {};
+  for (const e of [...events].sort((a, b) => b.base * b.mult - a.base * a.mult)) {
+    const k = `${e.cat}:${e.dir}`;
+    const i = nth[k] = (nth[k] ?? -1) + 1;
+    e.decay = P.decay ? 0.5 ** i : 1;
+    e.score = Math.round(e.base * e.mult * e.decay * 100) / 100;
+  }
   let pos = 0, neg = 0, confirmed = 0, severe = null;
   for (const e of events) {
-    const w = (e.mat || 1) * weightOf(e.d, now);
-    if (e.dir > 0) { pos += w; if (e.conf) confirmed++; } else neg += w;
+    if (e.dir > 0) { pos += e.score; if (e.conf) confirmed++; } else neg += e.score;
     if (e.dir < 0 && e.mat >= 3 && weightOf(e.d, now) >= 0.75 && !severe) severe = e;
   }
   const status = !events.length ? "none"
@@ -189,7 +216,7 @@ export function changeStatus(entry, now = Date.now()) {
     : neg >= 2 && neg > pos ? "negative"
     : pos >= 2 && pos >= neg * 1.5 ? "positive"
     : pos >= 2 && neg >= 2 ? "mixed" : "minor";
-  return { status, pos: Math.round(pos * 10) / 10, neg: Math.round(neg * 10) / 10, confirmed, severe, events: events.sort((a, b) => (a.d < b.d ? 1 : -1)) };
+  return { status, pos: Math.round(pos * 10) / 10, neg: Math.round(neg * 10) / 10, confirmed, severe, preset: P.label, events: events.sort((a, b) => (a.d < b.d ? 1 : -1)) };
 }
 
 // Rule 10 at stock level: good results / guidance that fail to lift the price

@@ -87,7 +87,7 @@ function Row({ r, fs, cols, open, onToggle, onRemove, busy }) {
   const cell = { fontFamily: MONO, fontSize: fs(10.5), textAlign: "right", color: C.ink };
   return (
     <div role="row" className="gm-wrow" onClick={onToggle} aria-expanded={open}
-      style={{ display: "grid", gridTemplateColumns: cols, gap: GAP, alignItems: "center", padding: "4px 0", borderBottom: `1px solid ${C.line2}`, cursor: "pointer",
+      style={{ display: "grid", gridTemplateColumns: cols, gap: GAP, alignItems: "center", padding: "4px 0", borderBottom: `1px solid ${C.line2}`, cursor: "default",
         background: open ? C.cream : "transparent" }}>
       <span role="cell" style={{ minWidth: 0, display: "flex", alignItems: "baseline", gap: 5, overflow: "hidden" }}>
         <span style={{ fontFamily: SERIF, fontSize: fs(12.5), color: C.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }} title={r.name}>{r.name}</span>
@@ -230,7 +230,7 @@ export default function NamesBoard({ w, rows }) {
               <span key={h.k} role="columnheader" aria-sort={sort.k === h.k ? (sort.dir > 0 ? "ascending" : "descending") : undefined}
                 onClick={() => headClick(h.k)}
                 style={{ ...smallMono(fs, sort.k === h.k ? C.ink : C.faint), fontSize: fs(8), letterSpacing: "0.06em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0,
-                  textAlign: h.right ? "right" : h.center ? "center" : "left", paddingLeft: h.k === "level" ? 12 : 0, cursor: h.k === "spark" ? "default" : "pointer", fontWeight: sort.k === h.k ? 700 : 400 }}>
+                  textAlign: h.right ? "right" : h.center ? "center" : "left", paddingLeft: h.k === "level" ? 12 : 0, cursor: "default", fontWeight: sort.k === h.k ? 700 : 400 }}>
                 <Tip tip={h.tip} underline={false}>{h.label}{sort.k === h.k ? (sort.dir > 0 ? " ↑" : " ↓") : ""}</Tip>
               </span>
             ))}

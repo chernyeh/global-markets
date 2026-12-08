@@ -124,7 +124,7 @@ function Row({ x, fs, open, onToggle }) {
     <>
       <div role="row" tabIndex={0} aria-expanded={open} onClick={onToggle}
         onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onToggle(); } }} style={{ display: "grid", gridTemplateColumns: COLS, gap: 6, alignItems: "center", padding: "3px 0",
-        borderBottom: `1px solid ${C.line2}`, cursor: "pointer", background: open ? C.cream : "transparent" }}>
+        borderBottom: `1px solid ${C.line2}`, cursor: "default", background: open ? C.cream : "transparent" }}>
         <span role="cell" style={{ fontFamily: SERIF, fontSize: fs(12), color: C.ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
           <Tip tip={{ t: b.full, d: b.lead, r: b.caveat }}>{b.name}</Tip>
           <span style={{ ...smallMono(fs), marginLeft: 5 }}>{b.ccy}</span>
