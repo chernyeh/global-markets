@@ -6,7 +6,14 @@
 // calls stay on Sonnet, which is also the stronger model of the two tiers.
 // Call sites pass one of these explicitly via callClaude's `model` option —
 // see each call site for why it's tagged the way it is.
-export const MODEL_CLASSIFY = "claude-haiku-4-5";
+export const MODEL_CLASSIFY = "claude-haiku-5-5";
+
+// Haiku 5.5 is the first Haiku that thinks, at effort "medium" by default.
+// These short tagging/extraction jobs ran on Haiku 4.5 with no thinking at
+// all, so "low" keeps them close to that. Thinking also counts against
+// max_tokens, so the caps the call sites pass (600-3000, sized for Haiku 4.5)
+// get headroom; only tokens actually written are billed.
+const CLASSIFY_REQUEST = max => ({ max_tokens: max + 4000, output_config: { effort: "low" } });
 
 // MODEL_SYNTHESIZE is a tier, not a model ID: callClaude resolves it to the
 // model picked in the header, so one switch moves every brief at once.
@@ -67,7 +74,9 @@ export async function callClaude(prompt, maxTokens=2000, opts={}) {
   const { timeoutMs=45000, retries=2, throwOnError=false, model=MODEL_SYNTHESIZE, system } = opts;
   const synth = model === MODEL_SYNTHESIZE ? SYNTH_MODELS[synthModel] : null;
   const reqModel = synth ? synthModel : model;
-  const params = synth ? synth.request(maxTokens) : { max_tokens: maxTokens };
+  const params = synth ? synth.request(maxTokens)
+    : model === MODEL_CLASSIFY ? CLASSIFY_REQUEST(maxTokens)
+    : { max_tokens: maxTokens };
   let lastErr;
   for (let attempt = 0; attempt <= retries; attempt++) {
     const ctl = new AbortController();
