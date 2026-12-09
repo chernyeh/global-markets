@@ -1,6 +1,6 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 // Bad-print filter for Yahoo daily closes — used by the Names board
-// (src/watchCalc.js, browser and server alert check) and the Change radar
+// (src/watchCalc.js, browser and server alert check) and the Watchlist Screen
 // (src/radarCalc.js). Pure; no imports.
 // ═══════════════════════════════════════════════════════════════════════════════
 // Yahoo occasionally prints a close in the wrong unit for a day or two (the

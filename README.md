@@ -65,7 +65,10 @@ in `seriesStats` (`src/watchCalc.js`).
 
 ## Watchlist (the ◎ Watchlist tab — second after Macro)
 
-A names board built like the Macro cover: a *Bottom line* of six questions answered from the board's own numbers
+Three views: **Watchlist Names** (your names, below), **Watchlist Screen** (TOPIX 500, S&P 500 and ASX 200 screened
+for resets with a change underway — next section) and *Themes & keywords*.
+
+**Watchlist Names** is a names board built like the Macro cover: a *Bottom line* of six questions answered from the board's own numbers
 (unusual moves, which gauges moved — with a by-country line under your groups —, anything at my buy levels, anything
 at sell or risk levels, unusual news flow, what reports in the next 3 weeks, one date per line), alerts (closed with ×),
 then one row per name. The *Coming up* card runs 45 days, as the Macro calendar does. Names can be tracked as **invest**,
@@ -93,6 +96,7 @@ local-language name, short names, custom news query, mute — live in `gm_kv` (`
 | Price, 1D / 1W / 1M / YTD, 1Y line, 52-week position, σ of today's move | Yahoo spark (`/api/watch?kind=quotes`, CDN 5 min); London pence converted to pounds; a bad print — a close more than 2× away from the closes on both sides (Yahoo had the TOPIX ETF at ¥37 for two days in March 2026) — is dropped, never the latest close (`src/priceClean.js`) | SECONDARY-reliable |
 | vs IDX | the name's 1M change minus its home index's (TOPIX via the 1306.T ETF, STI, S&P 500, FTSE 100, CAC 40, DAX, Hang Seng, ASX 200, TSX…; `src/data/watchMarkets.js`), or a benchmark you set per name (e.g. `^SOX`) | SECONDARY-reliable |
 | P/E (trailing, forward), P/B, yield, market cap, ADV, earnings date | Yahoo v7 quote **through Gloomberg's `yahoo-proxy` edge function**, which already handles Yahoo's cookie/crumb (CDN 4 h) | SECONDARY-reliable |
+| NET CASH (% of market cap) | Cash and short-term investments (cash alone where Yahoo has no short-term line) less total debt (incl. leases where reported), from the latest balance sheet Yahoo has — interim (quarter in Japan, the US, the UK; half-year in Australia and Hong Kong) when newer than the year-end — divided by Yahoo's market cap. Accounts in another currency (USD for BP and BHP, CNY for Tencent) are converted at the Macro tab's latest FX; Yahoo gives a pence-quoted stock's market cap in pounds. *debt* = net debt (hover for its size); — = a bank, insurer or other financial, a fund, or no data. Where Yahoo has no debt line for any period but the balance sheet exists (Nintendo), debt is taken as nil and the hover says so. Consolidated: a finance arm's borrowing counts as debt (carmakers). Balance sheets via `/api/radar?kind=bs`, refreshed daily (`src/netCash.js`) | SECONDARY-reliable |
 | TO TARGET (your levels) | Gloomberg watchlist `alert_price` (buy at/below); thesis entry, Munger (buy), exit (sell), invalidation (risk); holding target (sell), stop (risk). Shown as the move the price needs to reach the nearest one — *−3.0% to buy* = must fall 3%, *+12% to exit* = 12% upside; *✓ buy* / *✓ exit* / *✗ stop* once there | your records |
 | Results / ex-dividend dates | thesis `next_results_date` first, else Yahoo's earnings date (marked *est.*); Gloomberg `dividend_data` | your records / SECONDARY |
 | TSE liquidity tier | Gloomberg `digest_companies` (.T names) | your records |
@@ -121,7 +125,7 @@ rows and refuses to write if it finds more than one.
 
 **Not covered** — company filings from HKEXnews and SGX (no free APIs); the Filings tab remains SEC-only.
 
-### Change radar (Watchlist → Change radar)
+### Watchlist Screen (Watchlist → Watchlist Screen)
 
 Screens **TOPIX 500, S&P 500 and S&P/ASX 200** (≈1,200 names) for stocks where bad news is already in the price *and*
 something at the company has changed. A name is a **candidate** only when four gates line up; the board groups names
@@ -133,7 +137,7 @@ into candidates, watching (one gate open — the row says which), traps and trim
 | 1 Pool | Within 5% of the 52-week low, **or** ≥30% below the high and in the bottom quarter of the 52-week range — **and** ≥5pp behind the home index over 3 months (or ≥10pp over 6). The last part keeps market-wide falls out. | Yahoo daily closes |
 | 2 Change | 12 months of headlines per pool name (English; plus Japanese for Tokyo names, searched under JPX's own Japanese name) tagged by Haiku into dated events: CEO, CFO, board, activist/shareholder, takeover, strategy, capital, policy, insider, guidance, results, legal, accounting — each ▲/▼ and materiality 1–3. Net positive (materiality × recency: 1 to 90 days, ¾ to 180, ½ to 365) and **confirmed** = a company release/newswire or 2+ outlets. | Google News (SECONDARY) |
 | 3 Macro | The sector's driver in the Macro tab's own series (e.g. USD/JPY ↑ for Japanese exporters, JGB 10y ↑ for Japanese banks, Brent for energy, DCE iron ore for ASX materials) must not be *worsening* (still against the stock over both 1 and 3 months). Defaults by sector are in `src/data/radarExposures.js` — conventional sensitivities, not measured betas; set a name's own drivers in its row. | Macro tab series |
-| 4 Balance sheet | Net debt ≤ 4× EBITDA (amber above 3×), EBITDA positive, operating cash flow ≥ 50% of operating profit over 3 years; amber when the share count rose 10%+ in 3 years. n/a for banks, insurers and brokers. Consolidated figures: groups with a finance arm (carmakers, equipment lenders) carry its debt — check those by hand. | Yahoo fundamentals timeseries |
+| 4 Balance sheet | Net-cash names show **cash N%** — net cash as a share of market cap, worked out as on Watchlist Names. Otherwise net debt (latest balance sheet, interim when newer) ≤ 4× the last full year's EBITDA (amber above 3×), EBITDA positive, operating cash flow ≥ 50% of operating profit over 3 years; amber when the share count rose 10%+ in 3 years. n/a for banks, insurers and brokers. Consolidated figures: groups with a finance arm (carmakers, equipment lenders) carry its debt — check those by hand. | Yahoo fundamentals timeseries |
 
 - **Rule 10 at stock level** — results or guidance tagged ▲ whose 2-session move (event day and the next) trails the index
   by 2pp or more become a ▼ event ("good news failed to lift"); a ▼ that beats the index by 2pp is a ▲ bottoming marker.
@@ -142,7 +146,7 @@ into candidates, watching (one gate open — the row says which), traps and trim
 - **Decisions** — at most 5 candidates are put forward at once; each gets a decision within 14 days of first being
   flagged: **+ watchlist** (adds it to Gloomberg with the change events as the reason and, for Tokyo names, JPX's Japanese
   name for the local-language news search), **watch** (what you are waiting for and a review date — required) or
-  **pass** (reason required). An overdue decision or a passed review date shows red, and on the Names view's bottom line
+  **pass** (reason required). An overdue decision or a passed review date shows red, and on Watchlist Names' bottom line
   (a seventh question, read from the radar's last run). **⧉ copy note header** copies the opening fields of the
   deep-dive template filled from the radar, with a dated timeline of the change events and their sources.
 - **Trim prompts** — your held or watchlist names in the top 10% of their 52-week range with a net negative change or a
@@ -174,7 +178,7 @@ into candidates, watching (one gate open — the row says which), traps and trim
 | Australia universe — S&P/ASX 200, GICS sector | iShares Core S&P/ASX 200 ETF (IOZ) holdings CSV; fallback Wikipedia's S&P/ASX 200 table | PRIMARY (fund holdings) / SECONDARY |
 | Prices, 52-week range, 1/3/6/12-month changes | Yahoo spark via `/api/radar?kind=screen` (a close more than 2× away from the closes either side is dropped as a bad print — Yahoo had 1306.T at ¥37 for two days in March 2026) | SECONDARY-reliable |
 | English name, ADV, P/E, P/B | Yahoo v7 via Gloomberg's proxy (`/api/watch?kind=fund`) | SECONDARY-reliable |
-| Debt, cash, EBITDA, OP, OCF, shares (annual) | Yahoo fundamentals timeseries (`/api/radar?kind=bs`, 24 h) | SECONDARY-reliable |
+| Debt, cash, EBITDA, OP, OCF, shares (annual); debt and cash (latest interim) | Yahoo fundamentals timeseries (`/api/radar?kind=bs`, 24 h), loaded for every name on the screen; a failing balance sheet makes a trap only for a name with a change | SECONDARY-reliable |
 | Change events | Google News (`/api/radar?kind=changes`, 6 h), tagged by Haiku | SECONDARY — confirm in the company's own filing |
 
 State — change events, decisions, the drivers you set, the date each name was first flagged, your list moves and

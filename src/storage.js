@@ -31,17 +31,18 @@ export const SK = {
   watchLocalTried:"gm_watch_localtried_v1",
   watchView:      "gm_watch_view_v1",
   watchRemoved:   "gm_watch_removed_v1",
+  watchBs:        "gm_watch_bs_v1",
   // Countries tab (src/components/countries/)
   countryQuotes:  "gm_country_quotes_v1",
   countryView:    "gm_country_view_v1",
   countrySub:     "gm_country_sub_v1",
   asiaQuotes:     "gm_asia_quotes_v1",
   asiaView:       "gm_asia_view_v1",
-  // Change radar (src/radarMonitor.js)
+  // Watchlist Screen (src/radarMonitor.js)
   radarUni:       "gm_radar_uni_v1",
   radarScreen:    "gm_radar_screen_v1",
   radarFund:      "gm_radar_fund_v1",
-  radarBs:        "gm_radar_bs_v1",
+  radarBs:        "gm_radar_bs_v2",
   radarState:     "gm_radar_state_v1",
   radarSummary:   "gm_radar_summary_v1",
   radarView:      "gm_radar_view_v1",

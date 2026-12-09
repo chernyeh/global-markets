@@ -6,7 +6,7 @@ import { C, MONO, SERIF, kickerStyle, smallMono, chipBtn, inputStyle, useFs } fr
 import { PURPOSES, GB_SECTORS, GB_COUNTRIES } from "../../data/watchMarkets.js";
 import { isMet, levelDist, moveTo, daysSince } from "../../watchCalc.js";
 import { callClaude, MODEL_SYNTHESIZE } from "../../api.js";
-import { fmtPx, fmtPct, fmtPp, fmtX, fmtBig, fmtDay, fmtDayY, LANG_TAG } from "./watchFormat.js";
+import { fmtPx, fmtPct, fmtPp, fmtX, fmtBig, fmtDay, fmtDayY, LANG_TAG, fmtNcPct, netCashTip } from "./watchFormat.js";
 
 const KV = ({ k, v, fs, tip, tone }) => (
   <div style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "2px 0", borderBottom: `1px solid ${C.line2}` }}>
@@ -161,6 +161,8 @@ export default function NameDetail({ r, w, onRemove }) {
           <KV fs={fs} k="P/E trailing · forward" v={`${fmtX(f?.pe)} · ${fmtX(f?.fpe)}`} />
           <KV fs={fs} k="P/B · dividend yield" v={`${fmtX(f?.pb)} · ${f?.dy !== null && f?.dy !== undefined ? `${f.dy.toFixed(1)}%` : "—"}`} />
           <KV fs={fs} k="Market cap" v={f?.mcap ? `${f.ccy || ccy} ${fmtBig(f.mcap)}` : "—"} />
+          {r.nc && <KV fs={fs} k="Net cash · % of market cap" tip={netCashTip(r)}
+            v={r.nc.status === "cash" ? `${r.nc.ccy} ${fmtBig(r.nc.net)} · ${fmtNcPct(r.nc.pct)} (${fmtDayY(r.nc.d)})` : r.nc.status === "debt" ? `net debt ${r.nc.ccy} ${fmtBig(-r.nc.net)} · ${fmtNcPct(-r.nc.pct)}` : "—"} />}
           <KV fs={fs} k="Avg daily volume (3M)" tip="Shares a day, and their value at the last price"
             v={f?.adv ? `${fmtBig(f.adv)} sh · ${ccy} ${fmtBig(f.adv * (q?.last || 0))}` : "—"} />
           {r.liquidity && <KV fs={fs} k="TSE liquidity (Gloomberg)" tip="From Gloomberg's TSE digest feed: tier and days to trade ¥100m at 20-day average volume"

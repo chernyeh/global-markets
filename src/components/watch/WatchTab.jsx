@@ -6,11 +6,11 @@ import RadarView from "./RadarView.jsx";
 import { useRadar } from "../../radarMonitor.js";
 
 // ◎ Watchlist tab: Names (synced with Gloomberg — prices, valuation, news,
-// levels), Change radar (TOPIX 500, S&P 500 and ASX 200 screened for resets
+// levels), Watchlist Screen (TOPIX 500, S&P 500 and ASX 200 screened for resets
 // with a change underway) and Themes (the keyword tracker over this app's news feeds).
 const VIEWS = [
-  { id: "names", label: "Names" },
-  { id: "radar", label: "Change radar" },
+  { id: "names", label: "Watchlist Names" },
+  { id: "radar", label: "Watchlist Screen" },
   { id: "themes", label: "Themes & keywords" },
 ];
 

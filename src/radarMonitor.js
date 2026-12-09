@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════════
-// CHANGE RADAR — state hook (Watchlist tab → Change radar)
+// WATCHLIST SCREEN — state hook (Watchlist tab → Watchlist Screen)
 // ═══════════════════════════════════════════════════════════════════════════════
 // Universe: TOPIX 500, S&P 500, S&P/ASX 200 (/api/radar?kind=universe, 12 h).
 // Runs only while the view is open:
@@ -24,6 +24,7 @@ import { watchApi } from "./watchMonitor.js";
 import { poolTest, changeStatus, rule10, driverStatus, trapCheck, bsSummary, tierOf, rankScore, trimPrompt, advUsd, decideBy,
   isCompanyOutlet, CHANGE_CATS, RADAR_RULES, DEFAULT_WEIGHTS } from "./radarCalc.js";
 import { defaultDrivers } from "./data/radarExposures.js";
+import { usdRates, netCashView } from "./netCash.js";
 
 export const RADAR_MARKETS = [
   { id: "JP", label: "Japan", idx: "1306.T", idxLabel: "TOPIX" },
@@ -269,7 +270,7 @@ export function useRadar({ active, m, w }) {
       const got = {};
       for (let i = 0; i < need.length; i += 25) {
         try {
-          const j = await radarApi("bs", { query: { symbols: need.slice(i, i + 25).join(",") } });
+          const j = await radarApi("bs", { query: { v: "2", symbols: need.slice(i, i + 25).join(",") } });
           for (const t of need.slice(i, i + 25)) got[t] = j.bs?.[t] ? { ...j.bs[t], at: Date.now() } : { rows: null, err: j.errors?.[t] || "no data", at: Date.now() };
         } catch { /* retried next open */ }
       }
@@ -297,6 +298,7 @@ export function useRadar({ active, m, w }) {
   const S = m?.series;
   const strict = useMemo(() => (m?.layers?.layers || []).filter(L => L.n <= 3 && L.tone === "red").length >= 2, [m?.layers]);
   const fx = useMemo(() => ({ usdjpy: S?.usdjpy?.last || null, audusd: S?.audusd?.last || null }), [S]);
+  const rates = useMemo(() => usdRates(S), [S]);
 
   const rows = useMemo(() => focus.map(n => {
     const s = screen[n.t], f = fund[n.t], own = watchSet.get(n.t) || null;
@@ -310,7 +312,8 @@ export function useRadar({ active, m, w }) {
     const trap = trapCheck(bs[n.t] ? bsum : null, n.sec);
     if (bs[n.t] && !bs[n.t].rows && trap.status === "pending") { trap.status = "na"; trap.notes = [`no annual figures from Yahoo (${bs[n.t].err})`]; }
     const base = { ...n, name: nameEn(n) || n.nl || n.t, st: s, idx: screen[IDX[n.m]], pool: pool[n.t], f, adv: advUsd(f, s?.last, fx),
-      ev, change, r10, drivers, drvSrc: mine?.length ? "yours" : drivers.length ? "default" : "none", macro, bs: bsum, trap, own, held: !!own?.hold };
+      ev, change, r10, drivers, drvSrc: mine?.length ? "yours" : drivers.length ? "default" : "none", macro, bs: bsum, trap, own, held: !!own?.hold,
+      nc: netCashView(bs[n.t]?.rows ? bs[n.t] : null, f, rates, n.sec) };
     const g = tierOf({ ...base, strict });
     // Your lists: "traps" always wins; "watching" holds a name on the list unless the gates make it a
     // candidate. A name you removed stays off until a new material change (materiality 2+) is dated
@@ -327,7 +330,7 @@ export function useRadar({ active, m, w }) {
     const due = t.tier === "candidate" ? decideBy(seen?.tier === "candidate" ? seen.d : today()) : null;
     return { ...base, ...t, gate: g.tier, pin, hide, removed: !!hide && !back, back, trim, score: t.tier === "candidate" || t.tier === "watching" ? rankScore(base) : null, seen, dec, due,
       overdue: !!(due && !dec && due < today()) || !!(dec?.d === "watch" && dec.review && dec.review < today()) };
-  }), [focus, screen, fund, watchSet, st, closes, S, bs, pool, fx, strict, nameEn]);
+  }), [focus, screen, fund, watchSet, st, closes, S, bs, pool, fx, rates, strict, nameEn]);
 
   // ── Run when the view is open ──
   useEffect(() => {
@@ -358,13 +361,16 @@ export function useRadar({ active, m, w }) {
     scanNames(ready2);
   }, [active, focusKey, fundKey > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Balance sheets for names with a change; closes for names with results/guidance events.
-  const needBs = rows.filter(r => ["positive", "mixed", "negative"].includes(r.change.status)).map(r => r.t).join(",");
-  useEffect(() => { if (active && needBs) loadBs(needBs.split(",")); }, [active, needBs]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Balance sheets for every name on the screen (net cash ÷ market cap), names with a change first (Gate 4).
+  const needBs = [...rows].sort((a, b) => Number(["positive", "mixed", "negative"].includes(b.change.status)) - Number(["positive", "mixed", "negative"].includes(a.change.status)))
+    .map(r => r.t).join(",");
+  // bsCount: re-run after a load finishes, for names that arrived while it ran.
+  const bsCount = Object.keys(bs).length;
+  useEffect(() => { if (active && needBs) loadBs(needBs.split(",")); }, [active, needBs, bsCount]); // eslint-disable-line react-hooks/exhaustive-deps
   const needCloses = rows.filter(r => (r.ev?.items || []).some(e => e.cat === "RESULTS" || e.cat === "GUIDANCE")).flatMap(r => [r.t, IDX[r.m]]).join(",");
   useEffect(() => { if (active && needCloses) loadCloses(needCloses.split(",")); }, [active, needCloses]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // First-flagged dates (the decision clock) and the summary the Names view's bottom line reads.
+  // First-flagged dates (the decision clock) and the summary the Watchlist Names view's bottom line reads.
   const tierKey = rows.filter(r => r.tier === "candidate" || r.tier === "watching").map(r => `${r.t}:${r.tier}`).join(",");
   useEffect(() => {
     if (!active) return;

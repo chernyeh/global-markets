@@ -827,7 +827,7 @@ export default function App() {
   // Watchlist names board (synced with Gloomberg): runs on every tab so prices
   // and alerts stay current; news loads once the tab has been opened.
   const watchArticles = useMemo(() => allArticles.filter(a => !a.duplicateOf), [allArticles]);
-  const watch = useWatchMonitor({ appKey: macro.appKey, active: mainTab === "watchlist", articles: watchArticles });
+  const watch = useWatchMonitor({ appKey: macro.appKey, active: mainTab === "watchlist", articles: watchArticles, S: macro.series });
 
   const WINDOW_OPTIONS = [
     { h:3, label:"3h" }, { h:6, label:"6h" }, { h:12, label:"12h" }, { h:24, label:"24h" }, { h:48, label:"48h" },

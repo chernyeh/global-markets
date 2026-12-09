@@ -5,8 +5,9 @@
 //   GET ?kind=universe&m=JP|US|AU     index constituents (api/_universe.js), 12 h
 //   GET ?kind=screen&symbols=A,B      1y daily closes reduced to the screen's stats (≤150 symbols), 1 h
 //   GET ?kind=closes&symbols=A,B      last 260 daily closes (≤40 symbols) for results reactions, 1 h
-//   GET ?kind=bs&symbols=A,B          annual debt, cash, EBITDA, OP, OCF, shares (Yahoo fundamentals
-//                                     timeseries, ≤25 symbols), 24 h
+//   GET ?kind=bs&symbols=A,B          annual debt, cash, EBITDA, OP, OCF, shares, plus the latest quarterly
+//                                     (or half-yearly) debt and cash — keys Q… (Yahoo fundamentals
+//                                     timeseries, ≤25 symbols), 24 h. Used by both Watchlist views.
 //   GET ?kind=changes&t=&n=&nl=       Google News over 12 months for change events (English, plus
 //                                     Japanese for Tokyo listings), only headlines naming the company, 6 h
 // Private (header x-gm-key = GM_APP_KEY):
@@ -47,7 +48,11 @@ async function prices(symbols, signal, reduce) {
 
 // Yahoo's fundamentals timeseries (no cookie or crumb needed), one call per symbol.
 const BS_TYPES = ["TotalDebt", "CashCashEquivalentsAndShortTermInvestments", "CashAndCashEquivalents", "EBITDA", "NormalizedEBITDA",
-  "OperatingIncome", "OperatingCashFlow", "OrdinarySharesNumber"];
+  "OperatingIncome", "OperatingCashFlow", "OrdinarySharesNumber", "TotalLiabilitiesNetMinorityInterest"];
+// The latest interim balance sheet (quarter in Japan, the US and the UK; half-year in Australia and Hong Kong).
+// Total liabilities proves a balance sheet exists when Yahoo has no debt line at all (a company with
+// no borrowings, e.g. Nintendo): then debt is taken as nil.
+const BS_QUARTERLY = ["TotalDebt", "CashCashEquivalentsAndShortTermInvestments", "CashAndCashEquivalents", "TotalLiabilitiesNetMinorityInterest"];
 async function balanceSheets(symbols, signal) {
   const out = {}, errors = {};
   const p2 = Math.floor(Date.now() / 1000), p1 = p2 - 6 * 365 * 86400;
@@ -56,14 +61,15 @@ async function balanceSheets(symbols, signal) {
     while (i < symbols.length) {
       const sym = symbols[i++];
       try {
-        const url = `https://query2.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(sym)}?type=${BS_TYPES.map(t => `annual${t}`).join(",")}&period1=${p1}&period2=${p2}`;
+        const types = [...BS_TYPES.map(t => `annual${t}`), ...BS_QUARTERLY.map(t => `quarterly${t}`)];
+        const url = `https://query2.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(sym)}?type=${types.join(",")}&period1=${p1}&period2=${p2}`;
         const j = await (await get(url, { signal, timeoutMs: 9000, headers: { Accept: "application/json" } })).json();
         const rows = {};
         let ccy = null;
         for (const res of j?.timeseries?.result || []) {
           const t = res.meta?.type?.[0];
           const vals = (res[t] || []).filter(Boolean).map(x => { ccy = ccy || x.currencyCode || null; return { d: x.asOfDate, v: x.reportedValue?.raw ?? null }; }).filter(x => x.d && x.v !== null);
-          if (vals.length) rows[t.replace(/^annual/, "")] = vals;
+          if (vals.length) rows[t.replace(/^annual/, "").replace(/^quarterly/, "Q")] = vals;
         }
         if (Object.keys(rows).length) out[sym] = { rows, ccy }; else errors[sym] = "no annual figures";
       } catch (e) { errors[sym] = e.name === "AbortError" ? "timeout" : e.message; }

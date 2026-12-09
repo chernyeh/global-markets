@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, Fragment } from "react";
 import Tip from "../macro/Tip.jsx";
 import { C, MONO, SERIF, card, kickerStyle, smallMono, chipBtn, inputStyle, useFs } from "../macro/macroStyles.js";
-import { fmtPx, fmtPct, fmtBig, fmtDay } from "./watchFormat.js";
+import { fmtPx, fmtPct, fmtBig, fmtDay, fmtNcPct, netCashTip } from "./watchFormat.js";
 import { Chg, RangeBar } from "./watchUi.jsx";
 import RadarDetail from "./RadarDetail.jsx";
 import { arrow, dirColor, fmtDrv, statusColor } from "./radarFormat.js";
@@ -10,7 +10,7 @@ import { RADAR_MARKETS } from "../../radarMonitor.js";
 
 // Columns: name · last · off high · 3M vs index · 52-week position · change events · macro driver ·
 // balance sheet · liquidity · tier · decision. Widths follow the A/A/A font scale, as the Names board.
-const FIXED = [62, 56, 60, 54, 220, 120, 84, 56, 98, 70];
+const FIXED = [62, 56, 60, 54, 220, 120, 92, 56, 98, 70];
 const NAME_MIN = 170;
 const GAP = 6;
 function layout(k) {
@@ -37,7 +37,7 @@ const HEAD = [
     r: "▲ improves / ▼ worsens the medium-term outlook; ✓ = confirmed by a company release or 2+ outlets. The newest two show; hover for all. R10 = Rule 10: good results that failed to lift the price (▼) or bad results that didn't hurt (▲)." } },
   { k: "macro", label: "MACRO", tip: { t: "Macro driver (Gate 3)", d: "The sector's main driver from the Macro tab's series, or the one you set in the row. ↑ / ↓ = the direction that helps the stock.",
     r: "turning and tailwind pass; stalled (no longer getting worse) passes; worsening holds a name at watching." } },
-  { k: "trap", label: "BAL. SHEET", tip: { t: "Balance sheet (Gate 4)", d: `Net debt ÷ EBITDA (latest year), operating cash flow ÷ operating profit (3 years), share count (3 years). Fails above ${RADAR_RULES.ndEbitdaFail}× net debt/EBITDA, on negative EBITDA, or when OCF is under ${RADAR_RULES.convFail * 100}% of OP; amber above ${RADAR_RULES.ndEbitdaWarn}× or with share count up ${RADAR_RULES.dilutionWarn}%+.`,
+  { k: "trap", label: "BAL. SHEET", tip: { t: "Balance sheet (Gate 4)", d: `cash N% = net cash as a share of market cap (cash and short-term investments less total debt, latest balance sheet). Otherwise net debt ÷ EBITDA (latest balance sheet ÷ last full year), operating cash flow ÷ operating profit (3 years), share count (3 years). Fails above ${RADAR_RULES.ndEbitdaFail}× net debt/EBITDA, on negative EBITDA, or when OCF is under ${RADAR_RULES.convFail * 100}% of OP; amber above ${RADAR_RULES.ndEbitdaWarn}× or with share count up ${RADAR_RULES.dilutionWarn}%+.`,
     r: "Consolidated figures: groups with a finance arm (carmakers, equipment lenders) carry its debt — check those by hand. n/a for banks, insurers and brokers.", src: "Yahoo fundamentals timeseries · SECONDARY-reliable" } },
   { k: "adv", label: "ADV $", right: true, tip: { t: "Average daily value traded (3 months), USD", d: "Shares a day (Yahoo) × last price, at the Macro tab's USD/JPY and AUD/USD.", r: `Amber = thin (under USD ${RADAR_RULES.thinUsd / 1e6}m a day): a slow exit — use a higher hurdle rate and a smaller size.` } },
   { k: "tier", label: "TIER", tip: { t: "Tier", d: "Candidate · watching · trap · pool — see the bottom line above for each." } },
@@ -54,7 +54,7 @@ const sortVal = (r, k) => {
     case "pos52": return r.st?.pos52 ?? null;
     case "change": return r.change.status === "unscanned" ? null : r.change.pos - r.change.neg;
     case "macro": return r.macro[0] ? MACRO_ORDER[r.macro[0].status] : null;
-    case "trap": return r.bs?.ndEbitda ?? null;
+    case "trap": return r.nc?.status === "cash" ? -1000 - r.nc.pct : r.bs?.ndEbitda ?? null;
     case "adv": return r.adv;
     case "tier": return TIER_ORDER[r.tier] * 1000 - (r.score || 0);
     case "due": return r.due || (r.dec ? "z" : null);
@@ -115,10 +115,14 @@ function MacroCell({ r, fs }) {
 function TrapCell({ r, fs }) {
   const t = r.trap;
   const color = t.status === "fail" ? C.red : t.status === "warn" ? C.amber : t.status === "pass" ? C.ink : C.faint;
-  const label = t.status === "na" ? "n/a" : t.status === "pending" ? (["positive", "mixed", "negative"].includes(r.change.status) ? "…" : "—")
-    : r.bs?.ebitdaNeg ? "EBITDA<0" : r.bs?.ndEbitda !== null && r.bs?.ndEbitda !== undefined ? (r.bs.ndEbitda <= 0 ? "net cash" : `${r.bs.ndEbitda.toFixed(1)}×`) : "?";
+  // Net cash shows as its share of market cap; net debt as net debt ÷ EBITDA.
+  const cashPct = r.nc?.status === "cash" ? `cash ${fmtNcPct(r.nc.pct)}` : null;
+  const label = cashPct || (t.status === "na" ? "n/a" : t.status === "pending" ? "…"
+    : r.bs?.ebitdaNeg ? "EBITDA<0" : r.bs?.ndEbitda !== null && r.bs?.ndEbitda !== undefined ? (r.bs.ndEbitda <= 0 ? "net cash" : `${r.bs.ndEbitda.toFixed(1)}×`) : "?");
+  const nc = netCashTip(r);
   return (
-    <Tip underline={false} tip={{ t: `Balance sheet${r.bs?.year ? ` (FY to ${r.bs.year.slice(0, 7)})` : ""}`, d: t.notes, r: t.status === "pending" ? "Loaded for names with a change." : null }}>
+    <Tip underline={false} tip={{ t: `Balance sheet${r.bs?.bsDate ? ` (${fmtDay(r.bs.bsDate)} ${r.bs.bsInterim ? "interim" : "year-end"})` : ""}`,
+      d: [...(r.nc?.status === "cash" || r.nc?.status === "debt" ? nc.d : []), ...t.notes], r: t.status === "pending" ? "Loading." : null }}>
       <span style={{ fontFamily: MONO, fontSize: fs(10), color, fontWeight: t.status === "fail" ? 700 : 400 }}>{label}{t.status === "fail" ? " ✗" : t.status === "warn" ? " !" : ""}</span>
     </Tip>
   );
@@ -216,7 +220,7 @@ export default function RadarBoard({ R, w, m, today }) {
         <input value={search} onChange={e => setSearch(e.target.value)} placeholder="find a name or sector…" aria-label="Find a name" style={{ ...inputStyle, width: 150, marginLeft: "auto" }} />
       </div>
       <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
-        <div role="table" aria-label="Change radar" translate="no" className="notranslate" style={{ minWidth: minW }}>
+        <div role="table" aria-label="Watchlist Screen" translate="no" className="notranslate" style={{ minWidth: minW }}>
           <div role="row" style={{ display: "grid", gridTemplateColumns: cols, gap: GAP, padding: "0 0 3px", borderBottom: `1px solid ${C.line2}` }}>
             {HEAD.map(h => (
               <span key={h.k} role="columnheader" aria-sort={sort.k === h.k ? (sort.dir > 0 ? "ascending" : "descending") : undefined} onClick={() => headClick(h.k)}
