@@ -68,6 +68,8 @@ const COLS = [
   { k: "mtd", label: "MTD", tip: { t: "Month to date", d: "Against the last close of the previous month." } },
   { k: "qtd", label: "QTD", tip: { t: "Quarter to date", d: "Against the last close of the previous quarter." } },
   { k: "ytd", label: "YTD", tip: { t: "Year to date", d: "Against the last close of the previous year." } },
+  { k: "chg1y", label: "1Y", tip: { t: "One year", d: "Against the close a year ago — the start of Yahoo's one-year daily history (about 252 sessions). Blank for a fund with under a year of prices." } },
+  { k: "chg3y", label: "3Y", tip: { t: "Three years", d: ["Cumulative price change over three years — not annualised", "From weekly closes (Yahoo, five years of history), refreshed twice a day", "Blank for a fund with under three years of prices"] } },
 ];
 const HOME_CCY = { SGX: "SGD", HKEX: "HKD", TSE: "JPY" };
 // Rough USD rates, used only to apply the $1m-a-day "thin" test to funds that
@@ -118,13 +120,14 @@ async function fetchAll(kind, symbols) {
 }
 
 // Prices every 10 minutes while the tab is open (the CDN holds them 5); fees,
-// assets, yield and volume twice a day. The last answer is kept in this
+// assets, yield, volume and the 3-year change twice a day. The last answer is kept in this
 // browser so the table draws at once on the next visit.
 function useEtfData(symbols, cacheKey) {
   const [quotes, setQuotes] = useState({});
   const [fund, setFund] = useState({});
-  const [meta, setMeta] = useState({ qAt: null, fAt: null, qErr: null, fErr: null, loading: false, loaded: false });
-  const fAtRef = useRef(0);
+  const [long, setLong] = useState({});
+  const [meta, setMeta] = useState({ qAt: null, fAt: null, qErr: null, fErr: null, lErr: null, loading: false, loaded: false });
+  const fAtRef = useRef(0), lAtRef = useRef(0);
 
   const loadQuotes = useCallback(async () => {
     setMeta(m => ({ ...m, loading: true }));
@@ -148,6 +151,17 @@ function useEtfData(symbols, cacheKey) {
     } catch (e) { setMeta(m => ({ ...m, fErr: e.message })); }
   }, [symbols, cacheKey]);
 
+  const loadLong = useCallback(async () => {
+    try {
+      const { out, at } = await fetchAll("long", symbols);
+      lAtRef.current = at;
+      setLong(out);
+      setMeta(m => ({ ...m, lErr: Object.keys(out).length ? null : "Yahoo returned no history" }));
+      const prev = (await sGet(cacheKey)) || {};
+      sSet(cacheKey, { ...prev, long: out, lAt: at });
+    } catch (e) { setMeta(m => ({ ...m, lErr: e.message })); }
+  }, [symbols, cacheKey]);
+
   useEffect(() => {
     let live = true;
     (async () => {
@@ -159,14 +173,20 @@ function useEtfData(symbols, cacheKey) {
       // Funds added since the last fetch (the bond list) have no fee or yield yet: fetch again.
       const missing = symbols.some(s => !c?.fund?.[s]) && Date.now() - fAtRef.current > 30 * 60 * 1000;
       if (missing || Date.now() - fAtRef.current > FUND_MS) loadFund();
+      if (c?.long) { setLong(c.long); lAtRef.current = c.lAt || 0; }
+      if (Date.now() - lAtRef.current > FUND_MS) loadLong();
     })();
-    const id = setInterval(() => { loadQuotes(); if (Date.now() - fAtRef.current > FUND_MS) loadFund(); }, QUOTES_MS);
+    const id = setInterval(() => {
+      loadQuotes();
+      if (Date.now() - fAtRef.current > FUND_MS) loadFund();
+      if (Date.now() - lAtRef.current > FUND_MS) loadLong();
+    }, QUOTES_MS);
     const onFocus = () => { if (document.visibilityState === "visible") loadQuotes(); };
     document.addEventListener("visibilitychange", onFocus);
     return () => { live = false; clearInterval(id); document.removeEventListener("visibilitychange", onFocus); };
-  }, [symbols, cacheKey, loadQuotes, loadFund]);
+  }, [symbols, cacheKey, loadQuotes, loadFund, loadLong]);
 
-  return { quotes, fund, meta, refresh: () => { loadQuotes(); loadFund(); } };
+  return { quotes, fund, long, meta, refresh: () => { loadQuotes(); loadFund(); loadLong(); } };
 }
 
 // Fee shown: Yahoo's live net expense ratio where it has one, else the figure
@@ -218,7 +238,7 @@ function EtfTable({ cfg }) {
   const fs = useFs();
   const narrow = useNarrow();
   const symbols = useMemo(() => cfg.list.map(e => e.t), [cfg]);
-  const { quotes, fund, meta, refresh } = useEtfData(symbols, cfg.cacheKey);
+  const { quotes, fund, long, meta, refresh } = useEtfData(symbols, cfg.cacheKey);
   const [view, setView] = useState(cfg.view);
   const [search, setSearch] = useState("");
   const [showHidden, setShowHidden] = useState(false);
@@ -245,13 +265,15 @@ function EtfTable({ cfg }) {
       const dead = meta.loaded && (!q || isStale(q));
       if (dead) { hidden.push({ ...e, why: q ? `last price ${q.lastDate}` : "no price from Yahoo" }); continue; }
       if (!q && (e.k !== "core" || e.extra || isBond(e))) continue;
-      all.push({ ...e, q, fd: f, fee: feeOf(e, f), yld: yldOf(f), thin: thinness(e, q, f) });
+      // The 3-year change comes from its own weekly series (kind=long).
+      const lq = q && long[e.t] ? { ...q, chg3y: long[e.t].chg3y, from3y: long[e.t].from3y } : q;
+      all.push({ ...e, q: lq, fd: f, fee: feeOf(e, f), yld: yldOf(f), thin: thinness(e, q, f) });
     }
     // Each equity variant knows its country's core fund (on the same exchange), for the fee comparison.
     const core = Object.fromEntries(all.filter(r => r.k === "core" && !isBond(r)).map(r => [mkt(r), r]));
     for (const r of all) if (!isBond(r) && r.k !== "core" && core[mkt(r)]) r.core = { t: core[mkt(r)].code || core[mkt(r)].t, fee: core[mkt(r)].fee.v };
     return { all, hidden };
-  }, [cfg.list, quotes, fund, meta.loaded]);
+  }, [cfg.list, quotes, fund, long, meta.loaded]);
 
   const spy = cfg.bench ? all.find(r => r.bench)?.q || null : null;
   const rel = cfg.bench && view.rel;
@@ -352,8 +374,8 @@ function EtfTable({ cfg }) {
             style={{ border: "none", background: "none", cursor: meta.loading ? "wait" : "pointer", color: C.mute, fontSize: fs(11), marginLeft: 4 }}>⟳</button>
         </span>
       </div>
-      {(meta.qErr || meta.fErr) && (
-        <div style={{ ...smallMono(fs, C.red), marginBottom: 4 }}>⚠ {meta.qErr ? `Prices: ${meta.qErr}` : ""}{meta.qErr && meta.fErr ? " · " : ""}{meta.fErr ? `Fees: ${meta.fErr} — showing the checked figures` : ""}</div>
+      {(meta.qErr || meta.fErr || meta.lErr) && (
+        <div style={{ ...smallMono(fs, C.red), marginBottom: 4 }}>⚠ {[meta.qErr && `Prices: ${meta.qErr}`, meta.fErr && `Fees: ${meta.fErr} — showing the checked figures`, meta.lErr && `3Y: ${meta.lErr}`].filter(Boolean).join(" · ")}</div>
       )}
 
       {/* Controls — chips on a wide screen, drop-downs on a phone */}

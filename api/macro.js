@@ -306,7 +306,9 @@ export async function yahooJson(path, { signal }) {
   throw lastErr;
 }
 
-async function fetchYahoo(ids, { signal }) {
+// range/interval default to a year of daily closes; the Countries tab's 3Y
+// column asks for five years of weekly closes (fetchYahooHistory).
+async function fetchYahoo(ids, { signal, range = "1y", interval = "1d" }) {
   const batches = [];
   for (let i = 0; i < ids.length; i += YAHOO_BATCH) batches.push(ids.slice(i, i + YAHOO_BATCH));
   const series = {}, errors = {};
@@ -314,7 +316,7 @@ async function fetchYahoo(ids, { signal }) {
   for (const batch of batches) {
     if (refused) { batch.forEach(id => { errors[id] = refused; }); continue; }
     try {
-      const out = parseYahooSpark(await yahooJson(`/v7/finance/spark?symbols=${batch.map(encodeURIComponent).join(",")}&range=1y&interval=1d`, { signal }));
+      const out = parseYahooSpark(await yahooJson(`/v7/finance/spark?symbols=${batch.map(encodeURIComponent).join(",")}&range=${range}&interval=${interval}`, { signal }));
       Object.assign(series, out.series); Object.assign(errors, out.errors);
     } catch (e) {
       const msg = e.name === "AbortError" ? "timeout" : e.message;
@@ -326,12 +328,15 @@ async function fetchYahoo(ids, { signal }) {
   const missing = ids.filter(id => !series[id] && !(errors[id] && /HTTP|timeout/.test(errors[id])));
   if (!refused && missing.length && missing.length <= 8) {
     const one = await settleLimit(missing, 2, sym =>
-      yahooJson(`/v8/finance/chart/${encodeURIComponent(sym)}?range=1y&interval=1d`, { signal }).then(parseYahooChart));
+      yahooJson(`/v8/finance/chart/${encodeURIComponent(sym)}?range=${range}&interval=${interval}`, { signal }).then(parseYahooChart));
     missing.forEach((id, i) => { if (one[i].ok) { series[id] = one[i].value; delete errors[id]; } else errors[id] = one[i].error; });
   }
   ids.forEach(id => { if (!series[id] && !errors[id]) errors[id] = "no data"; });
   return { series, errors };
 }
+
+export const fetchYahooHistory = (ids, signal) =>
+  fetchYahoo([...new Set(ids)].filter(s => ADAPTERS.yahoo.re.test(s)).slice(0, 100), { signal, range: "5y", interval: "1wk" });
 
 // ─── Central Bank Watch: market-implied meeting paths ───────────────────────
 // Parsed strictly from its server-rendered table; if the layout changes the

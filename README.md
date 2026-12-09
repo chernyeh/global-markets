@@ -3,7 +3,7 @@
 ## Countries (the 🌐 Countries tab — between Macro and Watchlist)
 
 Carson Investment Research's country ETF table, live: one US-listed ETF per country, **price return in USD** for
-1D / week-to-date / month-to-date / quarter-to-date / year-to-date, each cell tinted green or red by its size within the
+1D / week-to-date / month-to-date / quarter-to-date / year-to-date / 1 year / 3 years, each cell tinted green or red by its size within the
 column (the 90th-percentile move gets the full shade), SPY ruled off as the benchmark row, and a *Number higher (of N)*
 footer. Default view = Carson's 46, sorted by 1D. Two sub-tabs share the same table: **US-listed** (this) and
 **Asia-listed** (below).
@@ -55,7 +55,8 @@ unpriced code drops into *not shown*. Yahoo rarely returns fees for Asian listin
 
 | Item | Source | Tier |
 |---|---|---|
-| Prices, 1D–YTD | Yahoo spark via `/api/watch?kind=quotes` (CDN 5 min; refreshed every 10 min while the tab is open) | SECONDARY-reliable |
+| 3Y change | Yahoo 5-year weekly closes via `/api/watch?kind=long` (`longStats`; cumulative, not annualised; blank for funds under 3 years old; CDN 4 h, refreshed twice a day) | SECONDARY-reliable |
+| Prices, 1D–1Y | Yahoo spark via `/api/watch?kind=quotes` (CDN 5 min; refreshed every 10 min while the tab is open) | SECONDARY-reliable |
 | Fee (live), assets, volume, yield | Yahoo v7 quote via Gloomberg's proxy, `/api/watch?kind=fund` (`netExpenseRatio`, `netAssets`, `trailingAnnualDividendYield`) | SECONDARY-reliable |
 | Fee (checked), fund list, index | `src/data/countryEtfs.js` | PRIMARY / SECONDARY per fund |
 

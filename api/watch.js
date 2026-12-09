@@ -12,14 +12,15 @@
 //   POST   ?kind=prefs                { tgLevels, tgMoves, sigma }
 // Public market data (no personal data; CDN-cached):
 //   GET    ?kind=quotes&symbols=A,B   1y daily closes reduced to stats + weekly sparkline (Yahoo, 5 min)
+//   GET    ?kind=long&symbols=A,B     3-year price change from 5y weekly closes (Yahoo, 12 h; Countries tab)
 //   GET    ?kind=fund&symbols=A,B     P/E, P/B, yield, market cap, earnings date (Yahoo v7 via Gloomberg's proxy, 4 h)
 //   GET    ?kind=news&t=&n=&l=&ls=&a=&x=  Google News for one name, English + home-market language, filtered to headlines naming it (30 min)
 //   GET    ?kind=lookup&symbol=       name and currency for a ticker (add form)
 
-import { fetchSourceDirect, yahooJson } from "./macro.js";
+import { fetchSourceDirect, fetchYahooHistory, yahooJson } from "./macro.js";
 import { supabaseConfigured } from "./_supabase.js";
 import { loadCoverage, recentWatchAlerts, addItem, updateItem, removeItem, restoreItem, setMeta, setPrefs, fetchFundamentals, TICKER_RE } from "./_watchlist.js";
-import { seriesStats, mergeNews } from "../src/watchCalc.js";
+import { seriesStats, longStats, mergeNews } from "../src/watchCalc.js";
 import { MARKETS, marketOf, coreName, matchTerms, termRegex, gnUrl } from "../src/data/watchMarkets.js";
 import { parseRss } from "../src/macroSpeech.js";
 
@@ -29,6 +30,19 @@ const authorised = req => !!process.env.GM_APP_KEY && req.headers?.["x-gm-key"] 
 const SYM_RE = /^[A-Za-z0-9^=.&-]{1,20}$/;
 const symbolsOf = q => [...new Set(String(q || "").split(",").map(s => s.trim()).filter(s => SYM_RE.test(s)))].slice(0, 150);
 const s80 = v => (v ? String(v).slice(0, 80) : "");
+
+async function longs(symbols, signal) {
+  const out = {}, errors = {};
+  for (let i = 0; i < symbols.length; i += 100) {
+    const r = await fetchYahooHistory(symbols.slice(i, i + 100), signal);
+    for (const [sym, s] of Object.entries(r.series || {})) {
+      const st = longStats(s);
+      if (st) out[sym] = st; else errors[sym] = "too few prices";
+    }
+    Object.assign(errors, r.errors || {});
+  }
+  return { out, errors };
+}
 
 async function quotes(symbols, signal) {
   const out = {}, errors = {};
@@ -102,10 +116,10 @@ export default async function handler(req, res) {
   const timer = setTimeout(() => ctl.abort(), 26000);
   try {
     // ── Public market data ──
-    if (kind === "quotes" || kind === "fund") {
+    if (kind === "quotes" || kind === "fund" || kind === "long") {
       const syms = symbolsOf(req.query.symbols);
       if (!syms.length) { res.status(400).json({ error: "symbols query param required" }); return; }
-      const { out, errors } = kind === "quotes" ? await quotes(syms, ctl.signal) : await fetchFundamentals(syms, ctl.signal);
+      const { out, errors } = kind === "quotes" ? await quotes(syms, ctl.signal) : kind === "long" ? await longs(syms, ctl.signal) : await fetchFundamentals(syms, ctl.signal);
       const ok = Object.keys(out).length;
       res.setHeader("Cache-Control", ok ? (kind === "quotes" ? "s-maxage=300, stale-while-revalidate=900" : "s-maxage=14400, stale-while-revalidate=43200") : "s-maxage=60");
       res.status(200).json({ [kind]: out, errors, fetchedAt: Date.now() });
