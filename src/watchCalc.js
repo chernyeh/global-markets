@@ -56,6 +56,24 @@ export function seriesStats(s) {
   };
 }
 
+// Longer horizons from five years of weekly closes (Countries tab): the
+// cumulative price change since the last close on or before the same date
+// three years ago — null when the fund's history is shorter than that.
+export function longStats(s) {
+  if (!s?.points?.length) return null;
+  const pts = s.points.filter(p => typeof p[1] === "number" && Number.isFinite(p[1]) && p[1] > 0);
+  const n = pts.length;
+  if (n < 2) return null;
+  const [lastDate, last] = pts[n - 1];
+  const ld = new Date(`${lastDate}T00:00:00Z`);
+  const target = new Date(Date.UTC(ld.getUTCFullYear() - 3, ld.getUTCMonth(), ld.getUTCDate())).toISOString().slice(0, 10);
+  let base = null, baseDate = null;
+  for (let i = n - 1; i >= 0; i--) if (pts[i][0] <= target) { [baseDate, base] = pts[i]; break; }
+  // A weekly series dates each bar by its week's Monday, so a base up to 10 days early still counts.
+  const ok = baseDate && Date.parse(`${target}T00:00:00Z`) - Date.parse(`${baseDate}T00:00:00Z`) <= 10 * DAY;
+  return { chg3y: ok ? pct(last, base) : null, from3y: ok ? baseDate : null, first: pts[0][0], lastDate };
+}
+
 export const daysSince = (isoDate, now = Date.now()) => (isoDate ? Math.floor((now - Date.parse(`${isoDate}T00:00:00Z`)) / DAY) : null);
 
 // A price is stale when the market should have traded since: more than
