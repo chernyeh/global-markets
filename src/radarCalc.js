@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════════
-// CHANGE RADAR — pure calculations (browser and server)
+// WATCHLIST SCREEN — pure calculations (browser and server)
 // ═══════════════════════════════════════════════════════════════════════════════
 // A name becomes a candidate only when four gates line up:
 //   1 POOL    bad news is in the price: within 5% of its 52-week low, or ≥30% off
@@ -16,6 +16,7 @@
 
 import { majorCurrency } from "./data/watchMarkets.js";
 import { despike } from "./priceClean.js";
+import { latestBalance } from "./netCash.js";
 import { FINANCIAL_SECTORS } from "./data/radarExposures.js";
 
 const DAY = 86400000;
@@ -78,7 +79,10 @@ export function closesOf(s, n = 260) {
 export function bsSummary(rows, ccy = null) {
   const get = k => (rows?.[k] || []).filter(x => ok(x.v)).sort((a, b) => (a.d < b.d ? -1 : 1));
   const last = k => get(k).at(-1) || null;
-  const debt = last("TotalDebt"), cash = last("CashCashEquivalentsAndShortTermInvestments") || last("CashAndCashEquivalents");
+  // Net debt from the latest balance sheet (interim when newer than the year-end), against the last full year's EBITDA.
+  const lb = latestBalance(rows);
+  const debt = lb ? { d: lb.d, v: lb.debt } : last("TotalDebt");
+  const cash = lb ? { d: lb.d, v: lb.cash } : last("CashCashEquivalentsAndShortTermInvestments") || last("CashAndCashEquivalents");
   const ebitda = last("EBITDA") || last("NormalizedEBITDA");
   const op = get("OperatingIncome").slice(-3), ocf = get("OperatingCashFlow").slice(-3);
   const sh = get("OrdinarySharesNumber");
@@ -87,7 +91,7 @@ export function bsSummary(rows, ccy = null) {
   const sumOp = op.reduce((a, x) => a + x.v, 0), sumOcf = ocf.reduce((a, x) => a + x.v, 0);
   const sh0 = sh.length >= 4 ? sh.at(-4) : sh[0];
   return {
-    year, ccy, netDebt: nd, ebitda: ebitda?.v ?? null,
+    year, bsDate: lb?.d || debt?.d || null, bsInterim: !!lb?.interim, ccy, netDebt: nd, ebitda: ebitda?.v ?? null,
     ndEbitda: ok(nd) && ebitda?.v > 0 ? nd / ebitda.v : null,
     ebitdaNeg: ebitda ? ebitda.v <= 0 : null,
     conv: op.length >= 2 && ocf.length >= 2 && sumOp > 0 ? sumOcf / sumOp : null, convYears: Math.min(op.length, ocf.length),
@@ -287,7 +291,9 @@ export function tierOf(n) {
   if (!n.pool?.pass) return { tier: "none", missing: [] };
   const c = n.change, first = n.macro?.[0];
   const macroBad = first?.status === "worsening";
-  if (c.status === "negative" || n.trap?.status === "fail") {
+  // A failing balance sheet makes a trap only for a name with a change (as when balance sheets loaded
+  // only for those); without one the name stays in the pool, its ✗ shown in the balance-sheet column.
+  if (c.status === "negative" || (n.trap?.status === "fail" && ["positive", "mixed"].includes(c.status))) {
     return { tier: "trap", missing: [], why: c.status === "negative" ? (c.severe?.what || "net negative change") : `balance sheet: ${n.trap.notes.join(", ")}` };
   }
   if (c.status === "unscanned") return { tier: "pool", missing: ["not scanned for changes yet"] };

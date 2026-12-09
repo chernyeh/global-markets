@@ -1,7 +1,7 @@
 import { useState } from "react";
 import Tip from "../macro/Tip.jsx";
 import { C, MONO, SERIF, kickerStyle, smallMono, chipBtn, inputStyle, useFs } from "../macro/macroStyles.js";
-import { fmtPx, fmtPct, fmtPp, fmtX, fmtBig, fmtDayY } from "./watchFormat.js";
+import { fmtPx, fmtPct, fmtPp, fmtX, fmtBig, fmtDayY, fmtNcPct, netCashTip } from "./watchFormat.js";
 import { CHANGE_CATS, DRIVER_STATUS, RADAR_RULES } from "../../radarCalc.js";
 import { DRIVER_CHOICES } from "../../data/radarExposures.js";
 import { arrow, dirColor, fmtDrv, statusColor } from "./radarFormat.js";
@@ -43,12 +43,12 @@ function noteHeader(r, today) {
     `date_completed:          [YYYY-MM-DD]`,
     `price_at_analysis:       [live spot] (radar close ${s?.ccy || ""} ${fmtPx(s?.last)} on ${s?.lastDate || "—"})`,
     "",
-    `--- Change radar, ${today} (tier: ${r.tier}) ---`,
+    `--- Watchlist Screen, ${today} (tier: ${r.tier}) ---`,
     `Reset: ${fmtPct(s?.offHi)} from the 52-week high (${fmtPx(s?.hi52)}), ${fmtPct(s?.upLo)} above the low (${fmtPx(s?.lo52)}); ${fmtPp(r.pool?.rel3m)} vs ${IDX_LABEL[r.m]} over 3M, ${fmtPp(r.pool?.rel6m)} over 6M`,
     "Timeline (change events, 12 months):",
     ...(r.change.events.length ? r.change.events.slice().reverse().map(e => `  ${e.d}  ${arrow(e.dir)} ${CHANGE_CATS[e.cat]?.label || e.cat}: ${e.what}${e.outlet ? ` — ${e.outlet}` : ""}${e.conf ? " [confirmed]" : " [single source — SECONDARY-unverified]"}${e.link ? ` ${e.link}` : ""}`) : ["  none found"]),
     `Macro: ${r.macro.length ? r.macro.map(d => `${fmtDrv(d)} ${DRIVER_STATUS[d.status]?.label} (1M ${sgnUnit(d.d1, d.unit)}, 3M ${sgnUnit(d.d3, d.unit)}, 6M ${sgnUnit(d.d6, d.unit)})`).join("; ") : "no driver set"}`,
-    `Balance sheet${r.bs?.year ? ` (FY to ${r.bs.year.slice(0, 7)})` : ""}: ${r.trap.notes.join("; ") || "—"}`,
+    `Balance sheet${r.bs?.bsDate ? ` (${r.bs.bsDate}${r.bs.bsInterim ? ", interim" : ""})` : ""}: ${r.nc?.status === "cash" ? `net cash ${r.nc.ccy} ${fmtBig(r.nc.net)} = ${fmtNcPct(r.nc.pct)} of market cap; ` : r.nc?.status === "debt" ? `net debt ${r.nc.ccy} ${fmtBig(-r.nc.net)} = ${fmtNcPct(-r.nc.pct)} of market cap; ` : ""}${r.trap.notes.join("; ") || "—"}`,
     `Liquidity: ${r.adv ? `ADV ≈ USD ${fmtBig(r.adv)} a day${r.adv < RADAR_RULES.thinUsd ? " — THIN: higher hurdle rate, smaller size" : ""}` : "ADV not loaded"}`,
     r.missing?.length ? `Open gates: ${r.missing.join("; ")}` : null,
     "Sources: prices Yahoo (SECONDARY-reliable); headlines Google News (SECONDARY — confirm each event in the company's own release / TDnet / EDGAR / ASX before relying on it).",
@@ -147,7 +147,7 @@ function Decide({ r, R, w, today, fs }) {
   const add = async () => {
     setErr(null);
     const pos = positives(r);
-    const reason = `Change radar ${today}: ${pos.length ? pos.slice(0, 3).map(e => `${e.what} (${e.d})`).join("; ") : "flagged"}. ${fmtPct(r.st?.offHi)} off the 52-week high.`;
+    const reason = `Watchlist Screen ${today}: ${pos.length ? pos.slice(0, 3).map(e => `${e.what} (${e.d})`).join("; ") : "flagged"}. ${fmtPct(r.st?.offHi)} off the 52-week high.`;
     const item = { ticker: r.t, name: r.name, sector: GB_SECTOR[r.sec] || "", country: COUNTRY[r.m] || "", asset_type: "Stock", reason_added: reason.slice(0, 900) };
     const meta = { purpose: ["invest"], ...(r.m === "JP" && r.nl ? { local: r.nl, localSrc: "user" } : {}) };
     const res = await w.addName(item, meta);
@@ -183,7 +183,7 @@ function Decide({ r, R, w, today, fs }) {
       </div>
       <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 6 }}>
         {canDecide && !r.own && <button onClick={add} disabled={w.busy || d?.d === "add"} style={{ ...chipBtn(false, C.red), color: C.red, borderColor: `${C.red}66`, padding: "3px 10px", fontSize: 10 }}>+ watchlist</button>}
-        {r.own && <span style={smallMono(fs)}>{r.held ? "held" : "on your watchlist"} — see the Names view</span>}
+        {r.own && <span style={smallMono(fs)}>{r.held ? "held" : "on your watchlist"} — see Watchlist Names</span>}
         {canDecide && <button onClick={() => setMode(x => (x === "watch" ? null : "watch"))} style={{ ...chipBtn(mode === "watch", C.ink), padding: "3px 10px", fontSize: 10 }}>watch…</button>}
         {canDecide && <button onClick={() => setMode(x => (x === "pass" ? null : "pass"))} style={{ ...chipBtn(mode === "pass", C.ink), padding: "3px 10px", fontSize: 10 }}>pass…</button>}
         {d && <button onClick={() => R.decide(r.t, null)} style={{ ...chipBtn(false, C.ink), padding: "3px 10px", fontSize: 10 }}>clear decision</button>}
@@ -263,9 +263,13 @@ export default function RadarDetail({ r, R, w, m, today }) {
             v={r.adv ? `USD ${fmtBig(r.adv)}${thin ? " · thin" : ""}` : "—"} tone={thin ? C.amber : undefined} />
           <div style={{ marginTop: 8 }}>
             <Tip tip={{ t: "Balance sheet (Gate 4)", d: "Latest annual figures from Yahoo's fundamentals timeseries (consolidated). Refinancing dates and covenants are not in this feed — check the annual report.", src: "Yahoo · SECONDARY-reliable" }}>
-              <span style={kickerStyle(fs)}>BALANCE SHEET (GATE 4){r.bs?.year ? ` · FY TO ${r.bs.year.slice(0, 7)}` : ""}</span>
+              <span style={kickerStyle(fs)}>BALANCE SHEET (GATE 4){r.bs?.bsDate ? ` · ${fmtDayY(r.bs.bsDate).toUpperCase()}${r.bs.bsInterim ? " INTERIM" : ""}` : ""}</span>
             </Tip>
-            {r.trap.notes.map((n, i) => <div key={i} style={{ fontFamily: MONO, fontSize: fs(10), color: r.trap.status === "fail" ? C.red : r.trap.status === "warn" ? C.amber : C.ink, padding: "2px 0", borderBottom: `1px solid ${C.line2}` }}>{n}</div>)}
+            {r.nc && (r.nc.status === "cash" || r.nc.status === "debt") && (
+              <KV fs={fs} k={r.nc.status === "cash" ? "Net cash · % of market cap" : "Net debt · % of market cap"} tip={netCashTip(r)}
+                v={`${r.nc.ccy} ${fmtBig(Math.abs(r.nc.net))} · ${fmtNcPct(Math.abs(r.nc.pct))}`} />
+            )}
+            {r.trap.notes.filter(n => !(n === "net cash" && r.nc?.status === "cash")).map((n, i) => <div key={i} style={{ fontFamily: MONO, fontSize: fs(10), color: r.trap.status === "fail" ? C.red : r.trap.status === "warn" ? C.amber : C.ink, padding: "2px 0", borderBottom: `1px solid ${C.line2}` }}>{n}</div>)}
           </div>
         </div>
 

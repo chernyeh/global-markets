@@ -4,17 +4,17 @@ import Tip from "../macro/Tip.jsx";
 import { C, MONO, SERIF, card, kickerStyle, smallMono, chipBtn, inputStyle, useFs } from "../macro/macroStyles.js";
 import { PURPOSES } from "../../data/watchMarkets.js";
 import { basket } from "../../watchCalc.js";
-import { fmtPx, fmtPct, fmtX, fmtBig, fmtDay } from "./watchFormat.js";
+import { fmtPx, fmtPct, fmtX, fmtBig, fmtDay, fmtNcPct, netCashTip } from "./watchFormat.js";
 import { Chg, RangeBar } from "./watchUi.jsx";
 import NameDetail from "./NameDetail.jsx";
 import { timeAgo } from "../helpers.jsx";
 
-// Columns: name · last · 1D · 1W · 1M · YTD · vs index 1M · 1Y line · 52-week position · forward P/E · nearest level · news
+// Columns: name · last · 1D · 1W · 1M · YTD · vs index 1M · 1Y line · 52-week position · forward P/E · net cash · nearest level · news
 // … plus a last narrow column for the remove ×.
 // Figure columns grow with the A/A/A font scale so a value never clips; the name column takes
 // what is left, down to NAME_MIN on a phone — so at the largest font LAST and 1D still sit on
 // screen without scrolling. Wider screens are unchanged: the name's 1.7fr soaks up the room.
-const FIXED = [70, 54, 54, 54, 56, 58, 66, 54, 52, 112, 46, 20];
+const FIXED = [70, 54, 54, 54, 56, 58, 66, 54, 52, 60, 112, 46, 20];
 const NAME_MIN = 140;
 const GAP = 6;
 function layout(k) {
@@ -36,6 +36,8 @@ const HEAD = [
   { k: "pos52", label: "52W", center: true, tip: { t: "52-week range", d: "Where the price sits between the 52-week low (left) and high (right).", r: "Green dot = at a 52-week high, red = at a low." } },
   { k: "fpe", label: "FWD P/E", right: true, tip: { t: "Forward P/E", d: "Price over the next-12-month consensus EPS Yahoo carries; hover the figure for trailing P/E, P/B, yield, market cap and the next earnings date.",
     src: "Yahoo Finance v7 quote via Gloomberg's proxy · SECONDARY-reliable" } },
+  { k: "nc", label: "NET CASH", right: true, tip: { t: "Net cash as % of market cap", d: "Cash and short-term investments less total debt (incl. leases where reported), from the latest balance sheet Yahoo has — interim when newer than the year-end — divided by market cap. Converted at the Macro tab's FX where the accounts and the listing are in different currencies.",
+    r: "Shown for net-cash companies; debt = net debt (hover for its size); — = a bank, insurer or other financial, a fund, or no data. Hover for the date and the figures.", src: "Yahoo fundamentals timeseries and v7 quote · SECONDARY-reliable" } },
   { k: "level", label: "TO TARGET", tip: { t: "Upside / downside to your nearest target", d: "How far the price must move to reach the nearest of your levels — buy: Gloomberg watchlist alert price, thesis entry and Munger; sell: thesis exit, holding target; risk: thesis invalidation, holding stop.",
     r: "−3.0% to buy = the price must fall 3% to reach your buy level; +12% to exit = 12% upside to your exit. ✓ buy (green) / ✓ exit (amber) = already there; ✗ stop (red) = through a risk level. Blank = no level set, which is fine for a gauge." } },
   { k: "news", label: "NEWS", right: true, tip: { t: "News, 24 hours · 7 days", d: "Google News in English and the home-market language, plus this app's feeds — only headlines that name the company.",
@@ -58,6 +60,7 @@ const sortVal = (r, k) => {
     case "rel1m": return r.rel1m;
     case "pos52": return r.q?.pos52 ?? null;
     case "fpe": return r.f?.fpe > 0 ? r.f.fpe : null;
+    case "nc": return r.nc?.status === "cash" || r.nc?.status === "debt" ? r.nc.pct : null;
     case "level": return r.nearest ? (r.nearest.met ? -1000 + Math.abs(r.nearest.dist) : Math.abs(r.nearest.move)) : null;
     case "news": return r.news.n24 * 1000 + r.news.n7;
     default: return r.q?.[k] ?? null;
@@ -108,6 +111,9 @@ function Row({ r, fs, cols, open, onToggle, onRemove, busy }) {
       </span>
       <span role="cell" style={{ display: "flex", justifyContent: "center" }}>{q ? <Tip underline={false} tip={`52-week range ${fmtPx(q.lo52)} – ${fmtPx(q.hi52)} · ${fmtPct(q.offHi)} from the high`}><RangeBar pos={q?.pos52} /></Tip> : <RangeBar pos={null} />}</span>
       <span role="cell" style={{ ...cell, color: f?.fpe > 0 ? C.ink : C.ghost }} onClick={e => e.stopPropagation()}><Tip tip={valTip} underline={false}>{fmtX(f?.fpe)}</Tip></span>
+      <span role="cell" style={{ ...cell, color: r.nc?.status === "cash" ? C.ink : C.faint }} onClick={e => e.stopPropagation()}>
+        {r.nc ? <Tip tip={netCashTip(r)} underline={false}>{r.nc.status === "cash" ? fmtNcPct(r.nc.pct) : r.nc.status === "debt" ? "debt" : "—"}</Tip> : null}
+      </span>
       <span role="cell" style={{ fontFamily: MONO, fontSize: fs(10), color: levelTone(n), whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", paddingLeft: 12,
         ...(n?.met ? { fontWeight: 700 } : {}) }} onClick={e => e.stopPropagation()}>
         {n ? <Tip tip={lvTip} underline={false}>{n.met ? `${n.side === "risk" ? "✗" : "✓"} ${SHORT[n.key] || n.key}` : `${fmtPct(n.move)} to ${SHORT[n.key] || n.key}`}</Tip>
@@ -143,7 +149,7 @@ function GroupRow({ label, rows, fs, cols }) {
       <span role="cell" />
       {["chg1d", "chg1w", "chg1m", "ytd"].map(k => <span key={k} role="cell" style={{ textAlign: "right" }}>{CATCH_ALL.has(label) ? null : <Chg v={b[k]} fs={fs} size={10} />}</span>)}
       <span role="cell" style={{ textAlign: "right" }}>{CATCH_ALL.has(label) ? null : <Chg v={b.rel1m} fs={fs} pp size={10} />}</span>
-      <span role="cell" /><span role="cell" /><span role="cell" /><span role="cell" /><span role="cell" /><span role="cell" />
+      <span role="cell" /><span role="cell" /><span role="cell" /><span role="cell" /><span role="cell" /><span role="cell" /><span role="cell" />
     </div>
   );
 }

@@ -234,7 +234,8 @@ export async function setPrefs(body) {
 // columns show "—" and the error appears in the page's source line.
 const V7_FIELDS = "symbol,currency,longName,shortName,trailingPE,forwardPE,priceToBook,marketCap,trailingAnnualDividendYield,dividendYield," +
   "earningsTimestamp,earningsTimestampStart,earningsTimestampEnd,isEarningsDateEstimate,averageDailyVolume3Month,epsForward,epsTrailingTwelveMonths,financialCurrency," +
-  "netExpenseRatio,netAssets,quoteType"; // the last three: ETFs (Countries tab)
+  "netExpenseRatio,netAssets,quoteType," + // ETFs (Countries tab)
+  "sector";                                  // Yahoo's sector: "Financial Services" has no meaningful net cash (Watchlist views)
 
 export async function fetchFundamentals(symbols, signal) {
   const base = process.env.SUPABASE_URL || DEFAULT_URL;
@@ -255,7 +256,7 @@ export async function fetchFundamentals(symbols, signal) {
           out[q.symbol] = {
             pe: q.trailingPE ?? null, fpe: q.forwardPE ?? null, pb: q.priceToBook ?? null, mcap: q.marketCap ?? null, dy,
             earn: earn ? new Date(earn * 1000).toISOString().slice(0, 10) : null, earnEst: !!q.isEarningsDateEstimate,
-            adv: q.averageDailyVolume3Month ?? null, ccy: q.currency || null, name: q.longName || q.shortName || null,
+            adv: q.averageDailyVolume3Month ?? null, ccy: q.currency || null, name: q.longName || q.shortName || null, sec: q.sector || null,
             // ETFs only: Yahoo's net expense ratio (in %, e.g. 0.59) and fund assets.
             er: q.netExpenseRatio ?? null, aum: q.netAssets ?? null, type: q.quoteType || null,
             // Distribution yield for the Countries tab: the trailing 12 months where Yahoo has

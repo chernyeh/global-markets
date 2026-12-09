@@ -16,9 +16,10 @@ import { getAppKey } from "./macroSync.js";
 import { callClaude, MODEL_CLASSIFY, mapLimit } from "./api.js";
 import { evaluateWatchAlerts, DEFAULT_PREFS } from "./watchCalc.js";
 import { buildRows } from "./watchRows.js";
+import { usdRates, netCashView } from "./netCash.js";
 
 const REMOVED_DAYS = 30, UNDO_MS = 15000;
-const LIST_MS = 5 * 60 * 1000, QUOTES_MS = 10 * 60 * 1000, FUND_MS = 4 * 60 * 60 * 1000, NEWS_MS = 30 * 60 * 1000;
+const LIST_MS = 5 * 60 * 1000, QUOTES_MS = 10 * 60 * 1000, FUND_MS = 4 * 60 * 60 * 1000, NEWS_MS = 30 * 60 * 1000, BS_MS = 24 * 60 * 60 * 1000;
 const T = t => String(t || "").toUpperCase().trim();
 
 export async function watchApi(kind, { method = "GET", body, query = {} } = {}) {
@@ -50,7 +51,22 @@ ${lines}`;
   return m ? JSON.parse(m[0]) : {};
 }
 
-export function useWatchMonitor({ appKey, active, articles }) {
+// Balance sheets (latest debt and cash, for net cash ÷ market cap) come from the
+// Watchlist Screen's endpoint, which serves any Yahoo symbol; v=2 = with the interim balance sheet.
+async function fetchBalanceSheets(syms) {
+  const out = {};
+  for (let i = 0; i < syms.length; i += 25) {
+    const chunk = syms.slice(i, i + 25);
+    try {
+      const r = await fetch(`/api/radar?kind=bs&v=2&symbols=${encodeURIComponent(chunk.join(","))}`);
+      const j = await r.json();
+      for (const t of chunk) out[t] = j.bs?.[t] ? { ...j.bs[t], at: Date.now() } : { rows: null, err: j.errors?.[t] || j.error || "no data", at: Date.now() };
+    } catch { /* tried again on the next refresh */ }
+  }
+  return out;
+}
+
+export function useWatchMonitor({ appKey, active, articles, S }) {
   const [list, setList] = useState(null);
   const [listErr, setListErr] = useState(null);
   const [listAt, setListAt] = useState(null);
@@ -59,6 +75,7 @@ export function useWatchMonitor({ appKey, active, articles }) {
   const [fund, setFund] = useState({});
   const [fundMeta, setFundMeta] = useState({ at: null, errors: {}, error: null });
   const [news, setNews] = useState({});
+  const [bs, setBs] = useState({});
   const [newsBusy, setNewsBusy] = useState(false);
   const [alerts, setAlerts] = useState([]);
   const [dismissed, setDismissed] = useState([]);
@@ -73,8 +90,9 @@ export function useWatchMonitor({ appKey, active, articles }) {
 
   // Restore the last session so the board draws at once.
   useEffect(() => {
-    Promise.all([sGet(SK.watchList), sGet(SK.watchQuotes), sGet(SK.watchFund), sGet(SK.watchAlertState), sGet(SK.watchAlerts), sGet(SK.watchDismissed), sGet(SK.watchRemoved)])
-      .then(([l, q, f, st, al, dis, rm]) => {
+    Promise.all([sGet(SK.watchList), sGet(SK.watchQuotes), sGet(SK.watchFund), sGet(SK.watchAlertState), sGet(SK.watchAlerts), sGet(SK.watchDismissed), sGet(SK.watchRemoved), sGet(SK.watchBs)])
+      .then(([l, q, f, st, al, dis, rm, b]) => {
+        if (b) setBs(b);
         setRemoved(Array.isArray(rm) ? rm.filter(e => Date.now() - e.at < REMOVED_DAYS * 86400000) : []);
         if (l?.list) { setList(l.list); setListAt(l.at); }
         if (q?.quotes) { setQuotes(q.quotes); setQuotesMeta({ at: q.at, errors: q.errors || {}, error: null }); }
@@ -171,7 +189,22 @@ export function useWatchMonitor({ appKey, active, articles }) {
     return () => { stop = true; clearInterval(tl); clearInterval(tq); window.removeEventListener("focus", onFocus); };
   }, [ready, appKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const rows = useMemo(() => buildRows(list, quotes, fund, news, articles), [list, quotes, fund, news, articles]);
+  // Net cash ÷ market cap per row (src/netCash.js), at the Macro tab's FX where currencies differ.
+  const rates = useMemo(() => usdRates(S), [S]);
+  const rows = useMemo(() => buildRows(list, quotes, fund, news, articles)
+    .map(r => ({ ...r, nc: r.skipNews ? null : netCashView(bs[r.ticker], r.f, rates, r.sector) })), [list, quotes, fund, news, articles, bs, rates]);
+
+  // Balance sheets for the stocks on the board: when the tab opens, then once a day.
+  const bsBusy = useRef(false);
+  useEffect(() => {
+    if (!active || !list || bsBusy.current) return;
+    const need = buildRows(list, {}, {}, {}, []).filter(r => !r.skipNews && (!bs[r.ticker] || Date.now() - bs[r.ticker].at > BS_MS)).map(r => r.ticker);
+    if (!need.length) return;
+    bsBusy.current = true;
+    fetchBalanceSheets(need).then(got => {
+      setBs(prev => { const next = { ...prev, ...got }; sSet(SK.watchBs, next); return next; });
+    }).finally(() => { bsBusy.current = false; });
+  }, [active, list]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // News: when the tab is first opened, then every 30 minutes while it is open.
   useEffect(() => {
@@ -328,7 +361,7 @@ export function useWatchMonitor({ appKey, active, articles }) {
   }, [loadList, loadQuotes, loadFund, loadNews]);
 
   return {
-    ready, list, listErr, listAt, rows, quotes, quotesMeta, fundMeta, news, newsBusy, busy,
+    ready, list, listErr, listAt, rows, quotes, quotesMeta, fundMeta, news, newsBusy, busy, bsLoaded: Object.keys(bs).length,
     alerts: allAlerts, unread: allAlerts.length, dismiss,
     addName, updateName, removeName, undo, undoRemove, removed, restoreName, forgetRemoved, setPrefs, refreshAll,
     prefs: { ...DEFAULT_PREFS, ...(list?.prefs || {}) },

@@ -163,7 +163,7 @@ export default function NamesView({ w, setAppKey }) {
   const today = localDay(now);
   const rows = w.rows;
   const newsLoaded = rows.some(r => r.newsState);
-  // The Change radar's last run adds a seventh question (it runs only while its own view is open).
+  // The Watchlist Screen's last run adds a seventh question (it runs only while its own view is open).
   const [radarSum, setRadarSum] = useState(null);
   useEffect(() => { sGet(SK.radarSummary).then(setRadarSum); }, []);
   const summary = useMemo(() => [...watchBottomLine(rows, { today, newsLoaded }), radarLine(radarSum)], [rows, today, newsLoaded, radarSum]);
@@ -181,7 +181,7 @@ export default function NamesView({ w, setAppKey }) {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, flexWrap: "wrap", marginBottom: 6 }}>
           <div style={{ minWidth: 0 }}>
             <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
-              <span style={{ fontFamily: SERIF, fontSize: fs(16), color: C.ink, fontWeight: 700 }}>Watchlist Monitor</span>
+              <span style={{ fontFamily: SERIF, fontSize: fs(16), color: C.ink, fontWeight: 700 }}>Watchlist Names</span>
             </div>
             <div style={{ ...smallMono(fs), marginTop: 1 }}>
               {rows.length} names ({l.watch.length} watchlist · {l.hold.length} held · {rows.filter(r => r.thesis).length} with thesis) · prices to {lastPx ? fmtDay(lastPx) : "—"} · <Tip tip={SYNC_TIP} underline={false}>synced {fmtStamp(w.listAt)}</Tip> · <ColourKey />

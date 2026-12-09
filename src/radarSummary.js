@@ -1,6 +1,6 @@
-// Change radar bottom line: six questions answered from the radar's own
+// Watchlist Screen bottom line: six questions answered from the radar's own
 // numbers (no model involved) — same shape as src/watchSummary.js, drawn by
-// components/macro/BottomLine.jsx. Plus the one-line question the Names view
+// components/macro/BottomLine.jsx. Plus the one-line question the Watchlist Names view
 // adds from the radar's last run (radarLine).
 
 import { RADAR_RULES } from "./radarCalc.js";
@@ -94,18 +94,18 @@ export function radarBottomLine(R) {
   return out;
 }
 
-// The Names view's seventh question, from the radar's last run (SK.radarSummary).
+// The Watchlist Names view's seventh question, from the radar's last run (SK.radarSummary).
 export function radarLine(sum) {
-  const tip = { t: "Change radar", d: "From the last run of Watchlist → Change radar: candidates (near a 52-week low, behind the index, a confirmed positive change, macro no longer worsening, balance sheet passes) and trim prompts on your names.",
-    r: "Open the Change radar view to refresh it; it runs only while open." };
-  if (!sum) return { id: "radar", q: "Change radar: anything to decide?", tip, a: "Not run yet — open Change radar", tone: "neutral" };
+  const tip = { t: "Watchlist Screen", d: "From the last run of Watchlist → Watchlist Screen: candidates (near a 52-week low, behind the index, a confirmed positive change, macro no longer worsening, balance sheet passes) and trim prompts on your names.",
+    r: "Open Watchlist Screen to refresh it; it runs only while open." };
+  if (!sum) return { id: "radar", q: "Watchlist Screen: anything to decide?", tip, a: "Not run yet — open Watchlist Screen", tone: "neutral" };
   const open = (sum.candidates || []).filter(c => !c.dec);
   const overdue = (sum.candidates || []).filter(c => c.overdue);
   const ago = Math.max(0, Math.round((Date.now() - sum.at) / 86400000));
   const parts = [open.length ? `${open.length} candidate${open.length > 1 ? "s" : ""} to decide` : "No candidates", overdue.length ? `${overdue.length} overdue` : null,
     sum.trims?.length ? `${sum.trims.length} trim prompt${sum.trims.length > 1 ? "s" : ""}` : null].filter(Boolean);
   const names = [...open.map(c => `${c.name} by ${day(c.due)}`), ...(sum.trims || []).map(t => `trim? ${t.name}`)];
-  return { id: "radar", q: "Change radar: anything to decide?", tip,
+  return { id: "radar", q: "Watchlist Screen: anything to decide?", tip,
     a: parts.join(" · "), tone: overdue.length ? "act" : open.length ? "good" : sum.trims?.length ? "warn" : "neutral",
     ...(names.length ? many(names.map(s => (s.length > 34 ? `${s.slice(0, 33)}…` : s)), names, 3) : {}),
     extra: `run ${ago === 0 ? "today" : `${ago} day${ago > 1 ? "s" : ""} ago`} · ${sum.pool ?? 0} in the pool` };

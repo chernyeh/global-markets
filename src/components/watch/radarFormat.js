@@ -1,4 +1,4 @@
-// Small display helpers for the Change radar (RadarBoard, RadarDetail).
+// Small display helpers for the Watchlist Screen (RadarBoard, RadarDetail).
 import { C } from "../macro/macroStyles.js";
 import { DRIVER_STATUS } from "../../radarCalc.js";
 

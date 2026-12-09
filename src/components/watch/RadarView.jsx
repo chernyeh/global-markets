@@ -12,7 +12,7 @@ import RadarBoard from "./RadarBoard.jsx";
 
 const localDay = ms => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
-const ABOUT = { t: "Change radar", d: [
+const ABOUT = { t: "Watchlist Screen", d: [
   "Screens TOPIX 500, S&P 500 and S&P/ASX 200 for stocks where bad news is in the price and something at the company has changed.",
   `Gate 1 — the pool: within ${RADAR_RULES.nearLowPct}% of the 52-week low, or ${-RADAR_RULES.deepOffHighPct}%+ off the high and in the bottom quarter of the range; and behind the home index.`,
   "Gate 2 — change: 12 months of headlines (English, plus Japanese for Tokyo names) tagged into dated events; net positive and confirmed by a company release or 2+ outlets.",
@@ -66,7 +66,7 @@ export default function RadarView({ R, w, m }) {
       <div style={{ ...card, padding: "14px 16px", marginBottom: 14 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, flexWrap: "wrap", marginBottom: 6 }}>
           <div style={{ minWidth: 0 }}>
-            <Tip tip={ABOUT} underline={false}><span style={{ fontFamily: SERIF, fontSize: fs(16), color: C.ink, fontWeight: 700 }}>Change radar</span></Tip>
+            <Tip tip={ABOUT} underline={false}><span style={{ fontFamily: SERIF, fontSize: fs(16), color: C.ink, fontWeight: 700 }}>Watchlist Screen</span></Tip>
             <div style={{ ...smallMono(fs), marginTop: 1 }}>
               TOPIX 500 · S&P 500 · ASX 200 — {R.screenMeta.busy ? `pricing ${R.screenMeta.done || 0} of ${R.screenMeta.total || "…"}` : `${R.priced.toLocaleString()} priced`} · prices to {lastPx ? fmtDay(lastPx) : "—"}
               {R.strict && <Tip underline={false} tip="Two or more of the Macro tab's Stress layers 1–3 are red: a candidate needs two confirmed positive changes, not one."><span style={{ color: C.amber }}> · stress regime</span></Tip>}

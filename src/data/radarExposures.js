@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════════
-// CHANGE RADAR — default macro exposures by market and sector (Gate 3)
+// WATCHLIST SCREEN — default macro exposures by market and sector (Gate 3)
 // ═══════════════════════════════════════════════════════════════════════════════
 // Each entry: the macro driver(s) a sector's earnings most often move with, as
 // ids of the Macro tab's series (src/data/macroSeries.js), ranked, with a sign:
