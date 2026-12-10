@@ -65,8 +65,10 @@ estate and cumulative, not per fund** — with a *tax by domicile* table behind 
   HFEL, FEML, VOF, RICA, BHMG, TFIF, SEQI, GCP). Their discounts to NAV are not on Yahoo (see the AIC).
 - **SGX and HKEX closed-end vehicles**: S-REITs and business trusts (CICT, CLAR, MIT, Keppel DC, MLT, FLCT, MPACT, FCT,
   PLife, KIT, NetLink) and Link REIT.
-- London yields: Yahoo's trailing yield for pence-quoted (GBp) lines is 100× too small; `/api/watch?kind=fund` corrects
-  `yld` for them (the Watchlist's `dy` is left as it was).
+- Yields (Countries tab `yld`, Watchlist `dy`, both from `/api/watch?kind=fund`): Yahoo's trailing yield is 100× too
+  small for minor-unit quotes (GBp, ZAc, ILA) and is scaled up; where the dividend is in another currency than the quote
+  (HSBC, Shell, BHP, Tencent, TSM and BABA ADRs, PSH) Yahoo's own `dividendYield` is used instead. That annualises the
+  latest regular payment, so a payer with a large final dividend (HSBC, ~2.4% shown) reads low.
 
 The Asia ETFs: 72 liquid, unleveraged equity and bond ETFs on **SGX, HKEX and TSE**, priced during Asian hours (Yahoo's delayed
 intraday price during a session). Returns are in each fund's **trading currency** — the main counter (SGD, HKD, JPY,
@@ -126,7 +128,7 @@ local-language name, short names, custom news query, mute — live in `gm_kv` (`
 |---|---|---|
 | Price, 1D / 1W / 1M / YTD, 1Y line, 52-week position, σ of today's move | Yahoo spark (`/api/watch?kind=quotes`, CDN 5 min); London pence converted to pounds; a bad print — a close more than 2× away from the closes on both sides (Yahoo had the TOPIX ETF at ¥37 for two days in March 2026) — is dropped, never the latest close (`src/priceClean.js`) | SECONDARY-reliable |
 | vs IDX | the name's 1M change minus its home index's (TOPIX via the 1306.T ETF, STI, S&P 500, FTSE 100, CAC 40, DAX, Hang Seng, ASX 200, TSX…; `src/data/watchMarkets.js`), or a benchmark you set per name (e.g. `^SOX`) | SECONDARY-reliable |
-| P/E (trailing, forward), P/B, yield, market cap, ADV, earnings date | Yahoo v7 quote **through Gloomberg's `yahoo-proxy` edge function**, which already handles Yahoo's cookie/crumb (CDN 4 h) | SECONDARY-reliable |
+| P/E (trailing, forward), P/B, yield, market cap, ADV, earnings date | Yahoo v7 quote **through Gloomberg's `yahoo-proxy` edge function**, which already handles Yahoo's cookie/crumb (CDN 4 h); yield trailing 12 months, corrected for minor-unit quotes, or Yahoo's annualised latest payment where the dividend is in another currency (see Countries) | SECONDARY-reliable |
 | NET CASH (% of market cap) | Cash and short-term investments (cash alone where Yahoo has no short-term line) less total debt (incl. leases where reported), from the latest balance sheet Yahoo has — interim (quarter in Japan, the US, the UK; half-year in Australia and Hong Kong) when newer than the year-end — divided by Yahoo's market cap. Accounts in another currency (USD for BP and BHP, CNY for Tencent) are converted at the Macro tab's latest FX; Yahoo gives a pence-quoted stock's market cap in pounds. *debt* = net debt (hover for its size); — = a bank, insurer or other financial, a fund, or no data. Where Yahoo has no debt line for any period but the balance sheet exists (Nintendo), debt is taken as nil and the hover says so. Consolidated: a finance arm's borrowing counts as debt (carmakers). Balance sheets via `/api/radar?kind=bs`, refreshed daily (`src/netCash.js`) | SECONDARY-reliable |
 | TO TARGET (your levels) | Gloomberg watchlist `alert_price` (buy at/below); thesis entry, Munger (buy), exit (sell), invalidation (risk); holding target (sell), stop (risk). Shown as the move the price needs to reach the nearest one — *−3.0% to buy* = must fall 3%, *+12% to exit* = 12% upside; *✓ buy* / *✓ exit* / *✗ stop* once there | your records |
 | Results / ex-dividend dates | thesis `next_results_date` first, else Yahoo's earnings date (marked *est.*); Gloomberg `dividend_data` | your records / SECONDARY |
