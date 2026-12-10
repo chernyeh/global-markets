@@ -31,6 +31,8 @@ export const CEF_TYPES = [
   { id: "pe", label: "private equity", tip: "Listed funds that hold unlisted companies or private-equity fund stakes.",
     how: "NAV is an appraisal that lags the market by a quarter or more; discounts of 20–40% are common and close only with realisations or buybacks." },
   { id: "multi", label: "multi-asset", tip: "Wealth-preservation, macro and multi-asset funds: equities, bonds, gold and hedges in one portfolio." },
+  { id: "special", label: "specialist assets", tip: "One unusual asset: physical uranium, ships, pharma royalties, battery storage, digital infrastructure.",
+    how: "Few comparables and thin trading: the discount can stay wide for years, and the NAV is often a valuer's estimate." },
 ];
 
 // t ticker · c market · r region · k type · n name · i manager · x strategy · nav NAV symbol
@@ -40,6 +42,8 @@ const QB = (t, seg, c, geo, r, n, i, x, nav, extra = {}) => Q(t, c, r, seg, n, i
 
 export const US_CEFS = [
   // ── Equity · diversified ──
+  Q("BRW", "World", "Global", "multi", "Saba Capital Income & Opportunities Fund", "Saba Capital (Boaz Weinstein)", "Discounted closed-end funds, SPACs, credit; activist", "XBRWX",
+    { tag: "Saba · CEF arbitrage", notes: ["Buys other closed-end funds at wide discounts and campaigns to close them (tenders, liquidations)", "Also credit and SPACs; the fund itself has traded at a discount"] }),
   Q("ADX", "United States", "Dev. Americas", "cefcore", "Adams Diversified Equity Fund", "Adams Funds", "Actively managed US large caps", "XADEX",
     { tag: "Adams · US large cap", notes: ["Internally managed"] }),
   Q("GAM", "United States", "Dev. Americas", "cefcore", "General American Investors", "General American Investors", "Actively managed US equities", "XGAMX",

@@ -39,6 +39,9 @@ export const DOMS = {
   JE: { name: "Jersey", tier: "clean",
     us: "30% inside the fund (no treaty)", out: "0%", estate: "None — not UK-situs",
     use: "London-listed closed-end funds, as Guernsey" },
+  KY: { name: "Cayman Islands", tier: "caution",
+    us: "30% inside the fund (no treaty)", out: "0%", estate: "No Cayman estate tax; in London the shares trade as UK depositary interests, whose UK-IHT situs is not settled",
+    use: "Frontier single-country funds (VEIL): fine on tax, size it while the depositary-interest point is unsettled" },
   LU: { name: "Luxembourg", tier: "caution",
     us: "30% on US equities held physically", out: "0%", estate: "None",
     use: "European and ex-US assets; loses 15 points more on US dividends than an Irish fund" },
@@ -52,11 +55,11 @@ export const DOMS = {
     us: "10% (US–Japan treaty)", out: "15.315%", estate: "Japanese inheritance tax 10–55% on Japan-situs assets",
     use: "Avoid: hold Japanese equities through an Irish fund instead" },
 };
-export const DOM_ORDER = ["IE", "SG", "HK", "GG", "JE", "LU", "GB", "US", "JP"];
+export const DOM_ORDER = ["IE", "SG", "HK", "GG", "JE", "KY", "LU", "GB", "US", "JP"];
 
 export const TIERS = [
   { id: "clean", label: "✓ clean", tip: "Ireland, Singapore, Hong Kong, Guernsey, Jersey: no estate-tax exposure for a Singapore investor and 0% withholding on what the fund pays out." },
-  { id: "caution", label: "! size it", tip: "United Kingdom (investment trusts are UK-situs: 40% UK inheritance tax above £325k of UK assets combined) and Luxembourg (30% on US dividends inside the fund)." },
+  { id: "caution", label: "! size it", tip: "United Kingdom (investment trusts are UK-situs: 40% UK inheritance tax above £325k of UK assets combined), Luxembourg (30% on US dividends inside the fund) and the Cayman Islands (London depositary interests: UK-IHT situs unsettled)." },
   { id: "avoid", label: "✗ avoid", tip: "United States (30% on dividends; US estate tax above US$60k of US assets combined) and Japan (15.315% on distributions; Japanese inheritance tax)." },
 ];
 
