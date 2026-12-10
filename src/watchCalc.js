@@ -49,7 +49,7 @@ export function seriesStats(s) {
   for (let i = n - 1; i >= 0 && spark.length < 53; i -= 5) spark.unshift([pts[i][0], r4(pts[i][1])]);
   return {
     last: r4(last), prev: r4(back(1)), lastDate, time: s.time || null, currency: ccy,
-    chg1d: pct(last, back(1)), chg1w: pct(last, back(5)), chg1m: pct(last, back(21)), chg3m: pct(last, back(63)),
+    chg1d: pct(last, back(1)), chg1w: pct(last, back(5)), chg1m: pct(last, back(21)), chg3m: pct(last, back(63)), chg6m: pct(last, back(126)),
     ytd: pct(last, prevYr), wtd: pct(last, before(monday)), mtd: pct(last, before(lastDate.slice(0, 8) + "01")), qtd: pct(last, before(qStart)), chg1y: n >= 200 ? pct(last, pts[Math.max(0, n - 253)][1]) : null,
     hi52: r4(hi52), lo52: r4(lo52), pos52: hi52 > lo52 ? (last - lo52) / (hi52 - lo52) : null, offHi: pct(last, hi52),
     z1d: rets.length >= 30 && sd > 0 ? r1 / sd : null, spark, n,
@@ -70,7 +70,12 @@ export function longStats(s) {
   let base = null, baseDate = null;
   for (let i = n - 1; i >= 0; i--) if (pts[i][0] <= target) { [baseDate, base] = pts[i]; break; }
   // A weekly series dates each bar by its week's Monday, so a base up to 10 days early still counts.
-  const ok = baseDate && Date.parse(`${target}T00:00:00Z`) - Date.parse(`${baseDate}T00:00:00Z`) <= 10 * DAY;
+  let ok = baseDate && Date.parse(`${target}T00:00:00Z`) - Date.parse(`${baseDate}T00:00:00Z`) <= 10 * DAY;
+  // Where Yahoo skipped that week (JGGI, Dec 2023), the first bar within 7 days after it.
+  if (!ok) {
+    const after = pts.find(p => p[0] > target);
+    if (after && Date.parse(`${after[0]}T00:00:00Z`) - Date.parse(`${target}T00:00:00Z`) <= 7 * DAY) { [baseDate, base] = after; ok = true; }
+  }
   return { chg3y: ok ? pct(last, base) : null, from3y: ok ? baseDate : null, first: pts[0][0], lastDate };
 }
 
@@ -191,7 +196,7 @@ export const pushable = (a, prefs = DEFAULT_PREFS) => {
 
 // ─── Groups ─────────────────────────────────────────────────────────────────
 // Equal-weighted average of members' moves — a basket you can read as a gauge.
-const FIELDS = ["chg1d", "chg1w", "chg1m", "ytd", "rel1m"];
+const FIELDS = ["chg1d", "chg1w", "chg1m", "chg3m", "chg6m", "ytd", "rel1m"];
 export function basket(rows) {
   const out = { n: rows.length };
   for (const f of FIELDS) {

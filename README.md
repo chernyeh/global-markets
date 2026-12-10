@@ -40,7 +40,10 @@ closed-end funds) and **For SG investors** (below: SGX, HKEX, TSE and LSE, with 
   THQ, PEO, KYN), infrastructure and REITs (UTF, UTG, BUI, RQI, RNP), country and EM (MXF, IFN, TWN, JOF, GF, EMF) and
   credit: multi-sector (PDI, PDO, PTY, DSL, BIT, GOF), high yield, senior loans, CLO equity (OXLC, ECC), preferreds and
   convertibles, munis and EM debt. A **P/NAV** column appears with CEFs on: price ÷ NAV − 1 from Yahoo's daily NAV series
-  (the `X…X` symbol, e.g. XPDIX), red for a premium; blank where Yahoo carries no NAV. A line under the title says all
+  (the `X…X` symbol, e.g. XPDIX), red for a premium. Where Yahoo has no daily NAV (CET, TY, SPXX…, and every SGX, HKEX
+  and LSE closed-end fund in the SG view) it uses the last NAV in the accounts — equity ÷ shares at the newest balance
+  sheet, via `/api/watch?kind=nav` — in italics, converted at live FX where the accounts are in another currency (PSH,
+  HVPE, NBPE, FEML, VOF, BHMG report in dollars), grey when over 200 days old; hover for its date. A line under the title says all
   funds here are US-domiciled — for a Singapore investor, 30% withholding on dividends and US estate tax above US$60k of
   US assets combined — and links to the SG view. Each CEF's tooltip gives the US withholding to expect by segment
   (interest-related dividends under IRC §871(k) can be exempt; preferred, EM-debt and CLO-equity income generally not).
@@ -53,7 +56,7 @@ closed-end funds) and **For SG investors** (below: SGX, HKEX, TSE and LSE, with 
 Listed funds for a Singapore-based investor who is not a US person, **by exchange and by structure**: group by exchange
 (the default) splits each into ETFs and CEFs — *SGX · ETFs*, *SGX · CEFs*, … *LSE · CEFs*. Every row carries its
 **domicile** (ISIN prefix) after the exchange, coloured green (clean: IE, SG, HK, GG, JE), amber (size it: GB, LU) or
-red (avoid: US, JP), with the tax in its tooltip; a **domicile** filter picks a tier. A note above the controls gives the
+red (avoid: US, JP), with the tax in its tooltip; a **domicile** filter picks a tier. A note at the foot of the table gives the
 rule (domicile, not listing, decides the tax) and the estate-tax answer — the US$60k (US) and £325k (UK) lines are **per
 estate and cumulative, not per fund** — with a *tax by domicile* table behind a toggle (`src/data/domicile.js`).
 
@@ -62,7 +65,8 @@ estate and cumulative, not per fund** — with a *tax by domicile* table behind 
   bonds IB01, IBTA, CBU0, DTLA/IDTL, LQDA, IHYA, AGGU, VAGU, IEMB.
 - **LSE closed-end funds**: UK-incorporated investment trusts (GB: SMT, FCIT, ALW, MNKS, JGGI, MYI, CTY, RCP, PNL, PCT,
   WWH, BRWM, TEM, FCSS, BGFD, HICL, UKW, PIN, HGT) and Guernsey/Jersey funds (PSH, HVPE, NBPE, INPP, TRIG, 3IN, FSFL,
-  HFEL, FEML, VOF, RICA, BHMG, TFIF, SEQI, GCP). Their discounts to NAV are not on Yahoo (see the AIC).
+  HFEL, FEML, VOF, RICA, BHMG, TFIF, SEQI, GCP). Yahoo has no daily NAV for them, so P/NAV uses the last reported
+  one (above); the AIC (theaic.co.uk) has daily discounts.
 - **SGX and HKEX closed-end vehicles**: S-REITs and business trusts (CICT, CLAR, MIT, Keppel DC, MLT, FLCT, MPACT, FCT,
   PLife, KIT, NetLink) and Link REIT.
 - Yields (Countries tab `yld`, Watchlist `dy`, both from `/api/watch?kind=fund`): Yahoo's trailing yield is 100× too
@@ -84,11 +88,11 @@ unpriced code drops into *not shown*. Yahoo rarely returns fees for Asian listin
 
 | Item | Source | Tier |
 |---|---|---|
-| 3Y change | Yahoo 5-year weekly closes via `/api/watch?kind=long` (`longStats`; cumulative, not annualised; blank for funds under 3 years old; CDN 4 h, refreshed twice a day) | SECONDARY-reliable |
+| 3Y change | Yahoo 5-year weekly closes via `/api/watch?kind=long` (`longStats`; cumulative, not annualised; blank for funds under 3 years old; where Yahoo skipped the week three years back, the first bar within 7 days after; a fund new to a list is fetched at once; CDN 4 h, refreshed twice a day) | SECONDARY-reliable |
 | Prices, 1D–1Y | Yahoo spark via `/api/watch?kind=quotes` (CDN 5 min; refreshed every 10 min while the tab is open) | SECONDARY-reliable |
 | Fee (live), assets, volume, yield | Yahoo v7 quote via Gloomberg's proxy, `/api/watch?kind=fund` (`netExpenseRatio`, `netAssets`, `trailingAnnualDividendYield`) | SECONDARY-reliable |
 | Fee (checked), fund list, index | `src/data/countryEtfs.js` | PRIMARY / SECONDARY per fund |
-| CEF NAV (P/NAV) | Yahoo daily NAV series (`X…X` symbols) via `/api/watch?kind=quotes` | SECONDARY-reliable |
+| CEF NAV (P/NAV) | Yahoo daily NAV series (`X…X` symbols) via `/api/watch?kind=quotes`; else the last reported NAV, stockholders' equity ÷ ordinary shares from Yahoo's fundamentals timeseries via `/api/watch?kind=nav` (CDN 4 h, refreshed twice a day), with live FX (`GBPUSD=X` etc.) | SECONDARY-reliable; the reported NAV lags (up to a year for annual reporters) |
 | Domicile and its tax | `src/data/domicile.js`: IRS (nonresident estate tax, Form 706-NA), 26 USC §2105(d), HMRC IHT thresholds and IHTM47000; fund documents for 2821, N6M/O9P, HFEL, FSFL | PRIMARY (read via search) / SECONDARY |
 
 Files: `src/components/countries/CountriesTab.jsx`, `src/data/countryEtfs.js` (US funds and bonds),
@@ -106,7 +110,7 @@ for resets with a change underway — next section) and *Themes & keywords*.
 at sell or risk levels, unusual news flow, what reports in the next 3 weeks, one date per line), alerts (closed with ×),
 then one row per name. The *Coming up* card runs 45 days, as the Macro calendar does. Names can be tracked as **invest**,
 **gauge**, **factor** or **index** — a thesis or levels are optional — and put into **groups** that read as
-equal-weighted baskets (each group's header row shows the basket's 1D / 1W / 1M / YTD and its move against the index).
+equal-weighted baskets (each group's header row shows the basket's 1D / 1W / 1M / 3M / 6M / YTD and its move against the index).
 The board groups names **by country** by default (Gloomberg's country for the company, else the listing's market;
 names with neither go under *No country*); *group*, *why tracked*, *sector* and *none* are one click away, and the
 find box matches a country too.
@@ -126,7 +130,7 @@ local-language name, short names, custom news query, mute — live in `gm_kv` (`
 
 | Column / item | Source | Tier |
 |---|---|---|
-| Price, 1D / 1W / 1M / YTD, 1Y line, 52-week position, σ of today's move | Yahoo spark (`/api/watch?kind=quotes`, CDN 5 min); London pence converted to pounds; a bad print — a close more than 2× away from the closes on both sides (Yahoo had the TOPIX ETF at ¥37 for two days in March 2026) — is dropped, never the latest close (`src/priceClean.js`) | SECONDARY-reliable |
+| Price, 1D / 1W / 1M / 3M / 6M / YTD (5 / 21 / 63 / 126 sessions), 1Y line, 52-week position, σ of today's move | Yahoo spark (`/api/watch?kind=quotes`, CDN 5 min); London pence converted to pounds; a bad print — a close more than 2× away from the closes on both sides (Yahoo had the TOPIX ETF at ¥37 for two days in March 2026) — is dropped, never the latest close (`src/priceClean.js`) | SECONDARY-reliable |
 | vs IDX | the name's 1M change minus its home index's (TOPIX via the 1306.T ETF, STI, S&P 500, FTSE 100, CAC 40, DAX, Hang Seng, ASX 200, TSX…; `src/data/watchMarkets.js`), or a benchmark you set per name (e.g. `^SOX`) | SECONDARY-reliable |
 | P/E (trailing, forward), P/B, yield, market cap, ADV, earnings date | Yahoo v7 quote **through Gloomberg's `yahoo-proxy` edge function**, which already handles Yahoo's cookie/crumb (CDN 4 h); yield trailing 12 months, corrected for minor-unit quotes, or Yahoo's annualised latest payment where the dividend is in another currency (see Countries) | SECONDARY-reliable |
 | NET CASH (% of market cap) | Cash and short-term investments (cash alone where Yahoo has no short-term line) less total debt (incl. leases where reported), from the latest balance sheet Yahoo has — interim (quarter in Japan, the US, the UK; half-year in Australia and Hong Kong) when newer than the year-end — divided by Yahoo's market cap. Accounts in another currency (USD for BP and BHP, CNY for Tencent) are converted at the Macro tab's latest FX; Yahoo gives a pence-quoted stock's market cap in pounds. *debt* = net debt (hover for its size); — = a bank, insurer or other financial, a fund, or no data. Where Yahoo has no debt line for any period but the balance sheet exists (Nintendo), debt is taken as nil and the hover says so. Consolidated: a finance arm's borrowing counts as debt (carmakers). Balance sheets via `/api/radar?kind=bs`, refreshed daily (`src/netCash.js`) | SECONDARY-reliable |
