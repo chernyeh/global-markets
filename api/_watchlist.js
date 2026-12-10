@@ -19,7 +19,7 @@
 import { sb, kvGet, kvSet } from "./_supabase.js";
 import { get } from "./macro.js";
 import { DEFAULT_PREFS } from "../src/watchCalc.js";
-import { PURPOSES } from "../src/data/watchMarkets.js";
+import { PURPOSES, majorCurrency } from "../src/data/watchMarkets.js";
 
 const DEFAULT_URL = "https://nncwxgkdwekywydvgitx.supabase.co";
 const enc = encodeURIComponent;
@@ -251,7 +251,20 @@ export async function fetchFundamentals(symbols, signal) {
         const rows = j?.quoteResponse?.result || [];
         if (!rows.length) { lastErr = j?.quoteResponse?.error?.description || j?.finance?.error?.description || "empty answer"; continue; }
         for (const q of rows) {
-          const dy = q.trailingAnnualDividendYield != null ? q.trailingAnnualDividendYield * 100 : q.dividendYield ?? null;
+          // Dividend / distribution yield, %. Yahoo's trailing yield divides the trailing dividend
+          // by the price as raw numbers, so it is wrong when they are in different units
+          // (checked 10 Dec 2026):
+          // - minor-unit quotes (GBp, ZAc, ILA): pounds over pence, 100× too small (CTY 0.04 for ~3.7%);
+          // - a dividend in another currency than the quote, mostly the reporting currency
+          //   (HSBC, Shell and BHP in London or Hong Kong, TSM and BABA ADRs, PSH): off by the
+          //   exchange rate (TSM 8.2% for ~1.1%). Those take Yahoo's own dividendYield, stated
+          //   in the quote's currency. It annualises the latest regular payment, so a payer with
+          //   a large final dividend (HSBC) reads low.
+          // Otherwise: the trailing 12 months where positive, else dividendYield, else 0 for a non-payer.
+          const { ccy: quoteCcy, div: minor } = majorCurrency(q.currency);
+          const otherCcy = !!(q.financialCurrency && quoteCcy && q.financialCurrency !== quoteCcy);
+          const trail = q.trailingAnnualDividendYield;
+          const dy = !otherCcy && trail > 0 ? trail * 100 * minor : q.dividendYield ?? (trail === 0 ? 0 : null);
           const earn = q.earningsTimestamp || q.earningsTimestampStart || null;
           out[q.symbol] = {
             pe: q.trailingPE ?? null, fpe: q.forwardPE ?? null, pb: q.priceToBook ?? null, mcap: q.marketCap ?? null, dy,
@@ -259,9 +272,8 @@ export async function fetchFundamentals(symbols, signal) {
             adv: q.averageDailyVolume3Month ?? null, ccy: q.currency || null, name: q.longName || q.shortName || null, sec: q.sector || null,
             // ETFs only: Yahoo's net expense ratio (in %, e.g. 0.59) and fund assets.
             er: q.netExpenseRatio ?? null, aum: q.netAssets ?? null, type: q.quoteType || null,
-            // Distribution yield for the Countries tab: the trailing 12 months where Yahoo has
-            // it, else its own dividendYield (already in %). dy is left as it was for the Watchlist.
-            yld: q.trailingAnnualDividendYield > 0 ? q.trailingAnnualDividendYield * 100 : q.dividendYield ?? (q.trailingAnnualDividendYield === 0 ? 0 : null),
+            // The Countries tab reads it as yld (older cached answers there carry only dy).
+            yld: dy,
           };
         }
         got = true; break;
