@@ -23,7 +23,7 @@ async function nameBrief(r) {
   const prompt = `You are a buy-side analyst. Write a short read (under 220 words) on ${r.name} (${r.ticker}) for a portfolio manager.
 Why it is tracked: ${why}${r.group ? `; group: ${r.group}` : ""}. If it is tracked as a gauge, factor or index name, say what the news and price action say about that industry, factor or index — not whether to buy the stock.
 
-Price: ${q ? `${q.currency} ${fmtPx(q.last)} on ${q.lastDate}; 1D ${fmtPct(q.chg1d)}, 1W ${fmtPct(q.chg1w)}, 1M ${fmtPct(q.chg1m)}, YTD ${fmtPct(q.ytd)}; ${fmtPct(q.offHi)} from its 52-week high` : "no price"}${r.benchQ ? `; against ${r.benchLabel || r.benchSym}: ${fmtPp(r.rel1m)} over 1M` : ""}.
+Price: ${q ? `${q.currency} ${fmtPx(q.last)} on ${q.lastDate}; 1D ${fmtPct(q.chg1d)}, 1W ${fmtPct(q.chg1w)}, 1M ${fmtPct(q.chg1m)}, 3M ${fmtPct(q.chg3m)}, 6M ${fmtPct(q.chg6m)}, YTD ${fmtPct(q.ytd)}; ${fmtPct(q.offHi)} from its 52-week high` : "no price"}${r.benchQ ? `; against ${r.benchLabel || r.benchSym}: ${fmtPp(r.rel1m)} over 1M` : ""}.
 Valuation (Yahoo): ${f ? `trailing P/E ${fmtX(f.pe)}, forward P/E ${fmtX(f.fpe)}, P/B ${fmtX(f.pb)}` : "none"}.
 ${t ? `Thesis (${t.date_completed || "undated"}): conviction ${t.conviction_score || "?"}/10; Munger ${t.munger_price ?? "—"}, exit ${t.exit_price ?? "—"} ${t.price_currency || ""}. Summary: ${(t.thesis_summary || "").slice(0, 400)}` : "No thesis."}
 
@@ -154,7 +154,7 @@ export default function NameDetail({ r, w, onRemove }) {
         <div>
           <div style={{ ...kickerStyle(fs), marginBottom: 3 }}>PRICE & VALUATION</div>
           <KV fs={fs} k="Last" v={q ? `${ccy} ${fmtPx(q.last)} · ${fmtDay(q.lastDate)}${r.stale ? " · stale" : ""}` : "—"} tone={r.stale ? C.amber : undefined} />
-          <KV fs={fs} k="3M · 1Y" v={q ? `${fmtPct(q.chg3m)} · ${fmtPct(q.chg1y)}` : "—"} />
+          <KV fs={fs} k="3M · 6M · 1Y" v={q ? `${fmtPct(q.chg3m)} · ${fmtPct(q.chg6m)} · ${fmtPct(q.chg1y)}` : "—"} />
           <KV fs={fs} k={`vs ${r.benchLabel || "index"} 1M · 3M · YTD`} tip={r.benchSym ? `Benchmark ${r.benchSym}${r.meta.bench ? " (set by you)" : " (home market)"}` : "No benchmark for this market"}
             v={`${fmtPp(r.rel1m)} · ${fmtPp(r.rel3m)} · ${fmtPp(r.relYtd)}`} />
           <KV fs={fs} k="52-week range" v={q ? `${fmtPx(q.lo52)} – ${fmtPx(q.hi52)} (${fmtPct(q.offHi)} off high)` : "—"} />

@@ -9,12 +9,12 @@ import { Chg, RangeBar } from "./watchUi.jsx";
 import NameDetail from "./NameDetail.jsx";
 import { timeAgo } from "../helpers.jsx";
 
-// Columns: name · last · 1D · 1W · 1M · YTD · vs index 1M · 1Y line · 52-week position · forward P/E · net cash · nearest level · news
+// Columns: name · last · 1D · 1W · 1M · 3M · 6M · YTD · vs index 1M · 1Y line · 52-week position · forward P/E · net cash · nearest level · news
 // … plus a last narrow column for the remove ×.
 // Figure columns grow with the A/A/A font scale so a value never clips; the name column takes
 // what is left, down to NAME_MIN on a phone — so at the largest font LAST and 1D still sit on
 // screen without scrolling. Wider screens are unchanged: the name's 1.7fr soaks up the room.
-const FIXED = [70, 54, 54, 54, 56, 58, 66, 54, 52, 60, 112, 46, 20];
+const FIXED = [70, 54, 54, 54, 54, 54, 56, 58, 66, 54, 52, 60, 112, 46, 20];
 const NAME_MIN = 140;
 const GAP = 6;
 function layout(k) {
@@ -29,6 +29,8 @@ const HEAD = [
   { k: "chg1d", label: "1D", right: true, tip: { t: "1-day change", d: "Latest session against the previous close.", r: "Tinted when the move is 2.5σ or more against the name's previous 60 daily moves." } },
   { k: "chg1w", label: "1W", right: true, tip: "Change over 5 sessions." },
   { k: "chg1m", label: "1M", right: true, tip: "Change over 21 sessions." },
+  { k: "chg3m", label: "3M", right: true, tip: "Change over 63 sessions." },
+  { k: "chg6m", label: "6M", right: true, tip: "Change over 126 sessions." },
   { k: "ytd", label: "YTD", right: true, tip: "Change since the last close of the previous year." },
   { k: "rel1m", label: "vs IDX", right: true, tip: { t: "Against its index, 1 month", d: "The name's 1-month change minus its benchmark's, in percentage points.",
     r: "Benchmark = home-market index (TOPIX via the 1306 ETF, STI, S&P 500…) unless you set another for the name, e.g. ^SOX for a chip gauge." } },
@@ -104,6 +106,8 @@ function Row({ r, fs, cols, open, onToggle, onRemove, busy }) {
       <span role="cell" style={{ textAlign: "right" }}>{unusual ? <Tip underline={false} tip={`${Math.abs(q.z1d).toFixed(1)}σ move — against the name's previous 60 daily moves`}><Chg v={q?.chg1d} fs={fs} strong /></Tip> : <Chg v={q?.chg1d} fs={fs} />}</span>
       <span role="cell" style={{ textAlign: "right" }}><Chg v={q?.chg1w} fs={fs} /></span>
       <span role="cell" style={{ textAlign: "right" }}><Chg v={q?.chg1m} fs={fs} /></span>
+      <span role="cell" style={{ textAlign: "right" }}><Chg v={q?.chg3m} fs={fs} /></span>
+      <span role="cell" style={{ textAlign: "right" }}><Chg v={q?.chg6m} fs={fs} /></span>
       <span role="cell" style={{ textAlign: "right" }}><Chg v={q?.ytd} fs={fs} /></span>
       <span role="cell" style={{ textAlign: "right" }}><Tip underline={false} tip={r.benchQ ? `Against ${r.benchLabel || r.benchSym}: index 1M ${fmtPct(r.benchQ.chg1m)}` : "No benchmark for this market"}><Chg v={r.rel1m} fs={fs} pp /></Tip></span>
       <span role="cell" style={{ textAlign: "center" }} onClick={e => e.stopPropagation()}>
@@ -147,7 +151,7 @@ function GroupRow({ label, rows, fs, cols }) {
         </Tip>
       </span>
       <span role="cell" />
-      {["chg1d", "chg1w", "chg1m", "ytd"].map(k => <span key={k} role="cell" style={{ textAlign: "right" }}>{CATCH_ALL.has(label) ? null : <Chg v={b[k]} fs={fs} size={10} />}</span>)}
+      {["chg1d", "chg1w", "chg1m", "chg3m", "chg6m", "ytd"].map(k => <span key={k} role="cell" style={{ textAlign: "right" }}>{CATCH_ALL.has(label) ? null : <Chg v={b[k]} fs={fs} size={10} />}</span>)}
       <span role="cell" style={{ textAlign: "right" }}>{CATCH_ALL.has(label) ? null : <Chg v={b.rel1m} fs={fs} pp size={10} />}</span>
       <span role="cell" /><span role="cell" /><span role="cell" /><span role="cell" /><span role="cell" /><span role="cell" /><span role="cell" />
     </div>

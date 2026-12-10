@@ -13,11 +13,13 @@
 // Public market data (no personal data; CDN-cached):
 //   GET    ?kind=quotes&symbols=A,B   1y daily closes reduced to stats + weekly sparkline (Yahoo, 5 min)
 //   GET    ?kind=long&symbols=A,B     3-year price change from 5y weekly closes (Yahoo, 12 h; Countries tab)
+//   GET    ?kind=nav&symbols=A,B      last reported NAV per share: equity ÷ shares at the latest balance sheet
+//                                     (Yahoo fundamentals timeseries, 12 h; Countries tab, closed-end funds without a daily NAV)
 //   GET    ?kind=fund&symbols=A,B     P/E, P/B, yield, market cap, earnings date (Yahoo v7 via Gloomberg's proxy, 4 h)
 //   GET    ?kind=news&t=&n=&l=&ls=&a=&x=  Google News for one name, English + home-market language, filtered to headlines naming it (30 min)
 //   GET    ?kind=lookup&symbol=       name and currency for a ticker (add form)
 
-import { fetchSourceDirect, fetchYahooHistory, yahooJson } from "./macro.js";
+import { fetchSourceDirect, fetchYahooHistory, yahooJson, get } from "./macro.js";
 import { supabaseConfigured } from "./_supabase.js";
 import { loadCoverage, recentWatchAlerts, addItem, updateItem, removeItem, restoreItem, setMeta, setPrefs, fetchFundamentals, TICKER_RE } from "./_watchlist.js";
 import { seriesStats, longStats, mergeNews } from "../src/watchCalc.js";
@@ -41,6 +43,44 @@ async function longs(symbols, signal) {
     }
     Object.assign(errors, r.errors || {});
   }
+  return { out, errors };
+}
+
+// Closed-end vehicles Yahoo carries no daily NAV for (London investment trusts, S-REITs and
+// business trusts, Link REIT): shareholders' equity ÷ ordinary shares at the newest balance-sheet
+// date that has both (interim where newer than the year-end), in the accounts' currency.
+const NAV_TYPES = ["StockholdersEquity", "OrdinarySharesNumber"];
+async function navs(symbols, signal) {
+  const out = {}, errors = {};
+  const p2 = Math.floor(Date.now() / 1000), p1 = p2 - 3 * 365 * 86400;
+  const types = ["annual", "quarterly"].flatMap(f => NAV_TYPES.map(t => f + t)).join(",");
+  let i = 0;
+  const worker = async () => {
+    while (i < symbols.length) {
+      const sym = symbols[i++];
+      try {
+        const url = `https://query2.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(sym)}?type=${types}&period1=${p1}&period2=${p2}`;
+        const j = await (await get(url, { signal, timeoutMs: 9000, headers: { Accept: "application/json" } })).json();
+        const by = {};
+        let ccy = null;
+        for (const res of j?.timeseries?.result || []) {
+          const t = res.meta?.type?.[0];
+          if (!t) continue;
+          const key = t.replace(/^(annual|quarterly)/, "");
+          for (const x of (res[t] || []).filter(Boolean)) {
+            const v = x.reportedValue?.raw;
+            if (!x.asOfDate || !Number.isFinite(v)) continue;
+            if (key === "StockholdersEquity") ccy = ccy || x.currencyCode || null;
+            (by[x.asOfDate] ||= {})[key] = v;
+          }
+        }
+        const d = Object.keys(by).sort().reverse().find(k => by[k].StockholdersEquity > 0 && by[k].OrdinarySharesNumber > 0);
+        if (d && ccy) out[sym] = { nav: Number((by[d].StockholdersEquity / by[d].OrdinarySharesNumber).toPrecision(6)), ccy, date: d };
+        else errors[sym] = "no reported NAV";
+      } catch (e) { errors[sym] = e.name === "AbortError" ? "timeout" : e.message; }
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
   return { out, errors };
 }
 
@@ -116,10 +156,10 @@ export default async function handler(req, res) {
   const timer = setTimeout(() => ctl.abort(), 26000);
   try {
     // ── Public market data ──
-    if (kind === "quotes" || kind === "fund" || kind === "long") {
+    if (kind === "quotes" || kind === "fund" || kind === "long" || kind === "nav") {
       const syms = symbolsOf(req.query.symbols);
       if (!syms.length) { res.status(400).json({ error: "symbols query param required" }); return; }
-      const { out, errors } = kind === "quotes" ? await quotes(syms, ctl.signal) : kind === "long" ? await longs(syms, ctl.signal) : await fetchFundamentals(syms, ctl.signal);
+      const { out, errors } = kind === "quotes" ? await quotes(syms, ctl.signal) : kind === "long" ? await longs(syms, ctl.signal) : kind === "nav" ? await navs(syms, ctl.signal) : await fetchFundamentals(syms, ctl.signal);
       const ok = Object.keys(out).length;
       res.setHeader("Cache-Control", ok ? (kind === "quotes" ? "s-maxage=300, stale-while-revalidate=900" : "s-maxage=14400, stale-while-revalidate=43200") : "s-maxage=60");
       res.status(200).json({ [kind]: out, errors, fetchedAt: Date.now() });
