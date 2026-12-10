@@ -252,6 +252,10 @@ export async function fetchFundamentals(symbols, signal) {
         if (!rows.length) { lastErr = j?.quoteResponse?.error?.description || j?.finance?.error?.description || "empty answer"; continue; }
         for (const q of rows) {
           const dy = q.trailingAnnualDividendYield != null ? q.trailingAnnualDividendYield * 100 : q.dividendYield ?? null;
+          // London lines quoted in pence (GBp): Yahoo's trailing yield divides a dividend in
+          // pounds by a price in pence, so it reads 100× too small (CTY 0.04 for ~3.6%,
+          // checked 10 Dec 2026). Its dividendYield fallback is already right.
+          const pence = q.currency === "GBp" ? 100 : 1;
           const earn = q.earningsTimestamp || q.earningsTimestampStart || null;
           out[q.symbol] = {
             pe: q.trailingPE ?? null, fpe: q.forwardPE ?? null, pb: q.priceToBook ?? null, mcap: q.marketCap ?? null, dy,
@@ -261,7 +265,7 @@ export async function fetchFundamentals(symbols, signal) {
             er: q.netExpenseRatio ?? null, aum: q.netAssets ?? null, type: q.quoteType || null,
             // Distribution yield for the Countries tab: the trailing 12 months where Yahoo has
             // it, else its own dividendYield (already in %). dy is left as it was for the Watchlist.
-            yld: q.trailingAnnualDividendYield > 0 ? q.trailingAnnualDividendYield * 100 : q.dividendYield ?? (q.trailingAnnualDividendYield === 0 ? 0 : null),
+            yld: q.trailingAnnualDividendYield > 0 ? q.trailingAnnualDividendYield * 100 * pence : q.dividendYield ?? (q.trailingAnnualDividendYield === 0 ? 0 : null),
           };
         }
         got = true; break;

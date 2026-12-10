@@ -279,13 +279,15 @@ export const BOND_TYPES = [
   { id: "agg", label: "aggregate", tip: "The whole investment-grade market in one fund: government, corporate and mortgage bonds (Bloomberg US Aggregate and peers)." },
   { id: "ig", label: "IG corporate", tip: "Investment-grade company bonds (BBB- and above): Treasury yield plus a credit spread." },
   { id: "hy", label: "high yield", tip: "Company bonds rated below investment grade: more income, more default risk — trades closer to equities in a sell-off." },
-  { id: "float", label: "floating rate", tip: "Coupons that reset with short rates — floating-rate notes, leveraged loans and AAA CLOs. Little rate risk; loans carry credit risk." },
+  { id: "float", label: "floating rate", tip: "Coupons that reset with short rates — floating-rate notes, leveraged loans, AAA CLOs and asset-backed securities. Little rate risk; loans carry credit risk." },
   { id: "mbs", label: "MBS", tip: "US agency mortgage-backed securities: government-guaranteed, but prepayments shorten them when rates fall." },
   { id: "muni", label: "munis", tip: "US state and local government bonds; interest is exempt from US federal tax, so the yield reads low against taxable bonds." },
   { id: "hybrid", label: "pref. & convertible", tip: "Preferred shares and convertible bonds — part bond, part equity." },
   { id: "intl", label: "intl developed", tip: "Government and corporate bonds of developed markets outside the US. Hedged funds strip out the currency; unhedged ones carry it." },
   { id: "em", label: "EM debt", tip: "Emerging-market bonds: in US dollars (sovereign or corporate credit risk) or in local currency (rates and currency risk)." },
   { id: "cash", label: "money market", tip: "Money-market funds: near-cash, the yield is close to the whole return." },
+  { id: "multisector", label: "multi-sector credit", tip: "Credit chosen across sectors by the manager — mortgages, high yield, loans, EM debt, private infrastructure loans — usually in closed-end funds and often with leverage." },
+  { id: "clo", label: "CLO equity", tip: "The first-loss slice of collateralised loan obligations: equity-like risk paying a bond-like income." },
 ];
 
 // t ticker · seg segment · c label · geo market · r region · n name · i issuer · x index · extra

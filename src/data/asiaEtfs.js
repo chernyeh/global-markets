@@ -15,17 +15,30 @@
 // list (PRIMARY; Japanese fees are before consumption tax); "3rd" = a data
 // site (SECONDARY). Yahoo rarely returns a fee for Asian listings; null = none
 // checked yet.
+//
+// Domicile (`dom`, src/data/domicile.js): by default the exchange's own
+// country — the usual case for SGX, HKEX and TSE funds — overridden where the
+// fund is constituted elsewhere: SPY's SGX and Tokyo lines are the US trust;
+// 2821 is a Singapore unit trust (SSGA annual report); 3087 is Xtrackers'
+// Luxembourg SICAV. N6M/O9P: Singapore unit trusts (BlackRock prospectus,
+// June 2026). The view also carries London (src/data/londonFunds.js) and
+// closed-end vehicles: S-REITs, business trusts and HK REITs (`s: "cef"`).
 
 // t Yahoo symbol · code shown · xc exchange · ccy trading currency · c label ·
-// r region · k type · n name · i issuer · x index · a asset · geo market
-const A = (t, xc, ccy, c, r, k, n, i, x, extra = {}) =>
-  ({ t, code: t.replace(/\.(SI|HK|T)$/, ""), xc, ccy, c, r, k, n, i, x, a: "equity", er: null, src: null, ...extra });
-const AB = (t, xc, ccy, c, geo, r, seg, n, i, x, extra = {}) => A(t, xc, ccy, c, r, seg, n, i, x, { a: "bond", geo, ...extra });
+// r region · k type · n name · i issuer · x index · a asset · geo market ·
+// dom domicile · s structure ("cef"; ETFs have none)
+const HOME_DOM = { SGX: "SG", HKEX: "HK", TSE: "JP", LSE: "IE" };
+export const A = (t, xc, ccy, c, r, k, n, i, x, extra = {}) =>
+  ({ t, code: t.replace(/\.(SI|HK|T|L)$/, ""), xc, ccy, c, r, k, n, i, x, a: "equity", dom: HOME_DOM[xc], er: null, src: null, ...extra });
+export const AB = (t, xc, ccy, c, geo, r, seg, n, i, x, extra = {}) => A(t, xc, ccy, c, r, seg, n, i, x, { a: "bond", geo, ...extra });
+// SGX and HKEX closed-end vehicles: REITs and business trusts.
+const AT = (t, xc, ccy, c, n, i, x, extra = {}) => A(t, xc, ccy, c, "Dev. Asia-Pac", "reit", n, i, x, { s: "cef", ...extra });
 
 export const EXCHANGES = [
   { id: "SGX", label: "SGX", tip: "Singapore Exchange — trades 9:00–17:00 Singapore time." },
   { id: "HKEX", label: "HKEX", tip: "Hong Kong Exchange — trades 9:30–12:00 and 13:00–16:00 Hong Kong time." },
-  { id: "TSE", label: "TSE", tip: "Tokyo Stock Exchange — trades 9:00–11:30 and 12:30–15:30 Tokyo time." },
+  { id: "TSE", label: "TSE", tip: "Tokyo Stock Exchange — trades 9:00–11:30 and 12:30–15:30 Tokyo time. Japan-domiciled funds: see the domicile note." },
+  { id: "LSE", label: "LSE", tip: "London Stock Exchange — trades 8:00–16:30 London time (16:00–00:30 Singapore time in winter). Irish UCITS ETFs and closed-end funds." },
 ];
 
 export const ASIA_ETFS = [
@@ -47,7 +60,7 @@ export const ASIA_ETFS = [
   A("HST.SI", "SGX", "SGD", "China", "EM Asia-Pac", "sector", "Lion-OCBC Securities Hang Seng TECH ETF", "Lion Global / OCBC Securities", "Hang Seng TECH",
     { tag: "Hang Seng TECH", other: "HSS (USD)", notes: ["The 30 largest tech names listed in Hong Kong (Tencent, Alibaba, Meituan, Xiaomi …)"] }),
   A("S27.SI", "SGX", "USD", "United States", "Dev. Americas", "core", "SPDR S&P 500 ETF Trust (SGX line)", "SPDR (State Street)", "S&P 500",
-    { tag: "S&P 500, USD", notes: ["SPY's Singapore line, traded in US dollars during Asian hours"] }),
+    { dom: "US", tag: "S&P 500, USD", notes: ["SPY's Singapore line, traded in US dollars during Asian hours", "Still the US trust: US-situs for estate tax and 30% US withholding on dividends — CSPX or VUAA on the LSE are the Irish equivalents"] }),
   // ── Singapore (SGX) · bonds ──
   AB("A35.SI", "SGX", "SGD", "SGD govt bonds", "Singapore", "Dev. Asia-Pac", "govt", "ABF Singapore Bond Index Fund", "Nikko AM / Amova", "iBoxx ABF Singapore Bond",
     { er: 0.24, src: "3rd", tag: "SGS & quasi-govt", notes: ["Singapore government and statutory-board bonds", "The first bond ETF listed in Singapore"] }),
@@ -63,6 +76,30 @@ export const ASIA_ETFS = [
     { tag: "USD, high yield", other: "QL3", notes: ["Sub-investment-grade US-dollar bonds of Asian issuers; China property was a large weight in 2021–23"] }),
   AB("CYC.SI", "SGX", "SGD", "China govt bonds", "China", "EM Asia-Pac", "em", "ICBC CSOP FTSE Chinese Government Bond Index ETF", "ICBC CSOP", "FTSE Chinese Government Bond",
     { er: 0.26, src: "3rd", tag: "onshore CNY", notes: ["Chinese government bonds in renminbi, traded in Singapore dollars"] }),
+
+  // ── Singapore (SGX) · closed-end: S-REITs and business trusts ──
+  AT("C38U.SI", "SGX", "SGD", "Singapore", "CapitaLand Integrated Commercial Trust", "CapitaLand Investment", "Singapore malls and offices",
+    { tag: "CICT · retail & office" }),
+  AT("A17U.SI", "SGX", "SGD", "Singapore", "CapitaLand Ascendas REIT", "CapitaLand Investment", "Business parks, industrial and logistics (SG, US, Australia, UK/Europe)",
+    { tag: "CLAR · industrial & business space" }),
+  AT("ME8U.SI", "SGX", "SGD", "Singapore", "Mapletree Industrial Trust", "Mapletree", "Industrial and data centres (SG, North America, Japan)",
+    { tag: "MIT · industrial & data centres" }),
+  AT("AJBU.SI", "SGX", "SGD", "Singapore", "Keppel DC REIT", "Keppel", "Data centres (Asia-Pacific, Europe)",
+    { tag: "Keppel DC · data centres" }),
+  AT("M44U.SI", "SGX", "SGD", "Singapore", "Mapletree Logistics Trust", "Mapletree", "Logistics across Asia-Pacific",
+    { tag: "MLT · Asia logistics" }),
+  AT("BUOU.SI", "SGX", "SGD", "Singapore", "Frasers Logistics & Commercial Trust", "Frasers Property", "Logistics and offices (Australia, Europe, SG, UK)",
+    { tag: "FLCT · logistics & commercial" }),
+  AT("N2IU.SI", "SGX", "SGD", "Singapore", "Mapletree Pan Asia Commercial Trust", "Mapletree", "Offices and malls (SG, HK, China, Japan, Korea)",
+    { tag: "MPACT · offices & malls" }),
+  AT("J69U.SI", "SGX", "SGD", "Singapore", "Frasers Centrepoint Trust", "Frasers Property", "Singapore suburban malls",
+    { tag: "FCT · suburban retail" }),
+  AT("C2PU.SI", "SGX", "SGD", "Singapore", "Parkway Life REIT", "Parkway Life (IHH)", "Hospitals (SG) and nursing homes (Japan, France)",
+    { tag: "PLife · healthcare property" }),
+  AT("A7RU.SI", "SGX", "SGD", "Singapore", "Keppel Infrastructure Trust", "Keppel", "Business trust: utilities, energy and environmental infrastructure",
+    { tag: "KIT · business trust, infrastructure" }),
+  AT("CJLU.SI", "SGX", "SGD", "Singapore", "NetLink NBN Trust", "NetLink", "Business trust: Singapore's fibre network",
+    { tag: "NetLink · business trust, fibre" }),
 
   // ── Hong Kong (HKEX) · equity ──
   A("2800.HK", "HKEX", "HKD", "Hong Kong", "Dev. Asia-Pac", "core", "Tracker Fund of Hong Kong", "State Street", "Hang Seng Index",
@@ -98,14 +135,14 @@ export const ASIA_ETFS = [
   A("2836.HK", "HKEX", "HKD", "India", "EM Asia-Pac", "core", "iShares Core S&P BSE SENSEX India ETF", "iShares", "S&P BSE SENSEX",
     { tag: "SENSEX", notes: ["India's 30 largest companies"] }),
   A("3087.HK", "HKEX", "HKD", "Vietnam", "Frontier", "core", "Xtrackers FTSE Vietnam Swap UCITS ETF (HK line)", "Xtrackers (DWS)", "FTSE Vietnam",
-    { tag: "FTSE Vietnam, swap", notes: ["Vietnamese large caps through a swap (synthetic replication)"] }),
+    { dom: "LU", tag: "FTSE Vietnam, swap", notes: ["A Luxembourg fund (Xtrackers SICAV)", "Vietnamese large caps through a swap (synthetic replication)"] }),
   A("2830.HK", "HKEX", "HKD", "Saudi Arabia", "EM MEA", "core", "CSOP Saudi Arabia ETF", "CSOP", "FTSE Saudi Arabia",
     { tag: "FTSE Saudi Arabia", other: "82830 (RMB), 9830 (USD)", notes: ["Saudi equities through a Hong Kong feeder"] }),
   A("2834.HK", "HKEX", "HKD", "United States", "Dev. Americas", "sector", "iShares NASDAQ 100 ETF", "iShares", "NASDAQ-100",
     { tag: "Nasdaq-100", other: "9834 (USD)", notes: ["The 100 largest non-financial Nasdaq names, traded in Hong Kong hours"] }),
   // ── Hong Kong (HKEX) · bonds ──
   AB("2821.HK", "HKEX", "USD", "Asian local govt bonds", "Asia ex Japan", "Asia-Pac ex Japan", "govt", "ABF Pan Asia Bond Index Fund", "State Street", "iBoxx ABF Pan-Asia",
-    { tag: "8 Asian markets, local ccy", notes: ["Local-currency government bonds of China, Hong Kong, Indonesia, Korea, Malaysia, Philippines, Singapore and Thailand"] }),
+    { dom: "SG", tag: "8 Asian markets, local ccy", notes: ["A Singapore unit trust, managed from Singapore", "Local-currency government bonds of China, Hong Kong, Indonesia, Korea, Malaysia, Philippines, Singapore and Thailand"] }),
   AB("2819.HK", "HKEX", "HKD", "HK govt bonds", "Hong Kong", "Dev. Asia-Pac", "govt", "ABF Hong Kong Bond Index Fund", "Hang Seng Investment", "iBoxx ABF Hong Kong",
     { tag: "HKD govt & quasi-govt", notes: ["Hong Kong government and quasi-government bonds", "Fee shown is the management fee (MoneyDJ)"], er: 0.22, src: "3rd" }),
   AB("3199.HK", "HKEX", "HKD", "China govt bonds", "China", "EM Asia-Pac", "em", "ICBC CSOP FTSE Chinese Government and Policy Bank Bond ETF", "ICBC CSOP", "FTSE Chinese Government and Policy Bank Bond",
@@ -118,6 +155,10 @@ export const ASIA_ETFS = [
     { tag: "HKD cash", notes: ["HKD deposits and short-dated paper: the yield tracks HIBOR"] }),
   AB("3096.HK", "HKEX", "HKD", "USD money market", "United States", "Dev. Americas", "cash", "CSOP US Dollar Money Market ETF", "CSOP", "USD deposits and short paper",
     { tag: "USD cash", other: "9096 (USD)", notes: ["USD deposits and short-dated paper, on the HKD counter"] }),
+
+  // ── Hong Kong (HKEX) · closed-end: REITs ──
+  AT("0823.HK", "HKEX", "HKD", "Hong Kong", "Link Real Estate Investment Trust", "Link Asset Management", "Malls and car parks (HK, mainland China, Australia, UK, Singapore)",
+    { tag: "Link REIT · retail & car parks", notes: ["Asia's largest REIT by market value"] }),
 
   // ── Tokyo (TSE) · equity ──
   A("1306.T", "TSE", "JPY", "Japan", "Dev. Asia-Pac", "core", "NEXT FUNDS TOPIX ETF", "Nomura AM", "TOPIX",
@@ -149,7 +190,7 @@ export const ASIA_ETFS = [
   A("1678.T", "TSE", "JPY", "India", "EM Asia-Pac", "core", "NEXT FUNDS Indian Stock Index Nifty 50 ETF", "Nomura AM", "Nifty 50",
     { er: 0.95, src: "3rd", tag: "Nifty 50", notes: ["India's 50 largest companies, in yen"] }),
   A("1557.T", "TSE", "JPY", "United States", "Dev. Americas", "core", "SPDR S&P 500 ETF Trust (TSE line)", "SPDR (State Street)", "S&P 500",
-    { tag: "S&P 500", notes: ["SPY's Tokyo line: the S&P 500 in yen, so the yen's move against the dollar is in the return"] }),
+    { dom: "US", tag: "S&P 500", notes: ["SPY's Tokyo line: the S&P 500 in yen, so the yen's move against the dollar is in the return", "Still the US trust: US-situs for estate tax"] }),
   A("2558.T", "TSE", "JPY", "United States", "Dev. Americas", "lowcost", "MAXIS S&P 500 ETF", "Mitsubishi UFJ AM", "S&P 500",
     { tag: "S&P 500, unhedged", notes: ["The S&P 500 in yen, unhedged"] }),
   A("1655.T", "TSE", "JPY", "United States", "Dev. Americas", "lowcost", "iShares S&P 500 ETF", "iShares (BlackRock Japan)", "S&P 500",
