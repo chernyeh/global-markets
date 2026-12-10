@@ -35,9 +35,9 @@ closed-end funds) and **For SG investors** (below: SGX, HKEX, TSE and LSE, with 
 - **Fee** (last column, faint): Yahoo's live net expense ratio where it returns one, otherwise the figure checked for
   this tab (Nov 2026, issuer page = PRIMARY, data site = SECONDARY). Hover for the fund, issuer, source and assets.
 - **thin** = under $50m of assets or under $1m traded a day: wide spreads and a slow exit.
-- **Closed-end funds** (`structure` chips: ETFs / CEFs / both — ETFs by default): 58 US CEFs — diversified equity (ADX,
+- **Closed-end funds** (`structure` chips: ETFs / CEFs / both — ETFs by default): 59 US CEFs — diversified equity (ADX,
   GAM, CET, USA, TY, GDV, RVT, ASG), option income (ETY, ETV, EOS, EXG, QQQX, SPXX, BDJ, CII), sector (BST, STK, HQH,
-  THQ, PEO, KYN), infrastructure and REITs (UTF, UTG, BUI, RQI, RNP), country and EM (MXF, IFN, TWN, JOF, GF, EMF) and
+  THQ, PEO, KYN), multi-asset (BRW, Saba Capital — Boaz Weinstein's CEF-arbitrage fund), infrastructure and REITs (UTF, UTG, BUI, RQI, RNP), country and EM (MXF, IFN, TWN, JOF, GF, EMF) and
   credit: multi-sector (PDI, PDO, PTY, DSL, BIT, GOF), high yield, senior loans, CLO equity (OXLC, ECC), preferreds and
   convertibles, munis and EM debt. A **P/NAV** column appears with CEFs on: price ÷ NAV − 1 from Yahoo's daily NAV series
   (the `X…X` symbol, e.g. XPDIX), red for a premium. Where Yahoo has no daily NAV (CET, TY, SPXX…, and every SGX, HKEX
@@ -63,9 +63,13 @@ estate and cumulative, not per fund** — with a *tax by domicile* table behind 
 - **LSE ETFs** (`src/data/londonFunds.js`): Irish UCITS funds on their USD lines, mostly accumulating — VWRA/VWRD,
   ISAC, IWDA, XDWD, WSML, CSPX, VUAA, VUSD, SPXS (swap-based S&P 500), CNDX, USSC, EIMI, VFEA, CPXJ, IJPA, VJPA, NDIA;
   bonds IB01, IBTA, CBU0, DTLA/IDTL, LQDA, IHYA, AGGU, VAGU, IEMB.
-- **LSE closed-end funds**: UK-incorporated investment trusts (GB: SMT, FCIT, ALW, MNKS, JGGI, MYI, CTY, RCP, PNL, PCT,
-  WWH, BRWM, TEM, FCSS, BGFD, HICL, UKW, PIN, HGT) and Guernsey/Jersey funds (PSH, HVPE, NBPE, INPP, TRIG, 3IN, FSFL,
-  HFEL, FEML, VOF, RICA, BHMG, TFIF, SEQI, GCP). Yahoo has no daily NAV for them, so P/NAV uses the last reported
+- **LSE closed-end funds** (79): UK-incorporated investment trusts (GB: SMT, FCIT, ALW, MNKS, JGGI, MYI, CTY, RCP, PNL, PCT,
+  WWH, BRWM, TEM, FCSS, BGFD, HICL, UKW, PIN, HGT; Asia AAS, IAD, SDP, ATR, SOI, FAS, JAGI, PHI, SST; India ANII, AIE;
+  China BGCG, JCGI; Japan JFJ, AJOT, BGS, NAVF; UK/global BNKR, AGT, CGT, LWDB, TMPL, MRCH; frontier BRFI, BRLA, BEMO;
+  specialist IBT, BPCR, GRID, GSF, THRL) and offshore funds (GG/JE: PSH, HVPE, NBPE, INPP, TRIG, 3IN, FSFL, HFEL, FEML,
+  VOF, RICA, BHMG, TFIF, SEQI, GCP, AAIF, IGC, YCA, GCL, SYNC, RTW, MNTN, CHRY, BSRT, CORD, SHIP, FAIR, VTA; Cayman: VEIL,
+  tagged amber because its London depositary interests' UK-IHT situs is unsettled). A *specialist assets* CEF type
+  covers physical uranium, ships, pharma royalties, battery storage and digital infrastructure. Yahoo has no daily NAV for them, so P/NAV uses the last reported
   one (above); the AIC (theaic.co.uk) has daily discounts.
 - **SGX and HKEX closed-end vehicles**: S-REITs and business trusts (CICT, CLAR, MIT, Keppel DC, MLT, FLCT, MPACT, FCT,
   PLife, KIT, NetLink) and Link REIT.
