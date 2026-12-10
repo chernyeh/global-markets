@@ -201,6 +201,58 @@ export const MACRO_SERIES = {
   bizdRel:{ group: "ai", label: "BIZD ÷ S&P", unit: "x", dp: 4, chg: "pct", derived: { op: "div", a: "bizd", b: "spy", sameSrc: true } },
   sox:    { group: "ai", label: "Semis (SOX)", unit: "idx", dp: 0, chg: "pct", src: [["yahoo", "^SOX"]] },
 
+  // ── Refinancing wall (the 🧱 Refi wall tab; stress layers 1–2, detail rows) ──
+  // Regional credit spreads (ICE BofA via FRED) and US bank CRE data (Fed via
+  // FRED, quarterly: period "Q" — freq "M" so the previous observation is the
+  // previous quarter). Regional baskets are equal-weight in local currency
+  // (each member's own daily return), so FX moves are left out.
+  euHyOas:  { group: "refi", label: "Euro HY OAS", unit: "bp", dp: 0, chg: "bp", scale: 100, move: 25, src: [["fred", "BAMLHE00EHYIOAS"]] },
+  asiaOas:  { group: "refi", label: "Asia EM corp OAS", unit: "bp", dp: 0, chg: "bp", scale: 100, src: [["fred", "BAMLEMRACRPIASIAOAS"]] },
+  emHyOas:  { group: "refi", label: "EM HY corp OAS", unit: "bp", dp: 0, chg: "bp", scale: 100, src: [["fred", "BAMLEMHBHYCRPIOAS"]] },
+  creDq:    { group: "refi", label: "CRE delinquency (banks)", unit: "%", dp: 2, chg: "bp", freq: "M", period: "Q", src: [["fred", "DRCRELEXFACBS"]] },
+  creSloos: { group: "refi", label: "CRE tightening (net %)", unit: "%", dp: 1, chg: "abs", freq: "M", period: "Q", src: [["fred", "SUBLPDRCSN"]] },
+  // US CRE: office owners, CRE mortgage REITs (lenders), regional banks
+  bxp:  { group: "refi", label: "BXP", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "BXP"], ["sinaus", "BXP"]] },
+  vno:  { group: "refi", label: "Vornado", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "VNO"], ["sinaus", "VNO"]] },
+  slg:  { group: "refi", label: "SL Green", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "SLG"], ["sinaus", "SLG"]] },
+  usOffice: { group: "refi", label: "US office REITs", unit: "idx", dp: 1, chg: "pct", derived: { op: "ew", of: ["bxp", "vno", "slg"] } },
+  bxmt: { group: "refi", label: "Blackstone Mortgage", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "BXMT"], ["sinaus", "BXMT"]] },
+  ari:  { group: "refi", label: "Apollo Comm. RE Finance", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "ARI"], ["sinaus", "ARI"]] },
+  stwd: { group: "refi", label: "Starwood Property", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "STWD"], ["sinaus", "STWD"]] },
+  usCreLend:{ group: "refi", label: "CRE lenders (mREITs)", unit: "idx", dp: 1, chg: "pct", derived: { op: "ew", of: ["bxmt", "ari", "stwd"] } },
+  kre:  { group: "refi", label: "Regional banks (KRE)", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "KRE"], ["sinaus", "KRE"]] },
+  // Europe: listed property (German residential, Swedish, pan-EU retail, UK) and private-markets managers
+  vna:  { group: "refi", label: "Vonovia (€)", unit: "px", dp: 2, chg: "pct", src: [["yahoo", "VNA.DE"]] },
+  at1:  { group: "refi", label: "Aroundtown (€)", unit: "px", dp: 2, chg: "pct", src: [["yahoo", "AT1.DE"]] },
+  leg:  { group: "refi", label: "LEG Immobilien (€)", unit: "px", dp: 2, chg: "pct", src: [["yahoo", "LEG.DE"]] },
+  sbb:  { group: "refi", label: "SBB (SEK)", unit: "px", dp: 2, chg: "pct", src: [["yahoo", "SBB-B.ST"]] },
+  urw:  { group: "refi", label: "Unibail-Rodamco-Westfield (€)", unit: "px", dp: 2, chg: "pct", src: [["yahoo", "URW.PA"]] },
+  land: { group: "refi", label: "Landsec (p)", unit: "px", dp: 0, chg: "pct", src: [["yahoo", "LAND.L"]] },
+  euProp:   { group: "refi", label: "European property", unit: "idx", dp: 1, chg: "pct", derived: { op: "ew", of: ["vna", "at1", "leg", "sbb", "urw", "land"] } },
+  icg:  { group: "refi", label: "ICG (p)", unit: "px", dp: 0, chg: "pct", src: [["yahoo", "ICG.L"]] },
+  cvc:  { group: "refi", label: "CVC Capital (€)", unit: "px", dp: 2, chg: "pct", src: [["yahoo", "CVC.AS"]] },
+  eqt:  { group: "refi", label: "EQT (SEK)", unit: "px", dp: 1, chg: "pct", src: [["yahoo", "EQT.ST"]] },
+  tko:  { group: "refi", label: "Tikehau Capital (€)", unit: "px", dp: 2, chg: "pct", src: [["yahoo", "TKO.PA"]] },
+  euAlts:   { group: "refi", label: "Private-markets mgrs", unit: "idx", dp: 1, chg: "pct", derived: { op: "ew", of: ["icg", "cvc", "eqt", "tko"] } },
+  // Asia-Pacific: Hong Kong developers and landlords, J-REITs, Australian listed private credit
+  nwd:  { group: "refi", label: "New World Dev. (HK$)", unit: "px", dp: 2, chg: "pct", src: [["yahoo", "0017.HK"]] },
+  hld:  { group: "refi", label: "Henderson Land (HK$)", unit: "px", dp: 2, chg: "pct", src: [["yahoo", "0012.HK"]] },
+  shkp: { group: "refi", label: "Sun Hung Kai Prop. (HK$)", unit: "px", dp: 2, chg: "pct", src: [["yahoo", "0016.HK"]] },
+  hlp:  { group: "refi", label: "Hang Lung Properties (HK$)", unit: "px", dp: 2, chg: "pct", src: [["yahoo", "0101.HK"]] },
+  hkProp:   { group: "refi", label: "Hong Kong property", unit: "idx", dp: 1, chg: "pct", derived: { op: "ew", of: ["nwd", "hld", "shkp", "hlp"] } },
+  jreit:    { group: "refi", label: "J-REITs (1343.T, ¥)", unit: "px", dp: 0, chg: "pct", src: [["yahoo", "1343.T"]] },
+  mxt:  { group: "refi", label: "Metrics Master Income (A$)", unit: "px", dp: 3, chg: "pct", src: [["yahoo", "MXT.AX"]] },
+  qri:  { group: "refi", label: "Qualitas RE Income (A$)", unit: "px", dp: 3, chg: "pct", src: [["yahoo", "QRI.AX"]] },
+  auPc:     { group: "refi", label: "AU private credit", unit: "idx", dp: 1, chg: "pct", derived: { op: "ew", of: ["mxt", "qri"] } },
+  // Data-centre landlords: US (hyperscaler leases) and Asia-Pacific (SGX, ASX)
+  eqix: { group: "refi", label: "Equinix", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "EQIX"], ["sinaus", "EQIX"]] },
+  dlr:  { group: "refi", label: "Digital Realty", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "DLR"], ["sinaus", "DLR"]] },
+  usDc:     { group: "refi", label: "Data-centre REITs (US)", unit: "idx", dp: 1, chg: "pct", derived: { op: "ew", of: ["eqix", "dlr"] } },
+  kdc:  { group: "refi", label: "Keppel DC REIT (S$)", unit: "px", dp: 3, chg: "pct", src: [["yahoo", "AJBU.SI"]] },
+  dcru: { group: "refi", label: "Digital Core REIT (US$, SGX)", unit: "px", dp: 3, chg: "pct", src: [["yahoo", "DCRU.SI"]] },
+  nxt:  { group: "refi", label: "NextDC (A$)", unit: "px", dp: 2, chg: "pct", src: [["yahoo", "NXT.AX"]] },
+  apacDc:   { group: "refi", label: "Asia-Pac data centres", unit: "idx", dp: 1, chg: "pct", derived: { op: "ew", of: ["kdc", "dcru", "nxt"] } },
+
   // ── Labour (stress layer 3) ──────────────────────────────────────────────
   claims4w: { group: "labour", label: "Jobless claims 4wk", unit: "idx", dp: 0, chg: "pct", src: [["fred", "IC4WSA"]] },
   ahe:      { group: "labour", label: "Hourly earnings", unit: "$", dp: 2, chg: "pct", freq: "M", src: [["fred", "CES0500000003"]] },

@@ -22,11 +22,11 @@ import { LAYERS, LAYER_INDICATORS, LAYER_RULES } from "./data/macroLayers.js";
 import { monthlyChanges, round1, isoDay } from "./macroData.js";
 import { bankOutlook } from "./macroPolicy.js";
 import { releaseOutcomes } from "./macroRule10.js";
-import { fmtLevel } from "./macroFormat.js";
+import { fmtLevel, fmtChg, fmtQuarter } from "./macroFormat.js";
 
 const DAY = 86400000;
 const dayMs = d => Date.parse(`${d}T00:00:00Z`);
-const STALE_DAYS = { daily: 10, weekly: 21, monthly: 100 };
+const STALE_DAYS = { daily: 10, weekly: 21, monthly: 100, quarterly: 250 };  // quarterly: FRED dates a quarter at its first day; bank CRE delinquency for Q4 (dated 1 Oct) lands ≈ late Feb
 const COUNTED = new Set(["bearish", "neutral", "all_clear"]);
 const sgn = (v, dp = 0) => `${Number(Math.abs(v).toFixed(dp)) === 0 ? "±" : v > 0 ? "+" : "−"}${Math.abs(v).toFixed(dp)}`;
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -181,6 +181,8 @@ function nowText(ind, s, ctx) {
     return `${t.map(x => x[1].toFixed(1)).join(" · ")}% ${ind.show === "yoy" ? "y/y" : "m/m"} (${MON[Number(t.at(-1)[0].slice(5, 7)) - 1]})`;
   }
   const lvl = fmtLevel(s);
+  // Quarterly releases: level, change on the quarter before, and which quarter.
+  if (ind.show === "qoq") return `${lvl} · q/q ${fmtChg(s, s.chg1m)} (${fmtQuarter(s.lastDate)})`;
   if (ind.show === "fromHigh") return `${lvl} · ${sgn((s.last / maxOf(tail(p, 252)) - 1) * 100)}% from 1y high`;
   if (ind.show === "vsMa") return p.length >= 200 ? `${lvl} · ${sgn((s.last / mean(tail(p, 200)) - 1) * 100, 1)}% vs 200-day` : lvl;
   if (ind.show === "rel63") return p.length > 63 ? `${sgn((p.at(-1)[1] / p.at(-64)[1] - 1) * 100, 1)}% vs S&P in 3m` : lvl;
@@ -189,6 +191,7 @@ function nowText(ind, s, ctx) {
 }
 
 function freqOf(ind, s) {
+  if (s?.period === "Q") return "quarterly";
   if (ind.transform === "mom" || ind.transform === "yoy" || s?.freq === "M") return "monthly";
   if (ind.series === "claims4w") return "weekly";
   return "daily";
@@ -257,7 +260,8 @@ export function evaluateLayers(S, results = {}, { paths = {}, pasted = {}, now =
     const bear = check(ind.bear, ctx, ind), clear = check(ind.clear, ctx, ind);
     const pts = ctx.pts(ind.series, ind.transform);
     indicators[ind.id] = { ...base, status: stale ? "stale" : statusOf(bear, clear), bear, clear, now: nowText(ind, s, ctx), asOf: s.lastDate,
-      freq, spark: freq === "monthly" ? tail(pts, 18) : tail(s.points, 126), sparkMonthly: freq === "monthly", series: s };
+      freq, spark: freq === "quarterly" ? tail(pts, 12) : freq === "monthly" ? tail(pts, 18) : tail(s.points, 126),
+      sparkMonthly: freq === "monthly" || freq === "quarterly", series: s };
   }
 
   // Layer roll-up

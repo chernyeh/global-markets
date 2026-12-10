@@ -36,8 +36,19 @@ export function buildRequests(registry = MACRO_SERIES, now = Date.now(), { level
     groups.cbw = { src: "cbw", start: null, ids: new Set(["fed", "ecb", "boj", "boe", "rba", "rbnz", "snb"]) };
     groups.mpt = { src: "mpt", start: null, ids: new Set(["fed"]) };
   }
-  return Object.values(groups).map(g => ({ ...g, ids: [...g.ids] }));
+  // Split a group larger than the API's per-request cap (ADAPTERS[src].max in
+  // api/macro.js), which would otherwise drop the ids past the cap silently.
+  return Object.values(groups).flatMap(g => {
+    const ids = [...g.ids], cap = MAX_IDS[g.src] || 40;
+    const out = [];
+    for (let i = 0; i < ids.length; i += cap) out.push({ ...g, ids: ids.slice(i, i + cap) });
+    return out;
+  });
 }
+// Per-request id caps, kept in step with ADAPTERS[src].max in api/macro.js.
+// Yahoo's is set below its 100 so each call stays at ≈3 batches of 20.
+const MAX_IDS = { treasury: 12, fred: 40, ecb: 12, bbk: 4, mof: 6, yahoo: 60, cbw: 7, bls: 100, eurostat: 30, gie: 2,
+  fao: 6, mpt: 1, sina: 8, sinag: 20, sinaus: 12, ecbfx: 60, bis: 20 };
 
 async function fetchOne(req, timeoutMs) {
   const ctl = new AbortController();

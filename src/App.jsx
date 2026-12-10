@@ -8,6 +8,7 @@ import OverflowMenu from "./components/OverflowMenu.jsx";
 import FilingsTab from "./components/FilingsTab.jsx";
 import WatchTab from "./components/watch/WatchTab.jsx";
 import CountriesTab from "./components/countries/CountriesTab.jsx";
+import RefiTab from "./components/refi/RefiTab.jsx";
 import SourcesTab from "./components/SourcesTab.jsx";
 import NewsBriefsTab from "./components/NewsBriefsTab.jsx";
 import { MSCI_SECTORS, SECTOR_MAP, SIGNAL_META, SIGNAL_CATEGORIES, WEAKNESS_CONTEXT_PATTERNS, BRIEF_CATEGORY_WEIGHT, SIGNAL_STRENGTH, BRIEF_COUNTRY_BOOST, BRIEF_COUNTRY_PENALTY, BRIEF_BOOSTED_COUNTRIES, BRIEF_PENALISED_COUNTRIES, OPINION_MAP } from "./data/taxonomy.js";
@@ -900,6 +901,7 @@ export default function App() {
 
   const MAIN_TABS=[
     {id:"macro",     label:`◈ Macro${macro.unread>0?` (${macro.unread})`:""}`},
+    {id:"refi",      label:"🧱 Refi wall"},
     {id:"countries", label:"🌐 Countries"},
     {id:"watchlist", label:`◎ Watchlist${watch.alerts.length>0?` (${watch.alerts.length})`:""}`},
     {id:"breaking",  label:`⚡ Breaking${breakingArts.length>0?` (${breakingArts.length})`:""}`},
@@ -1087,6 +1089,7 @@ export default function App() {
       <div style={{maxWidth:1500,margin:"0 auto",padding:"22px 24px"}}>
 
         {mainTab==="macro"&&<MacroTab m={macro} canonical={canonical} onOpenTab={setMainTab}/>}
+        {mainTab==="refi"&&<RefiTab m={macro}/>}
         {mainTab==="countries"&&<CountriesTab/>}
         {mainTab==="watchlist"&&<WatchTab w={watch} m={macro} setAppKey={macro.setAppKey} allArticles={allArticles} setAllArticles={setAllArticles}/>}
         {mainTab==="filings"&&<FilingsTab />}

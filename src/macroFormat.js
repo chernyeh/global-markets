@@ -53,4 +53,6 @@ export const fmtStamp = ms => {
   catch { return "—"; }
 };
 // The as-of label for a series: month for monthly series, day otherwise.
-export const asOfLabel = s => (!s?.lastDate ? "—" : s.freq === "M" ? fmtMonth(s.lastDate) : fmtDate(s.lastDate));
+// Quarterly series (period "Q", dated at the quarter's first day on FRED) read "Q3 26".
+export const fmtQuarter = d => (d ? `Q${Math.floor((Number(d.slice(5, 7)) - 1) / 3) + 1} ${d.slice(2, 4)}` : "—");
+export const asOfLabel = s => (!s?.lastDate ? "—" : s.period === "Q" ? fmtQuarter(s.lastDate) : s.freq === "M" ? fmtMonth(s.lastDate) : fmtDate(s.lastDate));

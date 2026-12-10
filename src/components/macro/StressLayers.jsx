@@ -4,6 +4,7 @@ import { SIGNAL_MAP } from "../../data/macroSignals.js";
 import { sourceTitle, fmtLevel } from "../../macroFormat.js";
 import { C, MONO, SERIF, card, kickerStyle, smallMono, useFs, useNarrow, TIER_COLOR } from "./macroStyles.js";
 import Spark from "./Spark.jsx";
+import { TONE, ST } from "./layerTokens.js";
 import Tip from "./Tip.jsx";
 import { InfoTip } from "./SeriesTable.jsx";
 
@@ -12,24 +13,10 @@ import { InfoTip } from "./SeriesTable.jsx";
 // with their reading, 6-month line and the rules in words. The three rules built
 // on the layers are signals 19–21 on the board; their state heads the card.
 
-const TONE = {
-  red:   { color: C.red,   word: "red" },
-  amber: { color: C.gold, text: C.goldDark, word: "amber" },
-  green: { color: C.green, word: "green" },
-  na:    { color: C.ghost, word: "no live data" },
-};
-const ST = {
-  bearish:   { icon: "▼", word: "bearish",   color: C.red },
-  all_clear: { icon: "▲", word: "all-clear", color: C.green },
-  neutral:   { icon: "○", word: "neutral",   color: C.faint },
-  stale:     { icon: "!", word: "stale",     color: C.amber },
-  na:        { icon: "–", word: "no data",   color: C.ghost },
-  unset:     { icon: "◇", word: "your call", color: C.goldDark },
-};
 const RULE_ICON = { met: "●", partial: "◐", not: "○", na: "–" };
 const fmtD = d => (d ? new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }) : "");
 
-function StatusChip({ status, fs }) {
+export function StatusChip({ status, fs }) {
   const s = ST[status] || ST.na;
   return <span style={{ fontFamily: MONO, fontSize: fs(9), color: s.color, whiteSpace: "nowrap", fontWeight: status === "bearish" || status === "all_clear" ? 600 : 400 }}>{s.icon} {s.word}</span>;
 }
@@ -41,13 +28,13 @@ function tipFor(x) {
     src: x.series ? sourceTitle(x.series) : i.src || null };
 }
 
-const COLS = "minmax(0,1.15fr) minmax(0,1.25fr) 64px 76px minmax(0,1fr) minmax(0,1fr)";
+export const COLS = "minmax(0,1.15fr) minmax(0,1.25fr) 64px 76px minmax(0,1fr) minmax(0,1fr)";
 
-function IndRow({ x, fs, narrow }) {
+export function IndRow({ x, fs, narrow }) {
   const i = x.ind;
   const name = <Tip tip={tipFor(x)}>{i.name}</Tip>;
   const now = <span style={{ fontFamily: MONO, fontSize: fs(10), color: x.status === "na" ? C.faint : C.ink }}>{x.now || "—"}
-    {x.asOf && x.freq !== "monthly" && <span style={{ color: x.status === "stale" ? C.amber : C.faint }}> · {fmtD(x.asOf)}</span>}</span>;
+    {x.asOf && x.freq !== "monthly" && x.freq !== "quarterly" && <span style={{ color: x.status === "stale" ? C.amber : C.faint }}> · {fmtD(x.asOf)}</span>}</span>;
   const rule = (txt, col, hit) => <span style={{ fontFamily: SERIF, fontSize: fs(11), color: hit ? col : C.sub, fontWeight: hit ? 600 : 400, lineHeight: 1.35 }}>{txt}</span>;
   if (narrow) {
     return (
@@ -78,7 +65,7 @@ function IndRow({ x, fs, narrow }) {
   );
 }
 
-function ManualRow({ x, fs, narrow }) {
+export function ManualRow({ x, fs, narrow }) {
   const i = x.ind, b = i.baseline;
   const base = b ? <span style={{ fontFamily: MONO, fontSize: fs(9.5), color: C.sub }}>{b.v}{b.date ? ` · ${fmtD(b.date)}` : ""}
     {b.tag && <span style={{ color: TIER_COLOR[b.tag] || C.faint }}> · {b.tag}</span>}</span> : <span style={smallMono(fs, C.faint)}>no baseline</span>;
@@ -124,7 +111,7 @@ function LayerBody({ L, fs, narrow }) {
       )}
       <div role="table" aria-label={`Layer ${L.n} indicators`}>{main.map(x => <IndRow key={x.id} x={x} fs={fs} narrow={narrow} />)}</div>
       {detail.length > 0 && (
-        <Fold label="CPI COMPONENTS · DETAIL, NOT COUNTED IN THE COLOUR" n={detail.length} fs={fs}>
+        <Fold label={L.detailLabel || "DETAIL, NOT COUNTED IN THE COLOUR"} n={detail.length} fs={fs}>
           {detail.map(x => <IndRow key={x.id} x={x} fs={fs} narrow={narrow} />)}
         </Fold>
       )}
