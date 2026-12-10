@@ -69,7 +69,8 @@ estate and cumulative, not per fund** — with a *tax by domicile* table behind 
   specialist IBT, BPCR, GRID, GSF, THRL) and offshore funds (GG/JE: PSH, HVPE, NBPE, INPP, TRIG, 3IN, FSFL, HFEL, FEML,
   VOF, RICA, BHMG, TFIF, SEQI, GCP, AAIF, IGC, YCA, GCL, SYNC, RTW, MNTN, CHRY, BSRT, CORD, SHIP, FAIR, VTA; Cayman: VEIL,
   tagged amber because its London depositary interests' UK-IHT situs is unsettled). A *specialist assets* CEF type
-  covers physical uranium, ships, pharma royalties, battery storage and digital infrastructure. Yahoo has no daily NAV for them, so P/NAV uses the last reported
+  covers physical uranium, ships, pharma royalties, battery storage and digital infrastructure. Yahoo has no daily NAV
+  for them, so P/NAV uses the last reported
   one (above); the AIC (theaic.co.uk) has daily discounts.
 - **SGX and HKEX closed-end vehicles**: S-REITs and business trusts (CICT, CLAR, MIT, Keppel DC, MLT, FLCT, MPACT, FCT,
   PLife, KIT, NetLink) and Link REIT.
