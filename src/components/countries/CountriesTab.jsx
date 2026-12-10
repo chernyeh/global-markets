@@ -82,6 +82,8 @@ const COLS = [
 const HOME_CCY = { SGX: "SGD", HKEX: "HKD", TSE: "JPY", LSE: "GBP" };
 // Rough USD rates, used only to apply the $1m-a-day "thin" test to funds that
 // trade in other currencies — not for any figure shown.
+// Rates to the dollar, fetched with the prices, for a reported NAV in another currency than the price.
+const FX_SYMS = ["GBPUSD=X", "SGDUSD=X", "HKDUSD=X", "EURUSD=X", "JPYUSD=X"];
 const USD_PER = { USD: 1, SGD: 0.77, HKD: 0.128, JPY: 0.0066, CNY: 0.14, GBP: 1.33, EUR: 1.16 };
 // London prices come from Yahoo in pence (GBp); the quotes are already in pounds.
 const major = c => (c === "GBp" ? "GBP" : c);
@@ -134,25 +136,27 @@ async function fetchAll(kind, symbols) {
 }
 
 // Prices every 10 minutes while the tab is open (the CDN holds them 5); fees,
-// assets, yield, volume and the 3-year change twice a day. The last answer is kept in this
-// browser so the table draws at once on the next visit.
-function useEtfData(symbols, cacheKey, navSyms = []) {
+// assets, yield, volume, the 3-year change and reported NAVs twice a day. The last answer is
+// kept in this browser so the table draws at once on the next visit. extraSyms ride along with
+// the prices (daily NAV series, FX); rnavSyms are the closed-end funds with no daily NAV.
+function useEtfData(symbols, cacheKey, extraSyms = [], rnavSyms = []) {
   const [quotes, setQuotes] = useState({});
   const [fund, setFund] = useState({});
   const [long, setLong] = useState({});
+  const [rnav, setRnav] = useState({});
   const [meta, setMeta] = useState({ qAt: null, fAt: null, qErr: null, fErr: null, lErr: null, loading: false, loaded: false });
-  const fAtRef = useRef(0), lAtRef = useRef(0);
+  const fAtRef = useRef(0), lAtRef = useRef(0), nAtRef = useRef(0);
 
   const loadQuotes = useCallback(async () => {
     setMeta(m => ({ ...m, loading: true }));
     try {
-      const { out, at } = await fetchAll("quotes", [...symbols, ...navSyms]);
+      const { out, at } = await fetchAll("quotes", [...symbols, ...extraSyms]);
       setQuotes(out);
       setMeta(m => ({ ...m, qAt: at, qErr: Object.keys(out).length ? null : "Yahoo returned no prices", loading: false, loaded: true }));
       const prev = (await sGet(cacheKey)) || {};
       sSet(cacheKey, { ...prev, quotes: out, qAt: at });
     } catch (e) { setMeta(m => ({ ...m, qErr: e.message, loading: false })); }
-  }, [symbols, cacheKey, navSyms]);
+  }, [symbols, cacheKey, extraSyms]);
 
   const loadFund = useCallback(async () => {
     try {
@@ -176,6 +180,17 @@ function useEtfData(symbols, cacheKey, navSyms = []) {
     } catch (e) { setMeta(m => ({ ...m, lErr: e.message })); }
   }, [symbols, cacheKey]);
 
+  const loadNav = useCallback(async () => {
+    if (!rnavSyms.length) return;
+    try {
+      const { out, at } = await fetchAll("nav", rnavSyms);
+      nAtRef.current = at;
+      setRnav(out);
+      const prev = (await sGet(cacheKey)) || {};
+      sSet(cacheKey, { ...prev, rnav: out, nAt: at });
+    } catch { /* the column shows — for these funds */ }
+  }, [rnavSyms, cacheKey]);
+
   useEffect(() => {
     let live = true;
     (async () => {
@@ -187,20 +202,27 @@ function useEtfData(symbols, cacheKey, navSyms = []) {
       // Funds added since the last fetch (the bond list) have no fee or yield yet: fetch again.
       const missing = symbols.some(s => !c?.fund?.[s]) && Date.now() - fAtRef.current > 30 * 60 * 1000;
       if (missing || Date.now() - fAtRef.current > FUND_MS) loadFund();
+      // Same for the 3-year change and reported NAVs: a fund missing from the cached answer
+      // (added to a list since) is fetched again rather than left blank for 12 hours.
       if (c?.long) { setLong(c.long); lAtRef.current = c.lAt || 0; }
-      if (Date.now() - lAtRef.current > FUND_MS) loadLong();
+      const missingL = symbols.some(s => !c?.long?.[s]) && Date.now() - lAtRef.current > 30 * 60 * 1000;
+      if (missingL || Date.now() - lAtRef.current > FUND_MS) loadLong();
+      if (c?.rnav) { setRnav(c.rnav); nAtRef.current = c.nAt || 0; }
+      const missingN = rnavSyms.some(s => !c?.rnav?.[s]) && Date.now() - nAtRef.current > 30 * 60 * 1000;
+      if (missingN || Date.now() - nAtRef.current > FUND_MS) loadNav();
     })();
     const id = setInterval(() => {
       loadQuotes();
       if (Date.now() - fAtRef.current > FUND_MS) loadFund();
       if (Date.now() - lAtRef.current > FUND_MS) loadLong();
+      if (Date.now() - nAtRef.current > FUND_MS) loadNav();
     }, QUOTES_MS);
     const onFocus = () => { if (document.visibilityState === "visible") loadQuotes(); };
     document.addEventListener("visibilitychange", onFocus);
     return () => { live = false; clearInterval(id); document.removeEventListener("visibilitychange", onFocus); };
-  }, [symbols, cacheKey, loadQuotes, loadFund, loadLong]);
+  }, [symbols, rnavSyms, cacheKey, loadQuotes, loadFund, loadLong, loadNav]);
 
-  return { quotes, fund, long, meta, refresh: () => { loadQuotes(); loadFund(); loadLong(); } };
+  return { quotes, fund, long, rnav, meta, refresh: () => { loadQuotes(); loadFund(); loadLong(); loadNav(); } };
 }
 
 // Fee shown: Yahoo's live net expense ratio where it has one, else the figure
@@ -260,8 +282,11 @@ function EtfTable({ cfg, onSg }) {
   const fs = useFs();
   const narrow = useNarrow();
   const symbols = useMemo(() => cfg.list.map(e => e.t), [cfg]);
-  const navSyms = useMemo(() => cfg.list.filter(e => e.nav).map(e => e.nav), [cfg]);
-  const { quotes, fund, long, meta, refresh } = useEtfData(symbols, cfg.cacheKey, navSyms);
+  // Daily NAV series (US CEFs) and, where a reported NAV may be in another currency than
+  // the price (London trusts that report in dollars), each currency's rate to the dollar.
+  const rnavSyms = useMemo(() => cfg.list.filter(e => isCef(e) && !e.nav).map(e => e.t), [cfg]);
+  const extraSyms = useMemo(() => [...cfg.list.filter(e => e.nav).map(e => e.nav), ...(rnavSyms.length ? FX_SYMS : [])], [cfg, rnavSyms]);
+  const { quotes, fund, long, rnav, meta, refresh } = useEtfData(symbols, cfg.cacheKey, extraSyms, rnavSyms);
   const [view, setView] = useState(cfg.view);
   const [search, setSearch] = useState("");
   const [showHidden, setShowHidden] = useState(false);
@@ -305,13 +330,27 @@ function EtfTable({ cfg, onSg }) {
         const px = lag === 0 ? q.last : lag > 0 && lag <= 4 && ok(q.prev) ? q.prev : null;
         if (ok(px)) { disc = (px / nq.last - 1) * 100; nav = { v: nq.last, at: nq.lastDate, px, prior: lag > 0 }; }
       }
+      // No daily NAV: the last one in the accounts (equity ÷ shares), converted where it is in
+      // another currency than the price (PSH: dollars against a sterling price).
+      const rn = !e.nav && isCef(e) ? rnav[e.t] : null;
+      if (q && rn && ok(rn.nav) && ok(q.last)) {
+        const pc = major(q.currency || e.ccy || "USD");
+        const fxP = pc === "USD" ? 1 : quotes[`${pc}USD=X`]?.last, fxN = rn.ccy === "USD" ? 1 : quotes[`${rn.ccy}USD=X`]?.last;
+        const conv = pc !== rn.ccy;
+        if (!conv || (ok(fxP) && ok(fxN))) {
+          const navPx = conv ? rn.nav * fxN / fxP : rn.nav;
+          disc = (q.last / navPx - 1) * 100;
+          nav = { v: navPx, at: rn.date, px: q.last, reported: true, ccy: pc, raw: conv ? `${rn.ccy} ${rn.nav.toFixed(rn.nav < 10 ? 3 : 2)}` : null,
+            old: (Date.parse(q.lastDate) - Date.parse(rn.date)) / 86400000 > 200 };
+        }
+      }
       all.push({ ...e, q: lq, fd: f, fee: feeOf(e, f), yld: yldOf(f), thin: thinness(e, q, f), disc, nav });
     }
     // Each equity ETF variant knows its country's core fund (on the same exchange), for the fee comparison.
     const core = Object.fromEntries(all.filter(r => r.k === "core" && !isBond(r)).map(r => [mkt(r), r]));
     for (const r of all) if (!isBond(r) && !isCef(r) && r.k !== "core" && core[mkt(r)]) r.core = { t: core[mkt(r)].code || core[mkt(r)].t, fee: core[mkt(r)].fee.v };
     return { all, hidden };
-  }, [cfg.list, quotes, fund, long, meta.loaded]);
+  }, [cfg.list, quotes, fund, long, rnav, meta.loaded]);
 
   const spy = cfg.bench ? all.find(r => r.bench)?.q || null : null;
   const rel = cfg.bench && view.rel;
@@ -331,8 +370,8 @@ function EtfTable({ cfg, onSg }) {
   const vbtype = btypes.some(t => t.id === view.btype) ? view.btype : "all";
   const groupOpts = ["none", "region", "country", ...(showEq && showBd ? ["asset"] : []), ...(mixed ? ["structure"] : []), ...(asia ? ["exchange"] : [])];
   const groupBy = groupOpts.includes(view.groupBy) ? view.groupBy : "none";
-  // P/NAV only where NAVs exist (US closed-end funds) and CEFs are on.
-  const showDisc = struct !== "etf" && cfg.list.some(e => e.nav);
+  // P/NAV wherever closed-end funds are on.
+  const showDisc = struct !== "etf" && cfg.list.some(isCef);
 
   const shown = useMemo(() => {
     const s = search.trim().toLowerCase();
@@ -443,7 +482,7 @@ function EtfTable({ cfg, onSg }) {
       {(meta.qErr || meta.fErr || meta.lErr) && (
         <div style={{ ...smallMono(fs, C.red), marginBottom: 4 }}>⚠ {[meta.qErr && `Prices: ${meta.qErr}`, meta.fErr && `Fees: ${meta.fErr} — showing the checked figures`, meta.lErr && `3Y: ${meta.lErr}`].filter(Boolean).join(" · ")}</div>
       )}
-      {sg ? <DomicileNote fs={fs} /> : (
+      {!sg && (
         <div style={{ ...smallMono(fs, C.sub), margin: "3px 0 0", lineHeight: 1.5 }}>
           <span style={{ color: C.amber, fontWeight: 600 }}>All US-domiciled</span> — for a Singapore investor: 30% withholding on dividends (less on some bond interest); US estate tax above US$60k of all US assets <b>combined</b>.{" "}
           <button onClick={onSg} style={{ border: "none", background: "none", padding: 0, cursor: "pointer", fontFamily: MONO, fontSize: fs(9), color: C.blue, textDecoration: "underline dotted" }}>Irish equivalents →</button>
@@ -556,7 +595,7 @@ function EtfTable({ cfg, onSg }) {
               r: "Hover a row's name for the fund, issuer and index." }, "left")}
             {!narrow && head("region", "REGION", "Carson's regional labels: Dev. = developed, EM = emerging. Bond funds sit where their borrowers are.", "left")}
             {COLS.map(c => head(c.k, c.label, c.tip))}
-            {showDisc && head("disc", "P/NAV", { t: "Premium or discount to NAV, %", d: ["Closed-end funds only: price ÷ net asset value per share − 1", "Negative = a discount (buying the assets for less than they are worth); red = a premium", "NAV from Yahoo's daily NAV series, struck at the close; until today's is out, the previous close is used", "Blank where Yahoo carries no NAV (some funds publish weekly or monthly)"],
+            {showDisc && head("disc", "P/NAV", { t: "Premium or discount to NAV, %", d: ["Closed-end funds only: price ÷ net asset value per share − 1", "Negative = a discount (buying the assets for less than they are worth); red = a premium", "US funds: Yahoo's daily NAV series, struck at the close; until today's is out, the previous close is used", "In italics: the last NAV in the fund's accounts (equity ÷ shares, via Yahoo) — London trusts, S-REITs, business trusts. It drifts from the true NAV as markets move until the next report; hover for its date. Grey = over 200 days old", "Blank where neither exists"],
               r: "Judge a discount against the fund's own history, not in isolation." })}
             {head("yld", "YIELD", { t: "Distribution yield, %", d: ["Trailing 12 months of distributions ÷ price (Yahoo)", "For bond funds, the income the price columns leave out; for money-market funds, close to the whole return", "For closed-end funds the payout can include return of capital", "Zero for funds that reinvest rather than pay out (Acc share classes)"] })}
             {head("fee", "FEE", { t: "Expense ratio, % a year", d: "Yahoo's live net expense ratio where it carries one; otherwise the figure checked for this tab. Yahoo rarely has one for closed-end funds.", src: `Checked ${asia ? "Dec 2026" : FEES_CHECKED} · hover a fee for its source` })}
@@ -590,8 +629,8 @@ function EtfTable({ cfg, onSg }) {
       <div style={{ ...smallMono(fs), marginTop: 8, lineHeight: 1.6 }}>
         Prices: Yahoo Finance · SECONDARY-reliable{asia ? "; during Asian sessions the latest price is delayed (typically 15–20 minutes)" : ""}.
         {" "}{asia ? "Codes checked Dec 2026; fees where found (Japanese fees before consumption tax)." : `Fees checked ${FEES_CHECKED}; Yahoo's live figure used where it has one.`}
-        {showDisc && " CEF NAVs: Yahoo's daily NAV series (checked 10 Dec 2026)."}
-        {sg && ` Domicile from each fund's ISIN prefix or legal form, checked ${DOM_CHECKED} — confirm on the factsheet before buying. London trusts' discounts to NAV: the AIC (theaic.co.uk).`}
+        {showDisc && (rnavSyms.length ? " CEF NAVs: Yahoo's daily NAV series for US funds; for the rest, the last NAV in the accounts (Yahoo fundamentals), shown in italics." : " CEF NAVs: Yahoo's daily NAV series (checked 10 Dec 2026).")}
+        {sg && ` Domicile from each fund's ISIN prefix or legal form, checked ${DOM_CHECKED} — confirm on the factsheet before buying. Daily discounts for London trusts: the AIC (theaic.co.uk).`}
         {hidden.length > 0 && (
           <> {" · "}
             <button onClick={() => setShowHidden(x => !x)} aria-expanded={showHidden}
@@ -606,6 +645,7 @@ function EtfTable({ cfg, onSg }) {
           Not priced by Yahoo in the last 5 days (closed, renamed or delisted — or a Yahoo gap): {hidden.map(h => `${h.code ? `${h.code} ${h.xc}` : h.t} (${h.c}${h.k !== "core" || isBond(h) ? `, ${typeLabel(h)}` : ""}: ${h.why})`).join(" · ")}
         </div>
       )}
+      {sg && <DomicileNote fs={fs} />}
     </div>
   );
 }
@@ -617,7 +657,7 @@ function DomicileNote({ fs }) {
   const code = d => <b style={{ fontFamily: MONO, fontSize: fs(9.5), color: TIER_C[DOMS[d].tier] }}>{d}</b>;
   const cell = { padding: "3px 8px 3px 0", borderBottom: `1px solid ${C.line2}`, verticalAlign: "top" };
   return (
-    <div style={{ margin: "6px 0 2px", padding: "6px 10px", borderLeft: `3px solid ${C.amber}`, background: C.cream, borderRadius: 3 }}>
+    <div style={{ margin: "10px 0 2px", padding: "6px 10px", borderLeft: `3px solid ${C.amber}`, background: C.cream, borderRadius: 3 }}>
       <div style={txt}>
         <b style={{ color: C.ink }}>Domicile, not listing, decides the tax.</b> {code("IE")} for US and global equities (Acc share classes), {code("SG")} for Singapore and ASEAN,
         {" "}{code("HK")} for China, {code("GG")}/{code("JE")} for London closed-end funds; {code("GB")} trusts only in size; avoid {code("US")} and {code("JP")}.{" "}
@@ -699,7 +739,9 @@ function Row({ r, cols, narrow, fs, scales, rel, asia, sg, showDisc, mixed }) {
     src: feeSrc ? `${feeSrc.label} · ${feeSrc.tier}` : null,
   } : `${r.n} — no fee figure yet; Yahoo has not returned one.`;
   const info = typeInfo(r);
-  const discLine = ok(r.disc) ? `${r.disc < 0 ? "Discount" : "Premium"} to NAV ${Math.abs(r.disc).toFixed(1)}%: ${r.nav.prior ? "previous close" : "close"} ${r.nav.px.toFixed(2)} vs NAV ${r.nav.v.toFixed(2)} (${r.nav.at})` : null;
+  const discLine = !ok(r.disc) ? null : r.nav.reported
+    ? `${r.disc < 0 ? "Discount" : "Premium"} to last reported NAV ${Math.abs(r.disc).toFixed(1)}%: price ${r.nav.px.toFixed(2)} vs NAV ${r.nav.v.toFixed(2)}${r.nav.raw ? ` (${r.nav.raw} at today's FX)` : ""}, from the accounts to ${r.nav.at} — markets have moved since`
+    : `${r.disc < 0 ? "Discount" : "Premium"} to NAV ${Math.abs(r.disc).toFixed(1)}%: ${r.nav.prior ? "previous close" : "close"} ${r.nav.px.toFixed(2)} vs NAV ${r.nav.v.toFixed(2)} (${r.nav.at})`;
   const nameTip = {
     t: r.n,
     d: [`${r.i} · ${cef ? "strategy" : "index"}: ${r.x}`, ...(r.notes || []),
@@ -747,7 +789,8 @@ function Row({ r, cols, narrow, fs, scales, rel, asia, sg, showDisc, mixed }) {
         );
       })}
       {showDisc && (
-        <span role="cell" style={{ fontFamily: MONO, fontSize: fs(10), textAlign: "right", alignSelf: "center", color: !ok(r.disc) ? C.ghost : r.disc > 0 ? C.red : C.ink }}>
+        <span role="cell" style={{ fontFamily: MONO, fontSize: fs(10), textAlign: "right", alignSelf: "center", fontStyle: r.nav?.reported ? "italic" : "normal",
+          color: !ok(r.disc) ? C.ghost : r.nav.old ? C.faint : r.disc > 0 ? C.red : C.ink }}>
           {ok(r.disc) ? <Tip underline={false} tip={discLine}>{fmtDisc(r.disc)}</Tip> : cef ? "—" : ""}
         </span>
       )}
