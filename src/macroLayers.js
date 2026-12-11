@@ -84,6 +84,8 @@ const OPS = {
     const avg = mean(w);
     return w.every(x => Math.abs(x[1] / avg - 1) * 100 <= r.value);
   },
+  // each of the last `n` observations lower than the one before (n quarters running, for quarterly series)
+  falling_for_n: (p, r) => (p.length > r.n ? tail(p, r.n + 1).every((x, i, a) => !i || x[1] < a[i - 1][1]) : null),
   gte_for_n: (p, r) => (p.length >= r.n ? tail(p, r.n).every(x => x[1] >= r.value) : null),
   lte_for_n: (p, r) => (p.length >= r.n ? tail(p, r.n).every(x => x[1] <= r.value) : null),
   above_ma: (p, r) => (p.length >= r.window ? p.at(-1)[1] > mean(tail(p, r.window)) : null),

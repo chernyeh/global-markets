@@ -19,8 +19,10 @@ and stress-layer engine; it has no feed or API route of its own.
 - **Live gauges**: stress-layer indicators, filterable by region. Rows already on the Macro card (US HY and IG spreads,
   BIZD, alt managers, neoclouds, BDC and CoreWeave/Oracle hand-entry rows) keep counting towards their layers and
   signal 19. Of the rows added for this tab, two are **counted Layer 2 rows** (promoted 11 Dec 2026): **Euro
-  high-yield OAS** (bearish at +100bp in 20 sessions or above 500bp; all-clear lower 4 weeks running) and **US bank
-  CRE delinquency** (bearish at +20bp on the quarter or above 2.0%; all-clear lower than the quarter before). They
+  high-yield OAS** (bearish at +100bp in 20 sessions, +75bp in 63 sessions or above 500bp; all-clear lower 4 weeks
+  running) and **US bank CRE delinquency** (bearish at +20bp on the quarter or above 2.0%; all-clear lower two
+  quarters running). Both rules were tightened on 11 Dec 2026: the 3-month leg catches a slow grind wider, and a
+  single quarter's dip no longer counts as an all-clear. They
   change Layer 2's colour, count towards signal 19 and raise flip alerts. The rest are **Layer 1–2 detail** — shown
   on both tabs under their own fold, never counted, no flip alerts. All refi-row thresholds are this build's
   judgement, not the playbook spec's. To promote another, remove its `detail` flag in `src/data/macroLayers.js`.

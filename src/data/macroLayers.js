@@ -136,8 +136,8 @@ export const LAYER_INDICATORS = [
   // Refi wall — US commercial real estate
   // Counted (promoted 11 Dec 2026): no detail flag.
   { id: "L2.us_cre_dq", layer: 2, name: "US bank CRE delinquency", series: "creDq", show: "qoq",
-    bear: { any: [{ op: "chg_gt", window: 1, value: 0.2 }, { op: "gt", value: 2.0 }] }, clear: { op: "chg_lt", window: 1, value: 0 },
-    bearText: "+20bp on the quarter, or above 2.0%", clearText: "lower than the quarter before",
+    bear: { any: [{ op: "chg_gt", window: 1, value: 0.2 }, { op: "gt", value: 2.0 }] }, clear: { op: "falling_for_n", n: 2 },
+    bearText: "+20bp on the quarter, or above 2.0%", clearText: "lower two quarters running (tightened 11 Dec 2026 — one dip is noise)",
     note: "Commercial real estate loans (ex farmland) 30+ days past due or non-accrual, all US commercial banks (Fed, via FRED DRCRELEXFACBS). Quarterly, ≈8 weeks after quarter end." },
   { id: "L2.us_cre_sloos", layer: 2, name: "Banks tightening CRE standards", series: "creSloos", show: "qoq", detail: true,
     bear: { op: "gt", value: 20 }, clear: { op: "lt", value: 0 },
@@ -148,7 +148,10 @@ export const LAYER_INDICATORS = [
   basket("L2.kre", 2, "Regional banks (KRE)", "kre", "SPDR S&P Regional Banking ETF. Banks hold $396bn (21%) of the 2026 CRE maturities (MBA)."),
   // Refi wall — Europe and Asia-Pacific
   // Counted (promoted 11 Dec 2026): detail switched off.
-  { ...spread("L2.eu_hy", "Euro high-yield OAS", "euHyOas", 100, 500, "ICE BofA Euro High Yield Index option-adjusted spread, via FRED (BAMLHE00EHYIOAS). Same rules as the US high-yield row."), detail: false },
+  // Bearish rule widened 11 Dec 2026 to catch a slow grind (+75bp over ≈3 months), not only a 20-session jump.
+  { ...spread("L2.eu_hy", "Euro high-yield OAS", "euHyOas", 100, 500, "ICE BofA Euro High Yield Index option-adjusted spread, via FRED (BAMLHE00EHYIOAS). The US high-yield row's rules plus a 3-month leg for a slow grind."), detail: false,
+    bear: { any: [{ op: "chg_gt", window: 20, value: 100 }, { op: "chg_gt", window: 63, value: 75 }, { op: "gt", value: 500 }] },
+    bearText: "+100bp in 20 sessions, +75bp in 63 sessions (≈3 months), or above 500bp" },
   basket("L2.eu_prop", 2, "European property (EW)", "euProp", "Vonovia, Aroundtown, LEG (Germany), SBB (Sweden), Unibail-Rodamco-Westfield and Landsec, equal weight in local currency: Europe's most refinancing-exposed listed landlords."),
   basket("L2.eu_alts", 2, "European private-markets managers (EW)", "euAlts", "ICG, CVC, EQT and Tikehau, equal weight in local currency: Europe's listed private-credit and buyout managers."),
   spread("L2.asia_ig", "Asia EM corporate OAS", "asiaOas", 30, 200, "ICE BofA Asia Emerging Markets Corporate Plus Index OAS, via FRED (BAMLEMRACRPIASIAOAS) — mostly investment grade, so the thresholds are tighter."),
