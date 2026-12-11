@@ -27,10 +27,12 @@
 //   baseline            { v, date, tag } — the spec's reading on 27 Nov (manual rows)
 //
 // Layer field detailLabel names the fold its detail rows sit under. The refi-wall
-// rows (L1.us_dc … L2.cmbs_dq, added 10 Dec 2026 for the 🧱 Refi wall tab) are
+// rows (L1.us_dc … L2.au_pc, added 10 Dec 2026 for the 🧱 Refi wall tab) are
 // detail: shown on both tabs, never counted in a layer's colour or in rule 19.
-// Their thresholds are this build's judgement, not the spec's — illustrative.
-// To let one count, remove its detail flag (it then also raises flip alerts).
+// Two were promoted to counted rows on 11 Dec 2026 at the user's request —
+// L2.eu_hy and L2.us_cre_dq: they count in Layer 2's colour and rule 19 and
+// raise flip alerts. All refi-wall thresholds are this build's judgement, not
+// the spec's — illustrative. To let another count, remove its detail flag.
 
 export const LAYERS = [
   { n: 1, id: "L1", name: "AI credit", lead: "the fuse · weeks to months ahead",
@@ -40,7 +42,7 @@ export const LAYERS = [
     detailLabel: "DATA-CENTRE LANDLORDS (REFI WALL TAB) · DETAIL, NOT COUNTED IN THE COLOUR" },
   { n: 2, id: "L2", name: "Private credit & lenders", lead: "1–3 quarters ahead",
     tip: { t: "Layer 2 · Private credit and lenders", d: "Listed BDCs, the alternative managers that run private-credit funds, and US credit spreads.",
-      w: "Redemption queues, marks and spreads show whether AI-credit stress is spreading to the funds and banks that lend to it.",
+      w: "Redemption queues, marks and spreads show whether AI-credit stress is spreading to the funds and banks that lend to it. Since 11 Dec 2026 the euro high-yield spread and US bank CRE delinquency count here too.",
       r: "Tender requests and non-accruals come from filings (entered by hand, Phase B)." },
     detailLabel: "REFI WALL · CRE AND NON-US CREDIT · DETAIL, NOT COUNTED IN THE COLOUR" },
   { n: 3, id: "L3", name: "Price of money", lead: "6–9 months ahead (Jun–Sep 2027)",
@@ -132,7 +134,8 @@ export const LAYER_INDICATORS = [
   manual("L2.cmbs_dq", 2, "US CMBS delinquency (Trepp)", "above the 8.02% September peak, or +25bp in a month", "below 7.0%",
     { baseline: { v: "7.73% Nov, 2nd monthly fall; peak 8.02% Sep", date: null, tag: T_REL }, src: "Trepp monthly delinquency report (≈ first week of the month), via CRE Daily / MBA Newslink" }),
   // Refi wall — US commercial real estate
-  { id: "L2.us_cre_dq", layer: 2, name: "US bank CRE delinquency", series: "creDq", show: "qoq", detail: true,
+  // Counted (promoted 11 Dec 2026): no detail flag.
+  { id: "L2.us_cre_dq", layer: 2, name: "US bank CRE delinquency", series: "creDq", show: "qoq",
     bear: { any: [{ op: "chg_gt", window: 1, value: 0.2 }, { op: "gt", value: 2.0 }] }, clear: { op: "chg_lt", window: 1, value: 0 },
     bearText: "+20bp on the quarter, or above 2.0%", clearText: "lower than the quarter before",
     note: "Commercial real estate loans (ex farmland) 30+ days past due or non-accrual, all US commercial banks (Fed, via FRED DRCRELEXFACBS). Quarterly, ≈8 weeks after quarter end." },
@@ -144,7 +147,8 @@ export const LAYER_INDICATORS = [
   basket("L2.us_cre_lend", 2, "US CRE lenders (EW)", "usCreLend", "Blackstone Mortgage Trust, Apollo Commercial RE Finance and Starwood Property Trust, equal weight: transitional CRE loans that need extensions or refinancing."),
   basket("L2.kre", 2, "Regional banks (KRE)", "kre", "SPDR S&P Regional Banking ETF. Banks hold $396bn (21%) of the 2026 CRE maturities (MBA)."),
   // Refi wall — Europe and Asia-Pacific
-  spread("L2.eu_hy", "Euro high-yield OAS", "euHyOas", 100, 500, "ICE BofA Euro High Yield Index option-adjusted spread, via FRED (BAMLHE00EHYIOAS). Same rules as the US high-yield row."),
+  // Counted (promoted 11 Dec 2026): detail switched off.
+  { ...spread("L2.eu_hy", "Euro high-yield OAS", "euHyOas", 100, 500, "ICE BofA Euro High Yield Index option-adjusted spread, via FRED (BAMLHE00EHYIOAS). Same rules as the US high-yield row."), detail: false },
   basket("L2.eu_prop", 2, "European property (EW)", "euProp", "Vonovia, Aroundtown, LEG (Germany), SBB (Sweden), Unibail-Rodamco-Westfield and Landsec, equal weight in local currency: Europe's most refinancing-exposed listed landlords."),
   basket("L2.eu_alts", 2, "European private-markets managers (EW)", "euAlts", "ICG, CVC, EQT and Tikehau, equal weight in local currency: Europe's listed private-credit and buyout managers."),
   spread("L2.asia_ig", "Asia EM corporate OAS", "asiaOas", 30, 200, "ICE BofA Asia Emerging Markets Corporate Plus Index OAS, via FRED (BAMLEMRACRPIASIAOAS) — mostly investment grade, so the thresholds are tighter."),

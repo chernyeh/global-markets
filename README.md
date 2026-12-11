@@ -8,7 +8,7 @@ and stress-layer engine; it has no feed or API route of its own.
 
 - **Bottom line** (`src/refiWall.js`, no model): where stress is showing (the red cells and why), whether spreads are
   widening by region (US HY, Euro HY, Asia EM corporates, EM HY; "widening" = +25bp in a month), whether it changes the
-  playbook (signal 19), and the reports due in the next 75 days plus any map cell past its re-read date.
+  playbook (signal 19, and whether the two counted refi rows are bearish), and the reports due in the next 75 days plus any map cell past its re-read date.
 - **The wall** (`src/data/refiWall.js`, static, reviewed 10 Dec 2026): one cell per asset class × region with the
   size of the wall, a *compared to what* line, the stress reading, the cell's gauges as status icons, numbered source
   links coloured by tier (`[1·P]` PRIMARY, `R` SECONDARY-reliable, `U` SECONDARY-unverified) and the date to re-read
@@ -18,9 +18,12 @@ and stress-layer engine; it has no feed or API route of its own.
   DayOne's Johor loan, Oracle's Michigan financing) the cell says so rather than picking one.
 - **Live gauges**: stress-layer indicators, filterable by region. Rows already on the Macro card (US HY and IG spreads,
   BIZD, alt managers, neoclouds, BDC and CoreWeave/Oracle hand-entry rows) keep counting towards their layers and
-  signal 19. The rows added for this tab are **Layer 1–2 detail** — shown on both tabs under their own fold, never
-  counted in a layer's colour or in signal 19, and raising no flip alerts — because their thresholds are this build's
-  judgement, not the playbook spec's. To make one count, remove its `detail` flag in `src/data/macroLayers.js`.
+  signal 19. Of the rows added for this tab, two are **counted Layer 2 rows** (promoted 11 Dec 2026): **Euro
+  high-yield OAS** (bearish at +100bp in 20 sessions or above 500bp; all-clear lower 4 weeks running) and **US bank
+  CRE delinquency** (bearish at +20bp on the quarter or above 2.0%; all-clear lower than the quarter before). They
+  change Layer 2's colour, count towards signal 19 and raise flip alerts. The rest are **Layer 1–2 detail** — shown
+  on both tabs under their own fold, never counted, no flip alerts. All refi-row thresholds are this build's
+  judgement, not the playbook spec's. To promote another, remove its `detail` flag in `src/data/macroLayers.js`.
 - **Price tables** (US / Europe / Asia-Pacific) and a **report calendar** of the releases that revise the map (MBA,
   S&P, Fed SLOOS, Trepp, BDC 10-Ks, OECD, ADB, IMF, Fed and ECB stability reports, Bayes).
 

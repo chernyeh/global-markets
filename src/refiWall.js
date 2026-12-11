@@ -74,11 +74,12 @@ export function refiBottomLine({ wall, S = {}, results = {}, today }) {
   // 3. Does it change the playbook?
   const s19 = results.s19;
   rows.push({ id: "playbook", q: "Does it change the playbook?",
-    a: s19?.status === "met" ? "Yes — signal 19 (cut or hedge) is met" : "No — the refi rows inform, they don't trigger",
+    a: s19?.status === "met" ? "Yes — signal 19 (cut or hedge) is met" : s19?.status === "partial" ? "Not yet — signal 19 is one reading away" : "No — signal 19 is not close",
     tone: s19?.status === "met" ? "bad" : s19?.status === "partial" ? "warn" : "neutral",
-    detail: `Signal 19: ${s19?.short ? s19.short.split(" · ")[0] : "—"} Layer 1–2 indicators bearish (counted rows only). The CRE and non-US rows are Layer 1–2 detail: shown on the Macro card, not counted.`,
-    tip: { t: "Why the refi rows don't count", d: "Signal 19 is your playbook's AI and private-credit cluster rule. The rows added for this tab (CRE, Europe, Asia-Pacific, data-centre landlords) carry this build's illustrative thresholds, not the spec's, so they are shown without changing the rule.",
-      w: "To make one count, remove its detail flag in src/data/macroLayers.js — it then also raises flip alerts and Telegram pushes." } });
+    detail: `Signal 19: ${s19?.short ? s19.short.split(" · ")[0] : "—"} Layer 1–2 indicators bearish in 30 days. From this tab, Euro high yield and US bank CRE delinquency count (${[["L2.eu_hy", "Euro HY"], ["L2.us_cre_dq", "CRE delinquency"]].map(([id, n]) => `${n} ${(s19?.hits || []).includes(id) ? "bearish" : "not bearish"}`).join(", ")}); the other refi rows are shown, not counted.`,
+    tip: { t: "Which refi rows count", d: "Signal 19 is your playbook's AI and private-credit cluster rule: 3 or more Layer 1–2 indicators bearish within 30 days. Euro high yield and US bank CRE delinquency were promoted to counted Layer 2 rows on 11 Dec 2026; the other rows added for this tab (CRE baskets, Asia-Pacific, data-centre landlords) are detail.",
+      w: "Counted rows also change Layer 2's colour and raise flip alerts (Telegram from the server check). To promote another, remove its detail flag in src/data/macroLayers.js.",
+      r: "Thresholds for the refi rows are this build's judgement, illustrative — not the playbook spec's." } });
 
   // 4. What's next?
   const upcoming = REFI_CALENDAR.filter(e => e.date >= today && (dayMs(e.date) - dayMs(today)) / DAY <= 75);

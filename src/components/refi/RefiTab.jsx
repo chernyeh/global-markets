@@ -133,7 +133,7 @@ function Gauges({ wall, pick, setPick, region, setRegion, fs, narrow }) {
   return (
     <div style={{ ...card, padding: "12px 14px", marginBottom: 14 }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginBottom: 4 }}>
-        <span style={kickerStyle(fs)}>LIVE GAUGES<InfoTip tip={{ t: "Live gauges", d: "The readings behind the map's colours — stress-layer indicators evaluated once for both tabs (src/macroLayers.js). Rows that were already on the Macro card (US high-yield and IG spreads, BIZD, alt managers, neoclouds) count towards the layers and signal 19; the rows added for this tab are Layer 1–2 detail and do not.",
+        <span style={kickerStyle(fs)}>LIVE GAUGES<InfoTip tip={{ t: "Live gauges", d: "The readings behind the map's colours — stress-layer indicators evaluated once for both tabs (src/macroLayers.js). Rows that were already on the Macro card (US high-yield and IG spreads, BIZD, alt managers, neoclouds) and two promoted from this tab (Euro high yield, US bank CRE delinquency) count towards the layers and signal 19; the other rows added for this tab are Layer 1–2 detail and do not.",
           r: "Bearish and all-clear rules are written out on each row; the thresholds for the new rows are this build's judgement, illustrative. ◇ = entered by hand (Phase B), shown with its last public reading." }} /></span>
         <span style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
           {[{ id: "all", label: "All" }, ...REGIONS].map(R => (
