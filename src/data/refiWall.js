@@ -210,7 +210,7 @@ export const WALL = {
 
   // ── AI and data centres ───────────────────────────────────────────────────
   "ai:us": {
-    size: "Hyperscaler bonds ≈$159bn issued in 2026 (+47%)",
+    size: "Hyperscalers ≈$300bn of bonds in 2026, ≈$440bn forecast for 2027",
     ctx: "Long-dated (to 2049–65) — the risk is takeouts, GPU collateral and neocloud high yield, not maturities",
     stress: "CoreWeave bond spreads peaked at 1,195bp (Oct 2026)",
     points: [
@@ -218,6 +218,8 @@ export const WALL = {
       "Oracle-leased sites in Texas and Wisconsin: ≈$38bn of construction debt; banks reportedly struggled to place it in April",
       "CoreWeave: ≈$35bn of debt, ≈80% secured on GPUs; Moody's rated an $8.5bn GPU-backed delayed-draw loan A3",
       "US data-centre ABS ≈$25bn a year",
+      "Issuance, not maturities: ≈$300bn of direct global bonds from the five hyperscalers in 2026 (Goldman) against ≈$121bn in 2025 and ≈$28bn a year in 2020–24 (BofA, US dollar IG only) — scopes differ",
+      "2027 is split: Goldman ≈$440bn global; Citi, Barclays and BofA expect US-dollar supply to fall 10–20% as some moves to other currencies",
       "Deal sizes conflict between sources (Oracle's Michigan financing: $10bn, $14bn or $16bn) — check filings before relying on one",
     ],
     refs: [
@@ -225,6 +227,7 @@ export const WALL = {
       { t: "Motion and Madness: AI debt in October 2026", url: "https://www.motionandmadness.com/p/ai-debt-in-october-2026-how-the-buildout", tier: U, date: "2026-10" },
       { t: "Core Insights: data-centre debt structure 2026", url: "https://www.coradvisors.net/2026/12/ai-data-center-financing-debt-structure-2026.html", tier: U, date: "2026-12" },
       { t: "IMF Global Financial Stability Report, Oct 2026", url: "https://www.imf.org/en/publications/gfsr/issues/2026/10/13/global-financial-stability-report-october-2026", tier: P, date: "2026-10-13" },
+      { t: "The Edge (Bloomberg): tech bond supply in 2027", url: "https://theedgemalaysia.com/node/828617", tier: R, date: "2026-12-06" },
     ],
     next: { date: "2027-02-25", approx: true, what: "Hyperscaler and Nvidia Q4 results (late Jan–Feb)" },
     gauges: ["L1.neo_basket", "L1.us_dc", "L1.crwv_bond", "L1.orcl_cds"],
@@ -289,3 +292,91 @@ export const REFI_CALENDAR = [
 // Real Assets) have no free feed: their public summaries are entered by hand
 // into the cells above and the Layer 1–2 manual rows.
 export const PAID_SOURCES = "Trepp, PitchBook LCD, 9fin, Octus and MSCI Real Assets have no free feed — their public summaries are entered by hand.";
+
+// ── The wall in numbers: what falls due each year ──────────────────────────
+// Annual buckets only: free maturity schedules are published by year (MBA,
+// S&P, Colliers). Quarterly or monthly schedules exist only in paid sets
+// (Trepp, PitchBook LCD, S&P Capital IQ). Each bar is the figure as published
+// at the time (a survey's own vintage), so a later year's bar can grow as
+// loans are extended into it — the ghost outline shows that for US CRE 2024.
+// kind: "act" published figure · "avg" an average we derived (shown hatched)
+//       · "fcst" a forecast (hatched).
+export const WALL_CHARTS = [
+  {
+    id: "us_cre", cell: "cre:us", unit: "$bn", fmt: v => `$${v}bn`,
+    title: "US commercial and multifamily mortgages maturing",
+    sub: "MBA survey, each year as published that February",
+    bars: [
+      { x: "2024", v: 929, ghost: 659, note: "20% of $4.7tn outstanding. At end-2022 only $659bn was scheduled for 2024 (outline): the gap is 2023 loans extended into 2024" },
+      { x: "2025", v: 957, note: "20% of $4.8tn outstanding; +3% on 2024" },
+      { x: "2026", v: 875, note: "17% of $5.0tn; −9% on 2025. Banks $396bn, CMBS/CLO/ABS $200bn, life insurers $76bn, agencies $39bn" },
+      { x: "2027", v: 652, note: "≈13% of $5.0tn (our division). As scheduled at end-2025 — extensions out of 2026 will add to it, as they did to 2024" },
+    ],
+    take: "The peak has passed on paper, but 2024's bar was 41% above what was scheduled two years earlier — watch whether 2027 grows the same way.",
+    refs: [
+      { t: "MBA, Feb 2024", url: "https://www.mba.org/news-and-research/newsroom/news/2024/02/12/20-percent-of-commercial-and-multifamily-mortgage-balances-mature-in-2024", tier: P, date: "2024-02-12" },
+      { t: "MBA, Feb 2025", url: "https://mba.org/news-and-research/newsroom/news/2025/02/10/20-percent-of-commercial-and-multifamily-mortgage-balances-mature-in-2025", tier: P, date: "2025-02-10" },
+      { t: "MBA, Feb 2026", url: "https://www.mba.org/news-and-research/newsroom/news/2026/02/09/17-percent-of-commercial-and-multifamily-mortgage-balances-to-mature-in-2026", tier: P, date: "2026-02-09" },
+    ],
+  },
+  {
+    id: "eu_cre", cell: "cre:eu", unit: "€bn", fmt: v => `€${v}bn`,
+    title: "European commercial real-estate loans maturing",
+    sub: "Two studies with different scopes — read the levels, not the year-on-year",
+    bars: [
+      { x: "2025", v: 130, note: "≈€130bn (Authority, secondary — unverified)" },
+      { x: "2026", v: 185, note: "≈€185bn, the peak year in Colliers' work" },
+      { x: "26–28", v: 206, kind: "avg", note: "Average a year of ≈€617bn due 2026–28, with ≈€74bn (12%) unfunded (Authority — unverified; our division by three)" },
+    ],
+    take: "Smaller than the US wall ($875bn due 2026), but it refinances from ≈1% coupons (Germany 1.08% in 2026), so the jump in interest cost per loan is larger.",
+    refs: [
+      { t: "Colliers: maturity wall", url: "https://www.colliers.com/en-pt/countries/portugal/success-cases/debt-advisory-maturity-wall-refinancing-risk-upon-geopolitical-tensions", tier: R, date: "2026" },
+      { t: "Authority: European real-estate maturity wall", url: "https://www.authority.inc/intelligence/european-real-estate-maturity-wall", tier: U, date: "2026" },
+    ],
+  },
+  {
+    id: "ai_bonds", cell: "ai:us", unit: "$bn", fmt: v => `$${v}bn`,
+    title: "Hyperscaler bond issuance (borrowing, not maturities)",
+    sub: "Alphabet, Amazon, Meta, Microsoft, Oracle — scopes differ, see each bar",
+    bars: [
+      { x: "2020–24", v: 28, kind: "avg", note: "Average a year, US-dollar investment grade (BofA via Reuters)" },
+      { x: "2025", v: 121, note: "US-dollar investment grade (BofA via Reuters)" },
+      { x: "2026", v: 300, note: "≈$300bn direct global issuance, all currencies (Goldman Sachs, Dec 2026) — wider scope than the bars to its left" },
+      { x: "2027F", v: 440, kind: "fcst", note: "Goldman forecast, global. Citi, Barclays and BofA expect US-dollar supply to fall 10–20% — the debt may move to other currencies rather than shrink" },
+    ],
+    take: "AI debt is a borrowing wall, not a maturity wall: these bonds run to 2049–65. The refinancing risk sits in construction loans and GPU-backed credit that need a takeout.",
+    refs: [
+      { t: "Reuters via Yahoo: hyperscalers drive US issuance", url: "https://finance.yahoo.com/news/ai-hyperscalers-drive-higher-us-225314460.html", tier: R, date: "2025–26" },
+      { t: "The Edge (Bloomberg): tech bond supply in 2027", url: "https://theedgemalaysia.com/node/828617", tier: R, date: "2026-12-06" },
+    ],
+  },
+  {
+    id: "rated_corp", cell: "corp:us", unit: "$tn", fmt: v => `$${v}tn`, horizontal: true,
+    title: "Rated corporate debt due 2025–29, by region",
+    sub: "S&P Global Ratings, financial and non-financial, ≈$12.4tn in all",
+    bars: [
+      { x: "US", v: 5.9, note: "48% of the total" },
+      { x: "Europe", v: 4.5, note: "36%" },
+      { x: "Rest of world", v: 1.9, note: "15%" },
+    ],
+    take: "≈$9.0tn of the $12.4tn is investment grade. Speculative-grade non-financials peak later: $588bn due 2028, ≈$902bn in 2031 (S&P, Oct 2026, via secondary).",
+    refs: [
+      { t: "S&P Global, corporate debt maturities through 2029", url: "https://investorfactbook.spglobal.com/sp-global-ratings/global-corporate-debt-maturities-through-2029/", tier: P, date: "2025" },
+    ],
+  },
+];
+
+// ── Debt outstanding, quarter by quarter (live) ────────────────────────────
+// The stock, not the schedule: how much is owed and whether lenders are still
+// adding to it. Series are in the Macro registry (group "refi").
+export const DEBT_STOCK = [
+  { id: "creLoans", cell: "cre:us", ccy: "$", title: "US bank CRE loans", sub: "Fed H.8, all commercial banks, monthly",
+    read: "Banks hold ≈$396bn of the 2026 CRE maturities. Growth below ≈1% a quarter means banks are extending, not adding." },
+  { id: "ndfiLoans", cell: "pc:us", ccy: "$", title: "US bank loans to non-bank lenders", sub: "Fed H.8 — private credit, BDCs, funds, mortgage REITs",
+    read: "How banks fund private credit. Fast growth = leverage building outside banks; a fall = the back-leverage being pulled.",
+    breaks: { "2025Q1": "† Jan 2025 alone added ≈$210bn (+17% in a month). Most likely a reporting reclassification of existing loans rather than new lending — our reading, not confirmed against the H.8 release notes. It inflates 2025's growth." } },
+  { id: "nfcDebt", cell: "corp:us", ccy: "$", title: "US corporate debt (bonds + loans)", sub: "Fed Z.1, non-financial companies, quarterly",
+    read: "The whole corporate stock. Quarterly, ≈10 weeks after the quarter ends." },
+  { id: "ezNfcLoans", cell: "corp:eu", ccy: "€", title: "Euro-area bank loans to companies", sub: "ECB, MFI loans to non-financial corporations, monthly",
+    read: "Europe funds companies through banks more than bonds — this is the main channel, CRE included." },
+];
