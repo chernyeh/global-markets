@@ -9,7 +9,7 @@ import { C, MONO, SERIF, card, kickerStyle, smallMono, useFs, useNarrow, chipBtn
 import { fmtDate, fmtStamp } from "../../macroFormat.js";
 import { REGIONS, ASSETS, REFI_CALENDAR, WALL_REVIEWED, PAID_SOURCES } from "../../data/refiWall.js";
 import { evaluateWall, refiBottomLine } from "../../refiWall.js";
-import { WallCharts, StockCharts } from "./RefiCharts.jsx";
+import { WallCharts, StockCharts, AheadCard } from "./RefiCharts.jsx";
 
 // 🧱 Refi wall: who has to refinance, where, and whether it is getting done.
 // Conclusions first (bottom line), then the map — asset class × region, each
@@ -21,7 +21,6 @@ import { WallCharts, StockCharts } from "./RefiCharts.jsx";
 
 const localDay = ms => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const TIER_SHORT = { PRIMARY: "P", "SECONDARY-reliable": "R", "SECONDARY-unverified": "U" };
-const short = name => name.replace(/ \(EW\)$/, "");
 const cellName = key => { const [a, r] = key.split(":"); return `${REGIONS.find(x => x.id === r)?.label || r} ${ASSETS.find(x => x.id === a)?.short || a}`; };
 
 const PANELS = [
@@ -39,24 +38,18 @@ const PANELS = [
       r: "Baskets are equal weight in local currency." } },
 ];
 
-function Refs({ refs, fs }) {
-  return (
-    <span style={{ display: "inline-flex", flexWrap: "wrap", gap: "0 6px" }}>
-      {refs.map((r, i) => (
-        <a key={i} href={r.url} target="_blank" rel="noopener noreferrer" title={`${r.t} · ${r.tier} · ${r.date}`}
-          style={{ fontFamily: MONO, fontSize: fs(8.5), color: TIER_COLOR[r.tier] || C.mute, textDecoration: "none", whiteSpace: "nowrap" }}>
-          [{i + 1}·{TIER_SHORT[r.tier] || "?"}]
-        </a>
-      ))}
-    </span>
-  );
-}
 
-// One cell of the map: size, compared to what, the stress reading, its live
-// gauges as one line of status icons, sources and when to re-read it.
+// One cell of the map, kept to what the market watches: the size of the wall,
+// the one reading that matters (with its perspective), and the cell's gauges as
+// icon counts. Hover the size for the context; click for the facts, sources
+// and gauges below.
 function Cell({ c, fs, active, onPick }) {
   const t = TONE[c.tone] || TONE.na;
-  const tip = { t: `${c.region.label} · ${c.asset.label}`, d: c.points, r: c.refs.map((r, i) => `[${i + 1}] ${r.t} (${r.tier}, ${r.date})`).join(" · ") };
+  const tip = { t: `${c.region.label} · ${c.asset.label}`, d: [c.ctx, ...c.points.slice(0, 2)], r: "Click for all the facts, sources and live gauges." };
+  const live = c.items.filter(x => x.ind.feed !== "manual");
+  const n = k => live.filter(x => x.status === k).length;
+  const manual = c.items.length - live.length;
+  const counts = [["▼", n("bearish"), ST.bearish?.color], ["▲", n("all_clear"), ST.all_clear?.color], ["○", n("neutral"), C.mute], ["◇", manual, C.goldDark]].filter(([, k]) => k);
   return (
     <div onClick={onPick} role="button" tabIndex={0} aria-pressed={active} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick(); } }}
       style={{ borderStyle: "solid", borderColor: active ? C.ink : C.line, borderWidth: 1, boxShadow: `inset 3px 0 0 ${t.color}`, paddingLeft: 10, borderRadius: 6, paddingTop: 6, paddingRight: 8, paddingBottom: 6, background: active ? C.cream : C.card,
@@ -64,21 +57,35 @@ function Cell({ c, fs, active, onPick }) {
       <Tip tip={tip}>
         <span style={{ fontFamily: SERIF, fontSize: fs(12.5), fontWeight: 600, color: C.ink, lineHeight: 1.3 }}>{c.size}</span>
       </Tip>
-      <span style={{ fontFamily: MONO, fontSize: fs(9), color: C.sub, lineHeight: 1.4 }}>{c.ctx}</span>
-      <span style={{ fontFamily: SERIF, fontSize: fs(11.5), color: C.ink, lineHeight: 1.35 }}>{c.stress}</span>
-      <span style={{ display: "flex", flexWrap: "wrap", gap: "0 8px", fontFamily: MONO, fontSize: fs(9), lineHeight: 1.5, minWidth: 0 }}>
-        {c.items.length ? c.items.map(x => {
-          const manual = x.ind.feed === "manual";
-          const s = manual ? { icon: "◇", color: C.goldDark } : ST[x.status] || ST.na;
-          return <span key={x.id} style={{ minWidth: 0, overflowWrap: "anywhere" }}><span style={{ color: s.color }}>{s.icon}</span> <span style={{ color: manual ? C.mute : C.ink }}>{short(x.ind.name)}</span></span>;
-        }) : <span style={{ color: C.faint }}>{c.none || "no gauge"}</span>}
-      </span>
-      <span style={{ display: "flex", justifyContent: "space-between", gap: 6, flexWrap: "wrap", marginTop: "auto", paddingTop: 2 }}>
-        <Refs refs={c.refs} fs={fs} />
-        <span style={{ fontFamily: MONO, fontSize: fs(8.5), color: c.due ? C.red : C.faint, whiteSpace: "nowrap" }}>
-          {c.due ? "⏰ re-read: " : "next "}{c.next.approx ? "≈" : ""}{fmtDate(c.next.date)}
+      <span style={{ fontFamily: SERIF, fontSize: fs(11.5), color: C.sub, lineHeight: 1.35 }}>{c.stress}</span>
+      <span style={{ display: "flex", justifyContent: "space-between", gap: 6, flexWrap: "wrap", marginTop: "auto", paddingTop: 2, fontFamily: MONO, fontSize: fs(9) }}>
+        <span title="live gauges: ▼ bearish · ▲ all-clear · ○ neutral · ◇ by hand">
+          {counts.length ? counts.map(([ic, k, col]) => <span key={ic} style={{ marginRight: 7 }}><span style={{ color: col }}>{ic}</span> {k}</span>) : <span style={{ color: C.faint }}>no gauge</span>}
         </span>
+        {c.due && <span style={{ color: C.red, whiteSpace: "nowrap" }}>⏰ re-read {c.next.approx ? "≈" : ""}{fmtDate(c.next.date)}</span>}
       </span>
+    </div>
+  );
+}
+
+// The picked cell's facts: context, supporting points, sources, next re-read.
+function CellDetail({ c, fs }) {
+  return (
+    <div style={{ background: C.cream, borderRadius: 6, padding: "7px 10px", margin: "4px 0 6px" }}>
+      <div style={{ fontFamily: SERIF, fontSize: fs(12), color: C.ink, lineHeight: 1.4 }}><b>{c.size}.</b> {c.ctx}</div>
+      <ul style={{ margin: "3px 0 0", paddingLeft: 16, fontFamily: SERIF, fontSize: fs(11.5), color: C.sub, lineHeight: 1.4 }}>
+        {c.points.map((p, i) => <li key={i}>{p}</li>)}
+      </ul>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", marginTop: 4 }}>
+        <span style={{ display: "inline-flex", flexWrap: "wrap", gap: "0 10px" }}>
+          {c.refs.map((r, i) => (
+            <a key={i} href={r.url} target="_blank" rel="noopener noreferrer" style={{ fontFamily: MONO, fontSize: fs(9), color: TIER_COLOR[r.tier] || C.mute, textDecoration: "none" }}>
+              [{i + 1}·{TIER_SHORT[r.tier] || "?"}] {r.t}
+            </a>
+          ))}
+        </span>
+        <span style={{ ...smallMono(fs, c.due ? C.red : C.mute) }}>{c.due ? "⏰ re-read: " : "next: "}{c.next.approx ? "≈" : ""}{fmtDate(c.next.date)} · {c.next.what}</span>
+      </div>
     </div>
   );
 }
@@ -149,6 +156,7 @@ function Gauges({ wall, pick, setPick, region, setRegion, fs, narrow }) {
           <span>INDICATOR</span><span>NOW</span><span>6M</span><span>STATUS</span><span style={{ color: C.red }}>▼ BEARISH WHEN</span><span style={{ color: C.green }}>▲ ALL-CLEAR WHEN</span>
         </div>
       )}
+      {pick && <CellDetail c={wall.cells[pick]} fs={fs} />}
       {groups.map(c => {
         const live = c.items.filter(x => x.ind.feed !== "manual"), manual = c.items.filter(x => x.ind.feed === "manual");
         const t = TONE[c.tone] || TONE.na;
@@ -232,14 +240,15 @@ export default function RefiTab({ m }) {
         <BottomLine rows={rows} />
       </div>
 
+      <AheadCard S={S} indicators={layers?.indicators || {}} fs={fs} />
       <WallCharts fs={fs} />
       <StockCharts S={S} fs={fs} />
 
       <div style={{ ...card, padding: "12px 14px", marginBottom: 14 }}>
         <div style={{ ...kickerStyle(fs), marginBottom: 6 }}>THE WALL · ASSET CLASS × REGION<InfoTip tip={{ t: "The map",
-          d: ["Size: what is due, from the latest published study (static — re-read on the report calendar below)", "Second line: compared to what — share of the stock, change on the year before",
-            "Third line: the stress reading", "Icons: the cell's live gauges (▼ bearish · ▲ all-clear · ○ neutral · ◇ by hand)", "[1·P] links: sources, coloured by tier"],
-          r: "The left border is the cell's colour from its live gauges. Click a cell to list its gauges below; hover the size for the supporting facts." }} /></div>
+          d: ["First line: what is due, from the latest published study (static — re-read on the report calendar below)", "Second line: the reading the market is watching, with its perspective",
+            "Counts: the cell's live gauges (▼ bearish · ▲ all-clear · ○ neutral · ◇ by hand)"],
+          r: "The left border is the cell's colour from its live gauges. Hover the size for context; click a cell for the facts, sources (coloured by tier) and its gauges below." }} /></div>
         <WallMap wall={wall} pick={pick} setPick={setPick} fs={fs} narrow={narrow} />
       </div>
 

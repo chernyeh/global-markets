@@ -2,8 +2,10 @@ import { useState, useMemo } from "react";
 import Tip from "../macro/Tip.jsx";
 import { InfoTip } from "../macro/SeriesTable.jsx";
 import { C, MONO, SERIF, card, kickerStyle, smallMono, chipBtn, TIER_COLOR } from "../macro/macroStyles.js";
+import { TONE } from "../macro/layerTokens.js";
+import { fmtDate } from "../../macroFormat.js";
 import { WALL_CHARTS, DEBT_STOCK } from "../../data/refiWall.js";
-import { debtQuarters, debtYears } from "../../refiWall.js";
+import { debtQuarters, refiAhead } from "../../refiWall.js";
 
 // The Refi wall in charts: what falls due each year (static, sourced) and how
 // much is owed, quarter by quarter (live). One hue (validated: #2e6a9e passes
@@ -113,11 +115,12 @@ function WallChart({ c, fs, table }) {
   );
 }
 
-// ── Debt outstanding: q/q change bars around zero, latest level in the head ──
+// ── Debt outstanding: the whole stock each quarter (bars from zero, so the
+// height is the sum that has to be rolled over, not the change) ────────────
+const niceMax = v => { const p = 10 ** Math.floor(Math.log10(v)), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; };
 function StockChart({ d, s, fs, table }) {
   const all = useMemo(() => debtQuarters(s?.points, { quarterly: s?.period === "Q" }), [s]);
-  const qs = all.filter(q => q.y >= 2023 && q.qoq !== null);
-  const years = debtYears(all).filter(y => y.y >= 2023);
+  const qs = all.filter(q => q.y >= 2023);
   const last = all[all.length - 1];
   if (!s || !last || !qs.length) {
     return (
@@ -127,70 +130,61 @@ function StockChart({ d, s, fs, table }) {
       </div>
     );
   }
-  const lastFull = [...all].reverse().find(q => !q.partial);
   const head = (
     <div style={{ textAlign: "right", flexShrink: 0 }}>
       <div style={{ fontFamily: MONO, fontSize: fs(13), color: C.ink, fontWeight: 600 }}>{money(d.ccy, last.v)}</div>
       <div style={{ ...smallMono(fs) }}>{last.partial ? `${last.date.slice(0, 7)}` : qLabel(last)} · y/y {sgn(last.yoy)}%</div>
     </div>
   );
-  const ext = Math.max(0.5, ...qs.map(q => Math.abs(q.qoq)));
-  const lo = Math.min(0, ...qs.map(q => q.qoq)), hi = Math.max(0, ...qs.map(q => q.qoq));
-  const span = (hi - lo) || ext;
-  const H = 84, pad = 14, GUT = 30;
-  const y0 = pad + (hi / span) * H; // zero line from the top
+  const top = niceMax(Math.max(...qs.map(q => q.v)));
+  const H = 92, GUT = 34;
   const brk = d.breaks || {};
+  const yearEnds = [...new Set(qs.map(q => q.y))].map(y => [...qs].reverse().find(q => q.y === y)).filter(Boolean);
   return (
     <div style={cellBox}>
       <ChartHead title={d.title} sub={d.sub} right={head} fs={fs} />
       {table ? (
         <table style={{ borderCollapse: "collapse", width: "100%", marginTop: 6 }}>
-          <thead><tr><th style={{ ...th(fs), textAlign: "left" }}>Quarter</th><th style={th(fs)}>Level</th><th style={th(fs)}>q/q</th><th style={th(fs)}>q/q %</th><th style={th(fs)}>y/y %</th></tr></thead>
+          <thead><tr><th style={{ ...th(fs), textAlign: "left" }}>Quarter</th><th style={th(fs)}>Outstanding</th><th style={th(fs)}>q/q</th><th style={th(fs)}>q/q %</th><th style={th(fs)}>y/y %</th></tr></thead>
           <tbody>{[...qs].reverse().map(q => (
             <tr key={q.q}><td style={{ ...td(fs), textAlign: "left" }}>{qLabel(q)}{q.partial ? " (to date)" : ""}{brk[q.q] ? " †" : ""}</td>
-              <td style={td(fs)}>{money(d.ccy, q.v)}</td><td style={td(fs)}>{signedMoney(d.ccy, q.qoqAbs)}</td>
+              <td style={{ ...td(fs), fontWeight: 600 }}>{money(d.ccy, q.v)}</td><td style={td(fs)}>{signedMoney(d.ccy, q.qoqAbs)}</td>
               <td style={td(fs)}>{sgn(q.qoq, 2)}</td><td style={td(fs)}>{sgn(q.yoy)}</td></tr>
           ))}</tbody>
         </table>
       ) : (
         <div style={{ marginTop: 6 }}>
-          <div style={{ position: "relative", height: H + pad * 2, display: "flex", gap: 2, paddingLeft: GUT }}>
-            <span aria-hidden style={{ position: "absolute", left: GUT, right: 0, top: y0, borderTop: `1px solid ${C.ghost}` }} />
-            {hi > 0 && <span aria-hidden style={{ position: "absolute", left: GUT, right: 0, top: pad, borderTop: `1px dotted ${C.line}` }} />}
-            {[[hi, pad], [0, y0], [lo, pad + H]].filter(([v], i) => i === 1 || Math.abs(v) >= 0.05).map(([v, y]) => (
-              <span key={y} aria-hidden style={{ position: "absolute", left: 0, width: GUT - 4, top: y - 6, textAlign: "right", ...smallMono(fs), fontSize: fs(8.5) }}>{v ? `${sgn(v, Math.abs(v) < 1 ? 1 : 0)}%` : "0"}</span>
+          <div style={{ position: "relative", height: H + 14, display: "flex", alignItems: "flex-end", gap: 2, paddingLeft: GUT, borderBottom: `1px solid ${C.ghost}` }}>
+            {[top, top / 2].map(v => (
+              <span key={v} aria-hidden>
+                <span style={{ position: "absolute", left: GUT, right: 0, bottom: (v / top) * H, borderTop: `1px dotted ${C.line}` }} />
+                <span style={{ position: "absolute", left: 0, width: GUT - 4, bottom: (v / top) * H - 5, textAlign: "right", ...smallMono(fs), fontSize: fs(8.5) }}>{money(d.ccy, v).replace(/\.00tn$/, "tn")}</span>
+              </span>
             ))}
-            {qs.map((q, i) => {
-              const h = Math.max(1, (Math.abs(q.qoq) / span) * H);
-              const top = q.qoq >= 0 ? y0 - h : y0;
-              const isLast = i === qs.length - 1;
-              return (
-                <Tip key={q.q} underline={false} style={{ flex: 1, position: "relative", height: "100%" }}
-                  tip={{ t: `${qLabel(q)}${q.partial ? ` — to ${q.date.slice(0, 7)} (${q.months} of 3 months)` : ""}`,
-                    d: [`Level ${money(d.ccy, q.v)}`, `q/q ${sgn(q.qoq, 2)}% (${signedMoney(d.ccy, q.qoqAbs)})`, `y/y ${sgn(q.yoy)}%`, ...(brk[q.q] ? [brk[q.q]] : [])] }}>
-                  <span style={{ position: "absolute", left: "14%", right: "14%", top, height: h, background: q.partial ? HATCH : HUE,
-                    borderRadius: q.qoq >= 0 ? "4px 4px 0 0" : "0 0 4px 4px" }} />
-                  {brk[q.q] && <span style={{ position: "absolute", left: 0, right: 0, top: q.qoq >= 0 ? top - 12 : top + h + 1, textAlign: "center", ...smallMono(fs, C.amber) }}>†</span>}
-                  {isLast && <span style={{ position: "absolute", right: 0, top: q.qoq >= 0 ? top - 13 : top + h + 1, whiteSpace: "nowrap", fontFamily: MONO, fontSize: fs(9), color: C.ink }}>{sgn(q.qoq)}%</span>}
-                </Tip>
-              );
-            })}
+            <span aria-hidden style={{ position: "absolute", left: 0, width: GUT - 4, bottom: -5, textAlign: "right", ...smallMono(fs), fontSize: fs(8.5) }}>0</span>
+            {qs.map((q, i) => (
+              <Tip key={q.q} underline={false} style={{ flex: 1, position: "relative", height: "100%", display: "flex", alignItems: "flex-end", justifyContent: "center" }}
+                tip={{ t: `${qLabel(q)}${q.partial ? ` — to ${q.date.slice(0, 7)} (${q.months} of 3 months)` : ""}`,
+                  d: [`Outstanding ${money(d.ccy, q.v)}`, `q/q ${signedMoney(d.ccy, q.qoqAbs)} (${sgn(q.qoq, 2)}%)`, `y/y ${sgn(q.yoy)}%`, ...(brk[q.q] ? [brk[q.q]] : [])] }}>
+                <span style={{ display: "block", width: "72%", height: (q.v / top) * H, background: q.partial ? HATCH : HUE, borderRadius: "4px 4px 0 0" }} />
+                {brk[q.q] && <span style={{ position: "absolute", left: 0, right: 0, bottom: (q.v / top) * H + 1, textAlign: "center", ...smallMono(fs, C.amber) }}>†</span>}
+                {i === qs.length - 1 && <span style={{ position: "absolute", right: 0, bottom: (q.v / top) * H + 2, whiteSpace: "nowrap", fontFamily: MONO, fontSize: fs(9), color: C.ink }}>{money(d.ccy, q.v)}</span>}
+              </Tip>
+            ))}
           </div>
-          <div style={{ display: "flex", gap: 2, borderTop: `1px solid ${C.line2}`, paddingTop: 2, paddingLeft: GUT }}>
+          <div style={{ display: "flex", gap: 2, paddingTop: 2, paddingLeft: GUT }}>
             {qs.map(q => <div key={q.q} style={{ flex: 1, textAlign: "left", ...smallMono(fs, C.sub), fontSize: fs(8.5), whiteSpace: "nowrap", overflow: "visible" }}>{q.qn === 1 || q === qs[0] ? `${q.qn === 1 ? "" : `Q${q.qn} `}’${String(q.y).slice(2)}` : ""}</div>)}
           </div>
-          <div style={{ ...smallMono(fs), marginTop: 3 }}>bars: change on the quarter before, %{qs.some(q => q.partial) ? " · hatched = quarter to date" : ""}{Object.keys(brk).length ? " · † reporting break" : ""}</div>
+          <div style={{ ...smallMono(fs), marginTop: 3 }}>bars: total outstanding at each quarter's end{qs.some(q => q.partial) ? " · hatched = latest month" : ""}{Object.keys(brk).length ? " · † reporting break" : ""} · hover for the q/q change</div>
         </div>
       )}
       <div style={{ display: "flex", flexWrap: "wrap", gap: "2px 10px", marginTop: 5, fontFamily: MONO, fontSize: fs(9.5), color: C.sub }}>
-        {years.map(y => (
-          <span key={y.y} title={`${y.y}: ${signedMoney(d.ccy, y.abs)} (Q4 ${y.y - 1} to ${y.to.replace(/(\d{4})Q(\d)/, "Q$2 $1")})`}>
-            <b style={{ color: C.ink, fontWeight: 600 }}>{y.y}{y.full ? "" : " ytd"}</b> {sgn(y.pct)}% · {signedMoney(d.ccy, y.abs)}
-          </span>
+        {yearEnds.map(q => (
+          <span key={q.q}><b style={{ color: C.ink, fontWeight: 600 }}>{q.qn === 4 && !q.partial ? `end-${q.y}` : `${q.partial ? q.date.slice(0, 7) : qLabel(q)}`}</b> {money(d.ccy, q.v)}</span>
         ))}
       </div>
-      <div style={{ fontFamily: SERIF, fontSize: fs(11.5), color: C.sub, lineHeight: 1.4, marginTop: 5 }}>{d.read}</div>
-      {lastFull && last.partial && <div style={{ ...smallMono(fs), marginTop: 3 }}>last full quarter {qLabel(lastFull)}: {sgn(lastFull.qoq, 2)}% q/q</div>}
+      {d.due && <div style={{ fontFamily: SERIF, fontSize: fs(11.5), color: C.ink, lineHeight: 1.4, marginTop: 5 }}><b>Due soon:</b> {d.due}</div>}
+      <div style={{ fontFamily: SERIF, fontSize: fs(11.5), color: C.sub, lineHeight: 1.4, marginTop: 4 }}>{d.read}</div>
     </div>
   );
 }
@@ -229,13 +223,46 @@ export function StockCharts({ S, fs }) {
     <div style={{ ...card, padding: "12px 14px", marginBottom: 14 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 8 }}>
         <div style={kickerStyle(fs)}>DEBT OUTSTANDING · QUARTER BY QUARTER · LIVE<InfoTip tip={{ t: "Debt outstanding",
-          d: ["The stock of debt, not the schedule: whether lenders are still adding to it while the wall is refinanced",
-            "Monthly series are read at each quarter's last month; the current quarter is hatched until its last month is out",
-            "The line under each chart is calendar-year growth (Q4 on Q4) — 2023, 2024, 2025 and 2026 to date"],
-          r: "A slowing quarter with a rising wall means extensions, not new money. Sources: Fed H.8 and Z.1 via FRED; ECB Data Portal (all PRIMARY)." }} /></div>
+          d: ["The whole stock of debt each quarter — the pool that has to be rolled over as it matures, not just the change",
+            "Monthly series are read at each quarter's last month; the latest bar is hatched until its quarter is complete",
+            "The line under each chart is the level at each year-end; hover a bar for the q/q change, or switch to the table"],
+          r: "Free data gives the stock quarterly but not what matures each quarter — where a study says how much of it is due soon, the card says so. Sources: Fed H.8 and Z.1 via FRED; ECB Data Portal (all PRIMARY)." }} /></div>
         <TableToggle table={table} setTable={setTable} />
       </div>
       <div style={grid}>{DEBT_STOCK.map(d => <StockChart key={d.id} d={d} s={S?.[d.id]} fs={fs} table={table} />)}</div>
+    </div>
+  );
+}
+
+// ── Ahead: the forward red flags, one tile each ────────────────────────────
+// Left bar: red = a red flag now, amber = watch, green = easing. Live tiles
+// recompute from the feeds; the rest carry their source date.
+export function AheadCard({ S, indicators, fs }) {
+  const tiles = useMemo(() => refiAhead({ S, indicators }), [S, indicators]);
+  return (
+    <div style={{ ...card, padding: "12px 14px", marginBottom: 14 }}>
+      <div style={{ ...kickerStyle(fs), marginBottom: 8 }}>WHAT'S COMING · NEXT 12–24 MONTHS<InfoTip tip={{ t: "Forward red flags",
+        d: ["What falls due, the rate it refinances at, and what the market expects rates to do — the readings that lead defaults, not the ones that follow them",
+          "Delinquency and non-accruals are shown for perspective: they count loans that have already failed",
+          "● live tiles recompute from the feeds (Treasury, Fed, Bundesbank, ICE BofA via FRED); the rest carry their source date"],
+        r: "Left bar: red = a red flag now, amber = watch, green = easing. The base-rate reset uses calendar-year average Treasury yields for the origination year (our computation) — the loan's spread comes on top." }} /></div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(300px,100%),1fr))", gap: 8 }}>
+        {tiles.map(t => {
+          const tone = TONE[t.tone] || TONE.na;
+          return (
+            <div key={t.id} style={{ border: `1px solid ${C.line}`, boxShadow: `inset 3px 0 0 ${tone.color}`, borderRadius: 6, padding: "7px 9px 7px 11px", minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 6, alignItems: "baseline" }}>
+                <span style={{ ...smallMono(fs, C.sub), letterSpacing: "0.04em" }}>{t.label}</span>
+                <span style={{ ...smallMono(fs, t.live ? C.green : C.faint), whiteSpace: "nowrap" }}>{t.live ? "● live" : t.asOf ? fmtDate(t.asOf) : ""}</span>
+              </div>
+              <div style={{ fontFamily: MONO, fontSize: fs(16), color: C.ink, fontWeight: 600, lineHeight: 1.2 }}>{t.value}</div>
+              <div style={{ fontFamily: SERIF, fontSize: fs(11.5), color: C.sub, lineHeight: 1.35 }}>{t.vs}</div>
+              {t.flag && <div style={{ fontFamily: SERIF, fontSize: fs(11.5), color: C.ink, lineHeight: 1.35 }}><span style={{ color: tone.color }}>▸</span> {t.flag}</div>}
+              <div style={{ marginTop: "auto" }}><Refs refs={t.refs} fs={fs} /></div>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
