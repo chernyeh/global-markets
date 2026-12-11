@@ -92,3 +92,38 @@ export function refiBottomLine({ wall, S = {}, results = {}, today }) {
     tip: "When the static map should be re-read. ≈ = last year's release pattern." });
   return rows;
 }
+
+// Debt outstanding by quarter: the last reading in each calendar quarter, its
+// change on the quarter before (% and money), and the change on the year before.
+// Monthly series: a quarter whose last month is not yet out is `partial` (its
+// change is quarter-to-date). Quarterly series (FRED dates a quarter by its
+// first day) are never partial. → [{ q: "2026Q3", y, qn, v, date, months, partial, qoq, qoqAbs, yoy }]
+export function debtQuarters(points, { quarterly = false } = {}) {
+  const byQ = new Map();
+  for (const [d, v] of points || []) {
+    if (typeof v !== "number" || !Number.isFinite(v)) continue;
+    const y = +d.slice(0, 4), mo = +d.slice(5, 7), qn = Math.ceil(mo / 3);
+    const q = `${y}Q${qn}`;
+    const cur = byQ.get(q);
+    byQ.set(q, { q, y, qn, v, date: d, months: quarterly ? 3 : (cur?.months || 0) + 1, partial: !quarterly && mo % 3 !== 0 });
+  }
+  const out = [...byQ.values()].sort((a, b) => (a.q < b.q ? -1 : 1));
+  out.forEach((x, i) => {
+    const prev = out[i - 1], yago = out.find(o => o.y === x.y - 1 && o.qn === x.qn);
+    const adjacent = prev && (prev.y * 4 + prev.qn) === (x.y * 4 + x.qn) - 1;
+    x.qoq = adjacent ? (x.v / prev.v - 1) * 100 : null;
+    x.qoqAbs = adjacent ? x.v - prev.v : null;
+    x.yoy = yago ? (x.v / yago.v - 1) * 100 : null;
+  });
+  return out;
+}
+
+// Calendar-year growth (Q4 on Q4; the current year to its latest quarter).
+export function debtYears(quarters) {
+  const years = [...new Set(quarters.map(q => q.y))];
+  return years.map(y => {
+    const last = [...quarters].reverse().find(q => q.y === y);
+    const base = quarters.find(q => q.y === y - 1 && q.qn === 4);
+    return last && base ? { y, pct: (last.v / base.v - 1) * 100, abs: last.v - base.v, to: last.q, full: last.qn === 4 && !last.partial } : null;
+  }).filter(Boolean);
+}

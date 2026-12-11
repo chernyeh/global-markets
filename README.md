@@ -9,6 +9,19 @@ and stress-layer engine; it has no feed or API route of its own.
 - **Bottom line** (`src/refiWall.js`, no model): where stress is showing (the red cells and why), whether spreads are
   widening by region (US HY, Euro HY, Asia EM corporates, EM HY; "widening" = +25bp in a month), whether it changes the
   playbook (signal 19, and whether the two counted refi rows are bearish), and the reports due in the next 75 days plus any map cell past its re-read date.
+- **The wall in numbers** (`WALL_CHARTS` in `src/data/refiWall.js`, drawn by `src/components/refi/RefiCharts.jsx`):
+  what falls due each year — US commercial and multifamily mortgages 2024–27 (MBA; 2024 with the $659bn scheduled two
+  years earlier as a dashed outline, to show how extensions grow a year's bar), European CRE loans (Colliers,
+  Authority), hyperscaler bond issuance 2020–24 → 2027F (BofA, Goldman — a borrowing wall, not a maturity wall) and
+  S&P's 2025–29 rated corporate maturities by region. Annual only: free maturity schedules are published by year;
+  quarterly or monthly schedules exist only in paid sets (Trepp, PitchBook LCD, S&P Capital IQ). Hatched bars are
+  averages we derived or forecasts.
+- **Debt outstanding, quarter by quarter** (live): q/q change bars from 2023 with the latest level, y/y, and
+  calendar-year growth for 2023, 2024, 2025 and 2026 to date — US bank CRE loans and US bank loans to non-bank
+  lenders (Fed H.8, monthly, read at each quarter's last month; the current quarter hatched until complete), US
+  non-financial corporate debt (Fed Z.1, quarterly) and euro-area bank loans to companies (ECB, monthly). The H.8
+  non-bank series jumps ≈$210bn in Jan 2025, marked † as a likely reporting reclassification (our reading, not
+  confirmed). Both chart cards have a table view.
 - **The wall** (`src/data/refiWall.js`, static, reviewed 10 Dec 2026): one cell per asset class × region with the
   size of the wall, a *compared to what* line, the stress reading, the cell's gauges as status icons, numbered source
   links coloured by tier (`[1·P]` PRIMARY, `R` SECONDARY-reliable, `U` SECONDARY-unverified) and the date to re-read
@@ -33,6 +46,8 @@ and stress-layer engine; it has no feed or API route of its own.
 |---|---|---|
 | Euro HY OAS `BAMLHE00EHYIOAS`; Asia EM corporate OAS `BAMLEMRACRPIASIAOAS`; EM HY corporate OAS `BAMLEMHBHYCRPIOAS` | ICE BofA via FRED | PRIMARY (index data) |
 | US bank CRE delinquency `DRCRELEXFACBS`; net % of banks tightening CRE standards `SUBLPDRCSN` (quarterly, `period: "Q"`) | Federal Reserve via FRED | PRIMARY |
+| Debt outstanding: US bank CRE loans `CREACBM027SBOG`, US bank loans to non-depository financial institutions `LNFACBM027SBOG` (H.8, monthly); US non-financial corporate debt securities and loans `BCNSDODNS` (Z.1, quarterly) | Federal Reserve via FRED | PRIMARY |
+| Euro-area MFI loans to non-financial corporations `BSI/M.U2.Y.U.A20.A.1.U2.2240.Z01.E` | ECB Data Portal | PRIMARY |
 | Baskets, equal weight in local currency: US office REITs (BXP VNO SLG), US CRE lenders (BXMT ARI STWD), KRE, European property (VNA.DE AT1.DE LEG.DE SBB-B.ST URW.PA LAND.L), European private-markets managers (ICG.L CVC.AS EQT.ST TKO.PA), Hong Kong property (0017 0012 0016 0101.HK), J-REITs (1343.T), Australian listed private credit (MXT.AX QRI.AX), data-centre landlords US (EQIX DLR) and Asia-Pacific (AJBU.SI DCRU.SI NXT.AX) | Yahoo Finance (Sina fallback for US names) | SECONDARY-reliable |
 
 No new keys: FRED uses the existing `FRED_API_KEY`. The Yahoo tickers could not be checked from the build sandbox
@@ -44,6 +59,8 @@ Two fixes that came with it: `buildRequests` (`src/macroData.js`) now splits a s
 than the API's per-request cap — before, ids past the cap were dropped silently (Yahoo would have passed 100 with the
 new tickers; the Sina US fallback, capped at 12, already had 22 candidates) — and quarterly FRED series read "Q3 26",
 show the quarter-on-quarter change and go stale after 250 days rather than being flagged stale between releases.
+A registry entry can now ask for a longer history than its frequency's default with `startDays` (the four
+debt-outstanding series use 1,600 days so q/q runs from Q1 2023); it gets its own request.
 
 ## Countries (the 🌐 Countries tab — between Refi wall and Watchlist)
 

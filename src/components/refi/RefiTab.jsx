@@ -9,6 +9,7 @@ import { C, MONO, SERIF, card, kickerStyle, smallMono, useFs, useNarrow, chipBtn
 import { fmtDate, fmtStamp } from "../../macroFormat.js";
 import { REGIONS, ASSETS, REFI_CALENDAR, WALL_REVIEWED, PAID_SOURCES } from "../../data/refiWall.js";
 import { evaluateWall, refiBottomLine } from "../../refiWall.js";
+import { WallCharts, StockCharts } from "./RefiCharts.jsx";
 
 // 🧱 Refi wall: who has to refinance, where, and whether it is getting done.
 // Conclusions first (bottom line), then the map — asset class × region, each
@@ -230,6 +231,9 @@ export default function RefiTab({ m }) {
         </div>
         <BottomLine rows={rows} />
       </div>
+
+      <WallCharts fs={fs} />
+      <StockCharts S={S} fs={fs} />
 
       <div style={{ ...card, padding: "12px 14px", marginBottom: 14 }}>
         <div style={{ ...kickerStyle(fs), marginBottom: 6 }}>THE WALL · ASSET CLASS × REGION<InfoTip tip={{ t: "The map",
