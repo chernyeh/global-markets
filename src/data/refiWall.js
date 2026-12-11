@@ -55,7 +55,7 @@ export const WALL = {
   "cre:us": {
     size: "$875bn due 2026 · $652bn 2027",
     ctx: "17% of $5.0tn commercial and multifamily mortgages; down 9% from $957bn due in 2025",
-    stress: "CMBS delinquency 7.73% (Nov), off the 8.02% Sep peak",
+    stress: "CMBS delinquency 7.73% (Nov), off its 8.02% Sep peak — but 2027 loans refinance ≈180bp above their coupons",
     points: [
       "Banks hold $396bn of the 2026 maturities (21% of their CRE book); CMBS, CLO and ABS $200bn (25%); life insurers $76bn (10%); agencies $39bn (4%)",
       "By property: 17% of office and 13% of multifamily balances mature in 2026",
@@ -212,7 +212,7 @@ export const WALL = {
   "ai:us": {
     size: "Hyperscalers ≈$300bn of bonds in 2026, ≈$440bn forecast for 2027",
     ctx: "Long-dated (to 2049–65) — the risk is takeouts, GPU collateral and neocloud high yield, not maturities",
-    stress: "CoreWeave bond spreads peaked at 1,195bp (Oct 2026)",
+    stress: "CoreWeave: ≈$35bn of debt, ≈80% secured on GPUs — the takeout risk sits in construction and GPU loans",
     points: [
       "Meta's Hyperion vehicle: $27.3bn of bonds due 2049, off Meta's balance sheet, serviced by Meta's lease",
       "Oracle-leased sites in Texas and Wisconsin: ≈$38bn of construction debt; banks reportedly struggled to place it in April",
@@ -230,7 +230,7 @@ export const WALL = {
       { t: "The Edge (Bloomberg): tech bond supply in 2027", url: "https://theedgemalaysia.com/node/828617", tier: R, date: "2026-12-06" },
     ],
     next: { date: "2027-02-25", approx: true, what: "Hyperscaler and Nvidia Q4 results (late Jan–Feb)" },
-    gauges: ["L1.neo_basket", "L1.us_dc", "L1.crwv_bond", "L1.orcl_cds"],
+    gauges: ["L1.neo_basket", "L1.us_dc"],
   },
   "ai:eu": {
     size: "Small: data-centre ABS under €1bn a year",
@@ -305,12 +305,12 @@ export const WALL_CHARTS = [
   {
     id: "us_cre", cell: "cre:us", unit: "$bn", fmt: v => `$${v}bn`,
     title: "US commercial and multifamily mortgages maturing",
-    sub: "MBA survey, each year as published that February",
+    sub: "MBA survey, each year as published that February · 2028 not yet published in the free release",
     bars: [
       { x: "2024", v: 929, ghost: 659, note: "20% of $4.7tn outstanding. At end-2022 only $659bn was scheduled for 2024 (outline): the gap is 2023 loans extended into 2024" },
       { x: "2025", v: 957, note: "20% of $4.8tn outstanding; +3% on 2024" },
       { x: "2026", v: 875, note: "17% of $5.0tn; −9% on 2025. Banks $396bn, CMBS/CLO/ABS $200bn, life insurers $76bn, agencies $39bn" },
-      { x: "2027", v: 652, note: "≈13% of $5.0tn (our division). As scheduled at end-2025 — extensions out of 2026 will add to it, as they did to 2024" },
+      { x: "2027", v: 652, note: "≈13% of $5.0tn (our division). As scheduled at end-2025 — extensions out of 2026 will add to it, as they did to 2024. Trepp's estimate: ≈$733bn" },
     ],
     take: "The peak has passed on paper, but 2024's bar was 41% above what was scheduled two years earlier — watch whether 2027 grows the same way.",
     refs: [
@@ -367,16 +367,57 @@ export const WALL_CHARTS = [
 ];
 
 // ── Debt outstanding, quarter by quarter (live) ────────────────────────────
-// The stock, not the schedule: how much is owed and whether lenders are still
-// adding to it. Series are in the Macro registry (group "refi").
+// The stock, not the schedule: the whole pool that has to be rolled over as it
+// matures. `due`: what a study says of it falls due soon, where one does. Series are in the Macro registry (group "refi").
 export const DEBT_STOCK = [
   { id: "creLoans", cell: "cre:us", ccy: "$", title: "US bank CRE loans", sub: "Fed H.8, all commercial banks, monthly",
-    read: "Banks hold ≈$396bn of the 2026 CRE maturities. Growth below ≈1% a quarter means banks are extending, not adding." },
+    due: "MBA counts $396bn of banks' commercial and multifamily mortgages due in 2026 — 21% of the bank book it measures (H.8's total is wider: construction and owner-occupied loans included).",
+    read: "Still rising while maturities are high: banks are extending and re-lending, not shrinking their exposure." },
   { id: "ndfiLoans", cell: "pc:us", ccy: "$", title: "US bank loans to non-bank lenders", sub: "Fed H.8 — private credit, BDCs, funds, mortgage REITs",
     read: "How banks fund private credit. Fast growth = leverage building outside banks; a fall = the back-leverage being pulled.",
     breaks: { "2025Q1": "† Jan 2025 alone added ≈$210bn (+17% in a month). Most likely a reporting reclassification of existing loans rather than new lending — our reading, not confirmed against the H.8 release notes. It inflates 2025's growth." } },
   { id: "nfcDebt", cell: "corp:us", ccy: "$", title: "US corporate debt (bonds + loans)", sub: "Fed Z.1, non-financial companies, quarterly",
-    read: "The whole corporate stock. Quarterly, ≈10 weeks after the quarter ends." },
+    due: "S&P: ≈$5.9tn of rated US corporate debt (financials included) falls due 2025–29 — ≈$1.2tn a year on average.",
+    read: "Quarterly, ≈10 weeks after the quarter ends." },
   { id: "ezNfcLoans", cell: "corp:eu", ccy: "€", title: "Euro-area bank loans to companies", sub: "ECB, MFI loans to non-financial corporations, monthly",
     read: "Europe funds companies through banks more than bonds — this is the main channel, CRE included." },
 ];
+
+// ── Ahead: the forward red flags (next 12–24 months) ───────────────────────
+// What the market is watching, each with a "compared to what". Live tiles are
+// computed in src/refiWall.js (refiAhead) from the Macro registry; the static
+// facts below are re-read on the report calendar. ORIG_RATES: calendar-year
+// averages of daily Treasury yields (FRED DGS10 / DGS5, our computation) for
+// the years in which loans maturing in 2027 were written — 10-year loans in
+// 2017, 5-year loans in 2022. Loan coupons were these plus a spread; the reset
+// on the base rate is the part of the payment shock the market sets every day.
+export const ORIG_RATES = { y10_2017: 2.33, y5_2022: 3.0 };
+export const FED_HIKE = { date: "2026-09-17", range: "3.75–4.00%", note: "+25bp — the 2026 cuts the market expected did not come" };
+
+export const AHEAD_STATIC = {
+  usCre: { value: "$652bn", label: "US CRE due 2027",
+    vs: "Trepp: ≈$733bn. Plus whatever of 2026's $875bn is extended — 2024's bar ended 41% above its schedule",
+    refs: [{ t: "MBA, Feb 2026", url: "https://www.mba.org/news-and-research/newsroom/news/2026/02/09/17-percent-of-commercial-and-multifamily-mortgage-balances-to-mature-in-2026", tier: P, date: "2026-02-09" },
+      { t: "CRE Daily (Trepp): $733bn due 2027", url: "https://www.credaily.com/?p=224597", tier: U, date: "2026" }] },
+  cmbsCoupon: { text: "CMBS due 2027: 4.9% average coupon vs ≈6.7% to refinance (+≈180bp)",
+    refs: [{ t: "Connect Money: facing the CRE maturity wall", url: "https://www.connectmoney.com/stories/facing-the-cre-maturity-wall-how-owners-are-finding-capital-as-loans-come-due/", tier: U, date: "2026" }] },
+  cmbsDq: { value: "7.73%", label: "CMBS delinquency (Nov)",
+    vs: "Off the 8.02% Sep peak — the highest since Nov 2020; $71.7bn in special servicing (Oct)",
+    flag: "Backward-looking: it counts loans that have already failed. The forward risk is the 2027 maturities",
+    refs: [{ t: "CRE Daily: Trepp Nov 2026", url: "https://www.credaily.com/briefs/cmbs-delinquency-rate-falls-14-bps-to-7-73-in-november/", tier: R, date: "2026-12-03" },
+      { t: "Bisnow: 2027 test for private credit", url: "https://www.bisnow.com/news/national/capital-markets/2027-brings-a-test-for-private-credit-whether-to-keep-buying-riskier-cre-debt", tier: R, date: "2026-12" }] },
+  office: { value: "75%", label: "Class A office loans that need new equity",
+    vs: "Of CMBS office loans maturing by Sep 2027 (309 loans, $18.2bn); 61% for Class B/C; 84% of interest-only loans fall short",
+    flag: "Refinancing at today's rates and values needs fresh equity, not just a new loan",
+    refs: [{ t: "CRE Daily (Trepp): office refinancing gap", url: "https://www.credaily.com/?p=224596", tier: U, date: "2026" }] },
+  euro: { label: "Germany: 2026 CRE loans at 1.08%", coupon: 1.08,
+    refs: [{ t: "REFIRE: balance sheets have not reset", url: "https://www.refire-online.com/investment/the-market-has-reset-many-balance-sheets-have-not/", tier: R, date: "2026" }] },
+  pc: { label: "Private loans due within 2.5 years", value: "$117bn",
+    vs: "A record (PitchBook, Jun 2026). BDC non-accruals 3.3% of debt in Q1 2026 (one unverified source) vs 2–2.4% through 2025",
+    flag: "BDCs: 11% of collateral matures by end-2027, then 18% in 2028 alone — software is where the wall lands",
+    refs: [{ t: "PitchBook, 2027 US private credit outlook", url: "https://pitchbook.com/news/articles/2027-us-private-credit-outlook-more-defaults-a-cautious-return-to-software", tier: R, date: "2026" },
+      { t: "Crisil: scaling the repayment wall (Citi, Fitch)", url: "https://integraliq.crisil.com/en/homepage/what-we-think/all-our-thinking/blog/2026/05/scaling-the-repayment-wall-in-private-credit.html", tier: R, date: "2026-05" }] },
+  ai: { label: "Neocloud shares (equal weight)",
+    vs: "CoreWeave, Nebius, IREN, Applied Digital and four miners turned AI hosts — distance from their 1-year high",
+    flag: "Their equity is the cushion under GPU-backed loans: a new 52-week low means lenders will price more default risk into the refinancing" },
+};

@@ -8,7 +8,8 @@
 // gauges are bearish; green when a third or more are all-clear and none bearish;
 // amber otherwise; grey with no live gauge. Hand-entered rows are shown, not counted.
 
-import { WALL, REGIONS, ASSETS, REFI_CALENDAR } from "./data/refiWall.js";
+import { WALL, REGIONS, ASSETS, REFI_CALENDAR, AHEAD_STATIC, ORIG_RATES, FED_HIKE } from "./data/refiWall.js";
+import { valueAtOrBefore } from "./macroData.js";
 
 const LIVE = new Set(["bearish", "neutral", "all_clear"]);
 const DAY = 86400000;
@@ -59,7 +60,7 @@ export function refiBottomLine({ wall, S = {}, results = {}, today }) {
     detail: REGIONS.map(R => { const t = wall.regions[R.id]; return `${R.label} ${t.tone === "na" ? "no live data" : `${t.tone} (${t.counts.bearish} of ${t.counts.live} bearish)`}`; }).join(" · "),
     detailAll: red.length ? red.map(c => `${name(c)}: ${bearNames(c).join(", ") || "—"}`) : null, detailShown: 0,
     tip: { t: "Cell colour", d: "Each cell of the map below is coloured by its live gauges with the stress-layer rule: red when a third or more are bearish, green when a third or more are all-clear and none bearish, amber otherwise.",
-      r: "Hand-entered rows (Trepp, BDC non-accruals, CoreWeave and Oracle credit) are shown but not counted." } });
+      r: "Hand-entered rows (Trepp, BDC non-accruals) are shown but not counted." } });
 
   // 2. Spreads by region
   const sp = [["US HY", S.hyOas], ["Euro HY", S.euHyOas], ["Asia EM corp", S.asiaOas], ["EM HY", S.emHyOas]].filter(([, s]) => has(s?.last));
@@ -118,12 +119,65 @@ export function debtQuarters(points, { quarterly = false } = {}) {
   return out;
 }
 
-// Calendar-year growth (Q4 on Q4; the current year to its latest quarter).
-export function debtYears(quarters) {
-  const years = [...new Set(quarters.map(q => q.y))];
-  return years.map(y => {
-    const last = [...quarters].reverse().find(q => q.y === y);
-    const base = quarters.find(q => q.y === y - 1 && q.qn === 4);
-    return last && base ? { y, pct: (last.v / base.v - 1) * 100, abs: last.v - base.v, to: last.q, full: last.qn === 4 && !last.partial } : null;
-  }).filter(Boolean);
+
+// The forward red flags: what falls due in the next 12–24 months, the rate it
+// will refinance at, and what the market expects rates to do. Live tiles read
+// the Macro registry (S) and stress-layer indicators; static ones carry their
+// source date. → [{ id, label, value, vs, flag, tone, live, refs, asOf }]
+const chgOver = (s, days) => {
+  if (!s?.points?.length || !has(s.last)) return null;
+  const back = valueAtOrBefore(s.points, new Date(dayMs(s.lastDate) - days * DAY).toISOString().slice(0, 10));
+  return back ? s.last - back[1] : null;
+};
+const pc2 = v => v.toFixed(2);
+export function refiAhead({ S = {}, indicators = {} }) {
+  const A = AHEAD_STATIC, out = [];
+  const st = id => indicators[id]?.status;
+  out.push({ id: "usCre", label: A.usCre.label, value: A.usCre.value, vs: A.usCre.vs,
+    flag: "Refinanced at the rates in the next two tiles", tone: "amber", refs: A.usCre.refs });
+
+  const t10 = S.ust10y;
+  if (has(t10?.last)) {
+    const reset = t10.last - ORIG_RATES.y10_2017;
+    out.push({ id: "reset", live: true, asOf: t10.lastDate, label: "Base-rate reset on 2027's 10-year loans",
+      value: `${reset >= 0 ? "+" : "−"}${Math.abs(reset).toFixed(1)}pp`,
+      vs: `10y Treasury ${pc2(t10.last)}% now vs ${pc2(ORIG_RATES.y10_2017)}% on average in 2017, when they were written`,
+      flag: A.cmbsCoupon.text, tone: reset >= 2 ? "red" : reset >= 1 ? "amber" : "green", refs: A.cmbsCoupon.refs });
+  }
+  const t2 = S.ust2y, lo = S.ffLo?.last, hi = S.ffHi?.last;
+  if (has(t2?.last) && has(lo) && has(hi)) {
+    const mid = (lo + hi) / 2, gap = (t2.last - mid) * 100, d3 = chgOver(t2, 91);
+    out.push({ id: "rates", live: true, asOf: t2.lastDate, label: "Rate expectations (2y Treasury)",
+      value: `${pc2(t2.last)}%`,
+      vs: `${sgn(gap)}bp over the Fed funds midpoint (${pc2(lo)}–${pc2(hi)}%)${has(d3) ? ` · ${sgn(d3 * 100)}bp in 3 months` : ""}`,
+      flag: gap > 0 ? `The market prices policy higher, not lower. Fed hiked on ${fmtDay(FED_HIKE.date)} 2026 to ${FED_HIKE.range} — ${FED_HIKE.note}`
+        : "The market prices cuts — refinancing relief if it holds",
+      tone: gap > 25 && (d3 ?? 0) > 0 ? "red" : gap > 0 ? "amber" : "green",
+      refs: [{ t: "US Treasury par yields; Fed funds target (FRED)", url: "https://fred.stlouisfed.org/series/DGS2", tier: "PRIMARY", date: "live" }] });
+  }
+  out.push({ id: "cmbs", label: A.cmbsDq.label, value: A.cmbsDq.value, vs: A.cmbsDq.vs, flag: A.cmbsDq.flag, tone: "amber", refs: A.cmbsDq.refs });
+  out.push({ id: "office", label: A.office.label, value: A.office.value, vs: A.office.vs, flag: A.office.flag, tone: "red", refs: A.office.refs });
+
+  const b = S.bund10, eu = S.euHyOas;
+  if (has(b?.last)) {
+    const d3 = chgOver(eu, 91);
+    out.push({ id: "euro", live: true, asOf: b.lastDate, label: A.euro.label, value: `Bund ${pc2(b.last)}%`,
+      vs: `The 10y government rate alone is ${(b.last - A.euro.coupon).toFixed(1)}pp above the loans' average coupon, before any lending spread`,
+      flag: has(eu?.last) ? `Euro high yield ${Math.round(eu.last)}bp${has(d3) ? `, ${sgn(d3)}bp in 3 months` : ""}${st("L2.eu_hy") === "bearish" ? " — bearish (counted in Layer 2)" : ""}` : "Euro high-yield spread not loaded",
+      tone: st("L2.eu_hy") === "bearish" ? "red" : "amber", refs: A.euro.refs });
+  }
+  const nd = S.ndfiLoans;
+  const ndYoy = nd?.points?.length ? (() => { const p = nd.points, last = p[p.length - 1], y = valueAtOrBefore(p, `${Number(last[0].slice(0, 4)) - 1}${last[0].slice(4)}`); return y ? (last[1] / y[1] - 1) * 100 : null; })() : null;
+  out.push({ id: "pc", label: A.pc.label, value: A.pc.value, vs: A.pc.vs,
+    flag: `${A.pc.flag}${has(ndYoy) ? `. Bank loans to non-banks ${ndYoy >= 0 ? "+" : "−"}${Math.abs(ndYoy).toFixed(0)}% y/y` : ""}`,
+    tone: st("L2.bizd") === "bearish" ? "red" : "amber", refs: A.pc.refs });
+  const nb = S.neoBasket;
+  if (has(nb?.last) && nb.points?.length) {
+    const hi = Math.max(...nb.points.slice(-252).map(p => p[1]));
+    const off = (nb.last / hi - 1) * 100;
+    out.push({ id: "ai", live: true, asOf: nb.lastDate, label: A.ai.label, value: Math.abs(off) < 0.5 ? "at 1-year high" : `−${Math.abs(off).toFixed(0)}% from high`, vs: A.ai.vs, flag: A.ai.flag,
+      tone: st("L1.neo_basket") === "bearish" ? "red" : st("L1.neo_basket") === "all_clear" ? "green" : "amber",
+      refs: [{ t: "Yahoo Finance prices (equal-weight basket)", url: "https://finance.yahoo.com/quote/CRWV/", tier: "SECONDARY-reliable", date: "live" }] });
+  }
+  return out;
 }

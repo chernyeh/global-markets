@@ -9,6 +9,15 @@ and stress-layer engine; it has no feed or API route of its own.
 - **Bottom line** (`src/refiWall.js`, no model): where stress is showing (the red cells and why), whether spreads are
   widening by region (US HY, Euro HY, Asia EM corporates, EM HY; "widening" = +25bp in a month), whether it changes the
   playbook (signal 19, and whether the two counted refi rows are bearish), and the reports due in the next 75 days plus any map cell past its re-read date.
+- **What's coming · next 12–24 months** (`refiAhead` in `src/refiWall.js`, facts in `AHEAD_STATIC`): eight forward
+  red-flag tiles, each a number with its *compared to what*: US CRE due 2027 (MBA $652bn, Trepp ≈$733bn); the
+  base-rate reset on 2027's 10-year loans (live 10y Treasury vs its 2017 average, 2.33% — our computation from FRED
+  DGS10 — plus the CMBS 2027 coupon gap, 4.9% vs ≈6.7%); rate expectations (live 2y Treasury vs the Fed funds
+  midpoint and its 3-month change; the Fed's 17 Sep 2026 hike to 3.75–4.00%); CMBS delinquency, shown as
+  backward-looking; the Class A office equity gap (Trepp); Germany's 1.08% loans vs the live Bund and Euro HY;
+  private loans due within 2.5 years (PitchBook); the live neocloud basket's distance from its 1-year high (the
+  equity cushion under GPU-backed loans). CoreWeave's bond and Oracle's CDS are left off the tab: no free feed
+  (Börse Frankfurt, TradingView and Investing.com have no public API). Left bar: red flag / watch / easing.
 - **The wall in numbers** (`WALL_CHARTS` in `src/data/refiWall.js`, drawn by `src/components/refi/RefiCharts.jsx`):
   what falls due each year — US commercial and multifamily mortgages 2024–27 (MBA; 2024 with the $659bn scheduled two
   years earlier as a dashed outline, to show how extensions grow a year's bar), European CRE loans (Colliers,
@@ -16,16 +25,17 @@ and stress-layer engine; it has no feed or API route of its own.
   S&P's 2025–29 rated corporate maturities by region. Annual only: free maturity schedules are published by year;
   quarterly or monthly schedules exist only in paid sets (Trepp, PitchBook LCD, S&P Capital IQ). Hatched bars are
   averages we derived or forecasts.
-- **Debt outstanding, quarter by quarter** (live): q/q change bars from 2023 with the latest level, y/y, and
-  calendar-year growth for 2023, 2024, 2025 and 2026 to date — US bank CRE loans and US bank loans to non-bank
+- **Debt outstanding, quarter by quarter** (live): the whole stock at each quarter's end from 2023 (bars from zero —
+  the pool that has to be rolled over, not the change; q/q in the tooltip and table), year-end levels, and a "due
+  soon" line where a study says how much of it matures (MBA for bank CRE, S&P for US corporates) — US bank CRE loans and US bank loans to non-bank
   lenders (Fed H.8, monthly, read at each quarter's last month; the current quarter hatched until complete), US
   non-financial corporate debt (Fed Z.1, quarterly) and euro-area bank loans to companies (ECB, monthly). The H.8
   non-bank series jumps ≈$210bn in Jan 2025, marked † as a likely reporting reclassification (our reading, not
   confirmed). Both chart cards have a table view.
-- **The wall** (`src/data/refiWall.js`, static, reviewed 10 Dec 2026): one cell per asset class × region with the
-  size of the wall, a *compared to what* line, the stress reading, the cell's gauges as status icons, numbered source
-  links coloured by tier (`[1·P]` PRIMARY, `R` SECONDARY-reliable, `U` SECONDARY-unverified) and the date to re-read
-  it. Hover the size for the supporting facts; click a cell to list its gauges. A cell's left bar takes the layer
+- **The wall** (`src/data/refiWall.js`, static, reviewed 10 Dec 2026): one cell per asset class × region, kept to two
+  lines — the size of the wall and the reading the market watches, with its perspective — and the gauges as icon
+  counts. Hover the size for context; click a cell to open its facts, numbered source links coloured by tier (`[1·P]`
+  PRIMARY, `R` SECONDARY-reliable, `U` SECONDARY-unverified), re-read date and gauges below. A cell's left bar takes the layer
   colour rule over its live gauges (red when a third or more are bearish, green when a third or more are all-clear and
   none bearish, amber otherwise; hand-entered rows shown, not counted). Where sources conflict (US spec-grade needs,
   DayOne's Johor loan, Oracle's Michigan financing) the cell says so rather than picking one.
