@@ -1,6 +1,51 @@
 # Global Markets
 
-## Countries (the 🌐 Countries tab — between Macro and Watchlist)
+## Refi wall (the 🧱 Refi wall tab — between Macro and Countries)
+
+Who has to refinance, where, and whether it is getting done: commercial real estate, corporate and leveraged credit,
+private credit, and AI and data-centre debt, each split US / Europe / Asia-Pacific. It reads the Macro monitor's data
+and stress-layer engine; it has no feed or API route of its own.
+
+- **Bottom line** (`src/refiWall.js`, no model): where stress is showing (the red cells and why), whether spreads are
+  widening by region (US HY, Euro HY, Asia EM corporates, EM HY; "widening" = +25bp in a month), whether it changes the
+  playbook (signal 19, and whether the two counted refi rows are bearish), and the reports due in the next 75 days plus any map cell past its re-read date.
+- **The wall** (`src/data/refiWall.js`, static, reviewed 10 Dec 2026): one cell per asset class × region with the
+  size of the wall, a *compared to what* line, the stress reading, the cell's gauges as status icons, numbered source
+  links coloured by tier (`[1·P]` PRIMARY, `R` SECONDARY-reliable, `U` SECONDARY-unverified) and the date to re-read
+  it. Hover the size for the supporting facts; click a cell to list its gauges. A cell's left bar takes the layer
+  colour rule over its live gauges (red when a third or more are bearish, green when a third or more are all-clear and
+  none bearish, amber otherwise; hand-entered rows shown, not counted). Where sources conflict (US spec-grade needs,
+  DayOne's Johor loan, Oracle's Michigan financing) the cell says so rather than picking one.
+- **Live gauges**: stress-layer indicators, filterable by region. Rows already on the Macro card (US HY and IG spreads,
+  BIZD, alt managers, neoclouds, BDC and CoreWeave/Oracle hand-entry rows) keep counting towards their layers and
+  signal 19. Of the rows added for this tab, two are **counted Layer 2 rows** (promoted 11 Dec 2026): **Euro
+  high-yield OAS** (bearish at +100bp in 20 sessions, +75bp in 63 sessions or above 500bp; all-clear lower 4 weeks
+  running) and **US bank CRE delinquency** (bearish at +20bp on the quarter or above 2.0%; all-clear lower two
+  quarters running). Both rules were tightened on 11 Dec 2026: the 3-month leg catches a slow grind wider, and a
+  single quarter's dip no longer counts as an all-clear. They
+  change Layer 2's colour, count towards signal 19 and raise flip alerts. The rest are **Layer 1–2 detail** — shown
+  on both tabs under their own fold, never counted, no flip alerts. All refi-row thresholds are this build's
+  judgement, not the playbook spec's. To promote another, remove its `detail` flag in `src/data/macroLayers.js`.
+- **Price tables** (US / Europe / Asia-Pacific) and a **report calendar** of the releases that revise the map (MBA,
+  S&P, Fed SLOOS, Trepp, BDC 10-Ks, OECD, ADB, IMF, Fed and ECB stability reports, Bayes).
+
+| New series (registry group `refi`) | Source | Tier |
+|---|---|---|
+| Euro HY OAS `BAMLHE00EHYIOAS`; Asia EM corporate OAS `BAMLEMRACRPIASIAOAS`; EM HY corporate OAS `BAMLEMHBHYCRPIOAS` | ICE BofA via FRED | PRIMARY (index data) |
+| US bank CRE delinquency `DRCRELEXFACBS`; net % of banks tightening CRE standards `SUBLPDRCSN` (quarterly, `period: "Q"`) | Federal Reserve via FRED | PRIMARY |
+| Baskets, equal weight in local currency: US office REITs (BXP VNO SLG), US CRE lenders (BXMT ARI STWD), KRE, European property (VNA.DE AT1.DE LEG.DE SBB-B.ST URW.PA LAND.L), European private-markets managers (ICG.L CVC.AS EQT.ST TKO.PA), Hong Kong property (0017 0012 0016 0101.HK), J-REITs (1343.T), Australian listed private credit (MXT.AX QRI.AX), data-centre landlords US (EQIX DLR) and Asia-Pacific (AJBU.SI DCRU.SI NXT.AX) | Yahoo Finance (Sina fallback for US names) | SECONDARY-reliable |
+
+No new keys: FRED uses the existing `FRED_API_KEY`. The Yahoo tickers could not be checked from the build sandbox
+(Yahoo refuses it); one that returns nothing drops out of its basket, which is then named in the row's source line.
+Paid trackers (Trepp, PitchBook LCD, 9fin, Octus, MSCI Real Assets) have no free feed — their public summaries are
+entered by hand in the map and the Layer 1–2 manual rows (Trepp CMBS delinquency is new: 7.73% Nov 2026).
+
+Two fixes that came with it: `buildRequests` (`src/macroData.js`) now splits a source's ids into requests no larger
+than the API's per-request cap — before, ids past the cap were dropped silently (Yahoo would have passed 100 with the
+new tickers; the Sina US fallback, capped at 12, already had 22 candidates) — and quarterly FRED series read "Q3 26",
+show the quarter-on-quarter change and go stale after 250 days rather than being flagged stale between releases.
+
+## Countries (the 🌐 Countries tab — between Refi wall and Watchlist)
 
 Carson Investment Research's country ETF table, live: one US-listed ETF per country, **price return in USD** for
 1D / week-to-date / month-to-date / quarter-to-date / year-to-date / 1 year / 3 years, each cell tinted green or red by its size within the

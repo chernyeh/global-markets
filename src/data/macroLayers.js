@@ -25,20 +25,31 @@
 //   detail              true = shown under the layer but not counted in its colour
 //                       (CPI components: the breadth signal on the board covers them)
 //   baseline            { v, date, tag } — the spec's reading on 27 Nov (manual rows)
+//
+// Layer field detailLabel names the fold its detail rows sit under. The refi-wall
+// rows (L1.us_dc … L2.au_pc, added 10 Dec 2026 for the 🧱 Refi wall tab) are
+// detail: shown on both tabs, never counted in a layer's colour or in rule 19.
+// Two were promoted to counted rows on 11 Dec 2026 at the user's request —
+// L2.eu_hy and L2.us_cre_dq: they count in Layer 2's colour and rule 19 and
+// raise flip alerts. All refi-wall thresholds are this build's judgement, not
+// the spec's — illustrative. To let another count, remove its detail flag.
 
 export const LAYERS = [
   { n: 1, id: "L1", name: "AI credit", lead: "the fuse · weeks to months ahead",
     tip: { t: "Layer 1 · AI credit — the fuse", d: "Neocloud equity and debt, GPU rental prices, lenders' terms, Nvidia's backstops and the AI-infrastructure IPO window.",
       w: "The playbook's credit-accident scenario starts here: stress in AI-debt reaches lenders and hyperscalers before it shows in broad spreads.",
-      r: "Only the neocloud basket has a free daily feed; bond, CDS, GPU-rent and deal-term readings are entered by hand (Phase B)." } },
+      r: "Only the neocloud basket has a free daily feed; bond, CDS, GPU-rent and deal-term readings are entered by hand (Phase B)." },
+    detailLabel: "DATA-CENTRE LANDLORDS (REFI WALL TAB) · DETAIL, NOT COUNTED IN THE COLOUR" },
   { n: 2, id: "L2", name: "Private credit & lenders", lead: "1–3 quarters ahead",
     tip: { t: "Layer 2 · Private credit and lenders", d: "Listed BDCs, the alternative managers that run private-credit funds, and US credit spreads.",
-      w: "Redemption queues, marks and spreads show whether AI-credit stress is spreading to the funds and banks that lend to it.",
-      r: "Tender requests and non-accruals come from filings (entered by hand, Phase B)." } },
+      w: "Redemption queues, marks and spreads show whether AI-credit stress is spreading to the funds and banks that lend to it. Since 11 Dec 2026 the euro high-yield spread and US bank CRE delinquency count here too.",
+      r: "Tender requests and non-accruals come from filings (entered by hand, Phase B)." },
+    detailLabel: "REFI WALL · CRE AND NON-US CREDIT · DETAIL, NOT COUNTED IN THE COLOUR" },
   { n: 3, id: "L3", name: "Price of money", lead: "6–9 months ahead (Jun–Sep 2027)",
     tip: { t: "Layer 3 · Price of money, 6–9 months out", d: "Fed pricing, Treasury yields, real yields and breakevens, core inflation and wages, the dollar, the yen and JGBs, jobless claims.",
       w: "In this regime the equity low comes when yields peak. An all-clear here (Fed done, dollar rolling over, core at 0.2% twice) is one half of the first add (rule ADD_T1).",
-      r: "CPI components sit under the layer as detail and do not change its colour — the services-breadth signal on the board covers them." } },
+      r: "CPI components sit under the layer as detail and do not change its colour — the services-breadth signal on the board covers them." },
+    detailLabel: "CPI COMPONENTS · DETAIL, NOT COUNTED IN THE COLOUR" },
   { n: 4, id: "L4", name: "AI demand", lead: "9–12 months ahead",
     tip: { t: "Layer 4 · AI demand", d: "Hyperscaler capex, memory prices, Korea and Taiwan exports, TSMC sales, semiconductor shares and AI usage.",
       w: "Whether the spending that funds Layer 1 is still growing. A capex cut on the Q4 calls is signal 15 on the board.",
@@ -56,6 +67,15 @@ export const LAYER_MAP = Object.fromEntries(LAYERS.map(l => [l.n, l]));
 
 const T_UNV = "SECONDARY-unverified", T_REL = "SECONDARY-reliable";
 const manual = (id, layer, name, bearText, clearText, extra = {}) => ({ id, layer, name, feed: "manual", bearText, clearText, ...extra });
+// Refi-wall detail rows: a listed basket (new 52-week low / back above its
+// 200-day average) or a credit spread (a jump in 20 sessions or a ceiling /
+// lower 4 weeks running).
+const basket = (id, layer, name, series, note) => ({ id, layer, name, series, show: "fromHigh", detail: true,
+  bear: { op: "new_low", window: 252 }, clear: { op: "above_ma", window: 200 },
+  bearText: "new 52-week low", clearText: "back above its 200-day average", note });
+const spread = (id, name, series, jump, cap, note) => ({ id, layer: 2, name, series, detail: true,
+  bear: { any: [{ op: "chg_gt", window: 20, value: jump }, { op: "gt", value: cap }] }, clear: { op: "falling_for_weeks", value: 4 },
+  bearText: `+${jump}bp in 20 sessions, or above ${cap}bp`, clearText: "lower 4 weeks running", note });
 const cpi = (id, name, series, b, c, n2 = 2, transform = "mom") => ({ id, layer: 3, name, series, transform, show: transform, detail: true,
   bear: { op: "gte_for_n", value: b, n: 2 }, clear: { op: "lte_for_n", value: c, n: n2 },
   bearText: `≥${b}% m/m two months running`, clearText: `≤${c}% m/m ${n2 === 3 ? "three" : "two"} months running` });
@@ -87,6 +107,10 @@ export const LAYER_INDICATORS = [
     { baseline: { v: "$32bn / $118bn ($105bn for OpenAI Ohio)", date: "2026-10-25", tag: T_REL }, src: "Nvidia filings (next: Q4 10-K, late Feb)" }),
   manual("L1.ipo_window", 1, "AI-infrastructure IPO window", "an IPO pulled, priced below range, or a down round", "an IPO priced at or above range",
     { baseline: { v: "Firmus shelved (Oct); Nscale target $30–35bn vs investor counters $16–19bn", date: "2026-11-01", tag: T_REL } }),
+  basket("L1.us_dc", 1, "US data-centre REITs (EW)", "usDc",
+    "Equinix and Digital Realty, equal weight: the landlords whose hyperscaler leases back data-centre construction loans and ABS."),
+  basket("L1.apac_dc", 1, "Asia-Pac data centres (EW)", "apacDc",
+    "Keppel DC REIT and Digital Core REIT (SGX) and NextDC (ASX), equal weight in local currency. Johor and Japan builds are bank-funded (OCBC, UOB, Maybank among the underwriters) and need takeouts on completion."),
 
   // ── Layer 2: private credit and lenders ────────────────────────────────────
   { id: "L2.bizd", layer: 2, name: "BDC ETF (BIZD) vs S&P", series: "bizdRel", show: "rel63",
@@ -107,6 +131,34 @@ export const LAYER_INDICATORS = [
     { baseline: { v: "OCIC 16.8%, OTIC 39.0%, peers 10–17% (Q3)", date: "2026-10-02", tag: T_REL }, src: "EDGAR SC TO-I / 8-K, shareholder letters — Q4 letters early Jan 2027" }),
   manual("L2.bdc_nonaccrual", 2, "Listed BDC non-accruals (median ARCC, OBDC, BXSL, FSK)", "+0.5pp in a quarter", "flat or lower",
     { src: "10-Q / 10-K — next: Feb–Mar 2027" }),
+  manual("L2.cmbs_dq", 2, "US CMBS delinquency (Trepp)", "above the 8.02% September peak, or +25bp in a month", "below 7.0%",
+    { baseline: { v: "7.73% Nov, 2nd monthly fall; peak 8.02% Sep", date: null, tag: T_REL }, src: "Trepp monthly delinquency report (≈ first week of the month), via CRE Daily / MBA Newslink" }),
+  // Refi wall — US commercial real estate
+  // Counted (promoted 11 Dec 2026): no detail flag.
+  { id: "L2.us_cre_dq", layer: 2, name: "US bank CRE delinquency", series: "creDq", show: "qoq",
+    bear: { any: [{ op: "chg_gt", window: 1, value: 0.2 }, { op: "gt", value: 2.0 }] }, clear: { op: "falling_for_n", n: 2 },
+    bearText: "+20bp on the quarter, or above 2.0%", clearText: "lower two quarters running (tightened 11 Dec 2026 — one dip is noise)",
+    note: "Commercial real estate loans (ex farmland) 30+ days past due or non-accrual, all US commercial banks (Fed, via FRED DRCRELEXFACBS). Quarterly, ≈8 weeks after quarter end." },
+  { id: "L2.us_cre_sloos", layer: 2, name: "Banks tightening CRE standards", series: "creSloos", show: "qoq", detail: true,
+    bear: { op: "gt", value: 20 }, clear: { op: "lt", value: 0 },
+    bearText: "a net 20%+ of banks tightening", clearText: "net easing (below zero)",
+    note: "Fed Senior Loan Officer Survey: net % of banks tightening standards on CRE loans secured by nonfarm nonresidential property (FRED SUBLPDRCSN). Quarterly — Jan, Apr, Jul, Oct surveys." },
+  basket("L2.us_office", 2, "US office REITs (EW)", "usOffice", "BXP, Vornado and SL Green, equal weight: office owners with the largest 2026–27 refinancing needs in New York, Boston and San Francisco."),
+  basket("L2.us_cre_lend", 2, "US CRE lenders (EW)", "usCreLend", "Blackstone Mortgage Trust, Apollo Commercial RE Finance and Starwood Property Trust, equal weight: transitional CRE loans that need extensions or refinancing."),
+  basket("L2.kre", 2, "Regional banks (KRE)", "kre", "SPDR S&P Regional Banking ETF. Banks hold $396bn (21%) of the 2026 CRE maturities (MBA)."),
+  // Refi wall — Europe and Asia-Pacific
+  // Counted (promoted 11 Dec 2026): detail switched off.
+  // Bearish rule widened 11 Dec 2026 to catch a slow grind (+75bp over ≈3 months), not only a 20-session jump.
+  { ...spread("L2.eu_hy", "Euro high-yield OAS", "euHyOas", 100, 500, "ICE BofA Euro High Yield Index option-adjusted spread, via FRED (BAMLHE00EHYIOAS). The US high-yield row's rules plus a 3-month leg for a slow grind."), detail: false,
+    bear: { any: [{ op: "chg_gt", window: 20, value: 100 }, { op: "chg_gt", window: 63, value: 75 }, { op: "gt", value: 500 }] },
+    bearText: "+100bp in 20 sessions, +75bp in 63 sessions (≈3 months), or above 500bp" },
+  basket("L2.eu_prop", 2, "European property (EW)", "euProp", "Vonovia, Aroundtown, LEG (Germany), SBB (Sweden), Unibail-Rodamco-Westfield and Landsec, equal weight in local currency: Europe's most refinancing-exposed listed landlords."),
+  basket("L2.eu_alts", 2, "European private-markets managers (EW)", "euAlts", "ICG, CVC, EQT and Tikehau, equal weight in local currency: Europe's listed private-credit and buyout managers."),
+  spread("L2.asia_ig", "Asia EM corporate OAS", "asiaOas", 30, 200, "ICE BofA Asia Emerging Markets Corporate Plus Index OAS, via FRED (BAMLEMRACRPIASIAOAS) — mostly investment grade, so the thresholds are tighter."),
+  spread("L2.em_hy", "EM high-yield corporate OAS", "emHyOas", 100, 600, "ICE BofA High Yield Emerging Markets Corporate Plus Index OAS, via FRED (BAMLEMHBHYCRPIOAS). Global EM, not Asia alone; it includes Chinese and Hong Kong developers' dollar bonds."),
+  basket("L2.hk_prop", 2, "Hong Kong property (EW)", "hkProp", "New World Development, Henderson Land, Sun Hung Kai Properties and Hang Lung Properties, equal weight. New World is extending ≈HK$88bn of loans by two years."),
+  basket("L2.jreit", 2, "J-REITs (1343.T)", "jreit", "NEXT FUNDS REIT index ETF, Tokyo: Japanese REITs refinance at rising JGB yields."),
+  basket("L2.au_pc", 2, "Australian listed private credit (EW)", "auPc", "Metrics Master Income Trust and Qualitas Real Estate Income Fund (ASX), equal weight. They normally trade near NAV, so a slide is a discount opening."),
 
   // ── Layer 3: price of money, 6–9 months out ────────────────────────────────
   { id: "L3.fed_done", layer: 3, name: "Fed signals it is done", feed: "signal", clearIf: [["s1", "met"]],
