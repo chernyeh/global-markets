@@ -15,8 +15,9 @@ and stress-layer engine; it has no feed or API route of its own.
   DGS10 — plus the CMBS 2027 coupon gap, 4.9% vs ≈6.7%); rate expectations (live 2y Treasury vs the Fed funds
   midpoint and its 3-month change; the Fed's 17 Sep 2026 hike to 3.75–4.00%); CMBS delinquency, shown as
   backward-looking; the Class A office equity gap (Trepp); Germany's 1.08% loans vs the live Bund and Euro HY;
-  private loans due within 2.5 years (PitchBook); CoreWeave's 2031 bond and Oracle's CDS, with links to Börse
-  Frankfurt, TradingView and Investing.com (no free feed — check by hand). Left bar: red flag / watch / easing.
+  private loans due within 2.5 years (PitchBook); the live neocloud basket's distance from its 1-year high (the
+  equity cushion under GPU-backed loans). CoreWeave's bond and Oracle's CDS are left off the tab: no free feed
+  (Börse Frankfurt, TradingView and Investing.com have no public API). Left bar: red flag / watch / easing.
 - **The wall in numbers** (`WALL_CHARTS` in `src/data/refiWall.js`, drawn by `src/components/refi/RefiCharts.jsx`):
   what falls due each year — US commercial and multifamily mortgages 2024–27 (MBA; 2024 with the $659bn scheduled two
   years earlier as a dashed outline, to show how extensions grow a year's bar), European CRE loans (Colliers,

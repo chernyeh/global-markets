@@ -75,10 +75,7 @@ export function ManualRow({ x, fs, narrow }) {
       <span style={{ fontFamily: SERIF, fontSize: fs(11.5), color: C.sub, display: "block", minWidth: 0 }}>
         <Tip tip={{ t: `${i.name} · ${i.id}`, d: i.note || null, r: `Bearish when ${i.bearText}. All-clear when ${i.clearText}.`, src: i.src ? `Source: ${i.src}` : null }}>{i.name}</Tip>
       </span>
-      <span style={{ display: "block", minWidth: 0 }}>{base}
-        {i.links?.length > 0 && <span style={{ ...smallMono(fs), display: "block" }}>check: {i.links.map((l, k) => (
-          <a key={k} href={l.url} target="_blank" rel="noopener noreferrer" style={{ color: C.blue, textDecoration: "none", marginRight: 6 }}>{l.t} ↗</a>))}</span>}
-      </span>
+      <span style={{ display: "block", minWidth: 0 }}>{base}</span>
       <span style={{ ...smallMono(fs), display: "block", lineHeight: 1.45, minWidth: 0 }}>
         <span style={{ color: C.red }}>▼</span> {i.bearText} · <span style={{ color: C.green }}>▲</span> {i.clearText}
       </span>

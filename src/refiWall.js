@@ -60,7 +60,7 @@ export function refiBottomLine({ wall, S = {}, results = {}, today }) {
     detail: REGIONS.map(R => { const t = wall.regions[R.id]; return `${R.label} ${t.tone === "na" ? "no live data" : `${t.tone} (${t.counts.bearish} of ${t.counts.live} bearish)`}`; }).join(" · "),
     detailAll: red.length ? red.map(c => `${name(c)}: ${bearNames(c).join(", ") || "—"}`) : null, detailShown: 0,
     tip: { t: "Cell colour", d: "Each cell of the map below is coloured by its live gauges with the stress-layer rule: red when a third or more are bearish, green when a third or more are all-clear and none bearish, amber otherwise.",
-      r: "Hand-entered rows (Trepp, BDC non-accruals, CoreWeave and Oracle credit) are shown but not counted." } });
+      r: "Hand-entered rows (Trepp, BDC non-accruals) are shown but not counted." } });
 
   // 2. Spreads by region
   const sp = [["US HY", S.hyOas], ["Euro HY", S.euHyOas], ["Asia EM corp", S.asiaOas], ["EM HY", S.emHyOas]].filter(([, s]) => has(s?.last));
@@ -171,7 +171,13 @@ export function refiAhead({ S = {}, indicators = {} }) {
   out.push({ id: "pc", label: A.pc.label, value: A.pc.value, vs: A.pc.vs,
     flag: `${A.pc.flag}${has(ndYoy) ? `. Bank loans to non-banks ${ndYoy >= 0 ? "+" : "−"}${Math.abs(ndYoy).toFixed(0)}% y/y` : ""}`,
     tone: st("L2.bizd") === "bearish" ? "red" : "amber", refs: A.pc.refs });
-  out.push({ id: "ai", label: A.ai.label, value: A.ai.value, vs: A.ai.vs, flag: A.ai.flag, asOf: A.ai.date,
-    tone: st("L1.neo_basket") === "bearish" ? "red" : "amber", refs: A.ai.refs });
+  const nb = S.neoBasket;
+  if (has(nb?.last) && nb.points?.length) {
+    const hi = Math.max(...nb.points.slice(-252).map(p => p[1]));
+    const off = (nb.last / hi - 1) * 100;
+    out.push({ id: "ai", live: true, asOf: nb.lastDate, label: A.ai.label, value: Math.abs(off) < 0.5 ? "at 1-year high" : `−${Math.abs(off).toFixed(0)}% from high`, vs: A.ai.vs, flag: A.ai.flag,
+      tone: st("L1.neo_basket") === "bearish" ? "red" : st("L1.neo_basket") === "all_clear" ? "green" : "amber",
+      refs: [{ t: "Yahoo Finance prices (equal-weight basket)", url: "https://finance.yahoo.com/quote/CRWV/", tier: "SECONDARY-reliable", date: "live" }] });
+  }
   return out;
 }

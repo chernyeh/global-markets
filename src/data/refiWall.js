@@ -212,7 +212,7 @@ export const WALL = {
   "ai:us": {
     size: "Hyperscalers ≈$300bn of bonds in 2026, ≈$440bn forecast for 2027",
     ctx: "Long-dated (to 2049–65) — the risk is takeouts, GPU collateral and neocloud high yield, not maturities",
-    stress: "CoreWeave 2031 bond yields >16% (Nov) on a 9.25% coupon; spreads peaked at 1,195bp in Oct",
+    stress: "CoreWeave: ≈$35bn of debt, ≈80% secured on GPUs — the takeout risk sits in construction and GPU loans",
     points: [
       "Meta's Hyperion vehicle: $27.3bn of bonds due 2049, off Meta's balance sheet, serviced by Meta's lease",
       "Oracle-leased sites in Texas and Wisconsin: ≈$38bn of construction debt; banks reportedly struggled to place it in April",
@@ -230,7 +230,7 @@ export const WALL = {
       { t: "The Edge (Bloomberg): tech bond supply in 2027", url: "https://theedgemalaysia.com/node/828617", tier: R, date: "2026-12-06" },
     ],
     next: { date: "2027-02-25", approx: true, what: "Hyperscaler and Nvidia Q4 results (late Jan–Feb)" },
-    gauges: ["L1.neo_basket", "L1.us_dc", "L1.crwv_bond", "L1.orcl_cds"],
+    gauges: ["L1.neo_basket", "L1.us_dc"],
   },
   "ai:eu": {
     size: "Small: data-centre ABS under €1bn a year",
@@ -417,11 +417,7 @@ export const AHEAD_STATIC = {
     flag: "BDCs: 11% of collateral matures by end-2027, then 18% in 2028 alone — software is where the wall lands",
     refs: [{ t: "PitchBook, 2027 US private credit outlook", url: "https://pitchbook.com/news/articles/2027-us-private-credit-outlook-more-defaults-a-cautious-return-to-software", tier: R, date: "2026" },
       { t: "Crisil: scaling the repayment wall (Citi, Fitch)", url: "https://integraliq.crisil.com/en/homepage/what-we-think/all-our-thinking/blog/2026/05/scaling-the-repayment-wall-in-private-credit.html", tier: R, date: "2026-05" }] },
-  ai: { label: "CoreWeave 2031 bond yield", value: ">16%", date: "2026-11-01",
-    vs: "9.25% coupon, issued 2024 at par; spreads peaked at 1,195bp (Oct). Oracle: BBB− since Jul 2026, one notch above high yield",
-    flag: "Neocloud debt needs refinancing into a market that is pricing default risk",
-    refs: [{ t: "Börse Frankfurt: CoreWeave 9.25% 2031 (USU2069EAB66)", url: "https://live.deutsche-boerse.com/bond/usu2069eab66-coreweave-inc-9-25-31?mic=XFRA", tier: P, date: "live" },
-      { t: "TradingView: CoreWeave bonds", url: "https://www.tradingview.com/symbols/NASDAQ-CRWV/bonds/", tier: R, date: "live" },
-      { t: "Investing.com: Oracle 5y CDS", url: "https://www.investing.com/rates-bonds/oracle-corporation-cds-5-year-usd-streaming-chart", tier: U, date: "live" },
-      { t: "TradingView: Oracle bonds", url: "https://www.tradingview.com/symbols/NYSE-ORCL/bonds/", tier: R, date: "live" }] },
+  ai: { label: "Neocloud shares (equal weight)",
+    vs: "CoreWeave, Nebius, IREN, Applied Digital and four miners turned AI hosts — distance from their 1-year high",
+    flag: "Their equity is the cushion under GPU-backed loans: a new 52-week low means lenders will price more default risk into the refinancing" },
 };
