@@ -309,6 +309,20 @@ Files: `api/watch.js` (endpoint), `api/_watchlist.js` (Gloomberg reads/writes, v
 (hook), `src/watchRows.js`, `src/watchCalc.js`, `src/watchSummary.js`, `src/data/watchMarkets.js`, UI in
 `src/components/watch/`.
 
+## Keeping within Vercel's Hobby usage limits
+
+The app was paused once (December 2026) for exceeding a Hobby-plan usage limit. What keeps function use down:
+
+| Where | What | Effect |
+|---|---|---|
+| `api/rss.js` | Successful answers cached at Vercel's CDN (`s-maxage=900, stale-while-revalidate=1800`); failures never cached | repeat loads of a feed within 15 min run no function |
+| `api/rss.js` + `src/rssBatch.js` | Batch mode `?urls=a\|b\|…` (≤12 feeds per call); the news board's feeds go out in sorted, stable batches | one page load: ≈32 calls instead of ≈345 (measured against mocks) |
+| `src/rssBatch.js` `batchedText` | Calls made in the same moment (speaker tracker, evidence queries) coalesced into batches | 14 speaker feeds every 30 min → 2 calls |
+| `api/rss.js` `trimFeed` | Feeds cut to their first 60 items and stripped of `<content:encoded>` | less data transferred; article pages pass through |
+| `src/watchMonitor.js`, `CountriesTab.jsx`, gauges in `App.jsx` | Timers skip while the page is hidden and catch up on return; Watchlist list re-read every 15 min (was 5) | an idle tab or phone makes no calls |
+| `src/macroMonitor.js` | Settings/alerts sync every 30 min (was 10) and on return to the tab; market data still every 10 min while visible | |
+| `.github/workflows/macro-alerts.yml` + `scripts/run-alerts.mjs` | The scheduled alert check runs on the GitHub Actions runner when the `SUPABASE_URL` and `SUPABASE_SECRET_KEY` secrets are set (copy the other keys too — see the workflow header); otherwise it calls `/api/alerts` on Vercel as before | the heaviest job (all macro sources + watchlist) off Vercel; Vercel Cron still runs it once a day as a backup |
+
 ## Macro monitor (the ◈ Macro tab — the cover page)
 
 Tracks the signals from the Bear-Market Playbook (rev 54, 20 Nov 2026): a signals board with the

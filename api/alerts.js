@@ -76,7 +76,7 @@ async function watchCheck(now, signal) {
 
 export default async function handler(req, res) {
   if (!authorised(req)) { res.status(401).json({ error: "unauthorised" }); return; }
-  if (!supabaseConfigured()) { res.status(500).json({ error: "SUPABASE_SECRET_KEY is not set in Vercel" }); return; }
+  if (!supabaseConfigured()) { res.status(500).json({ error: "SUPABASE_SECRET_KEY is not set (Vercel env or GitHub secrets)" }); return; }
   const now = Date.now();
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 105000);
