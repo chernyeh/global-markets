@@ -212,6 +212,7 @@ function useEtfData(symbols, cacheKey, extraSyms = [], rnavSyms = []) {
       if (missingN || Date.now() - nAtRef.current > FUND_MS) loadNav();
     })();
     const id = setInterval(() => {
+      if (document.visibilityState !== "visible") return; // no calls while the page is hidden
       loadQuotes();
       if (Date.now() - fAtRef.current > FUND_MS) loadFund();
       if (Date.now() - lAtRef.current > FUND_MS) loadLong();

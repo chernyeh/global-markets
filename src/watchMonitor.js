@@ -19,7 +19,7 @@ import { buildRows } from "./watchRows.js";
 import { usdRates, netCashView } from "./netCash.js";
 
 const REMOVED_DAYS = 30, UNDO_MS = 15000;
-const LIST_MS = 5 * 60 * 1000, QUOTES_MS = 10 * 60 * 1000, FUND_MS = 4 * 60 * 60 * 1000, NEWS_MS = 30 * 60 * 1000, BS_MS = 24 * 60 * 60 * 1000;
+const LIST_MS = 15 * 60 * 1000, QUOTES_MS = 10 * 60 * 1000, FUND_MS = 4 * 60 * 60 * 1000, NEWS_MS = 30 * 60 * 1000, BS_MS = 24 * 60 * 60 * 1000;
 const T = t => String(t || "").toUpperCase().trim();
 
 export async function watchApi(kind, { method = "GET", body, query = {} } = {}) {
@@ -182,11 +182,20 @@ export function useWatchMonitor({ appKey, active, articles, S }) {
       if (stop || !l) return;
       loadQuotes(l); loadFund(l);
     })();
-    const tl = setInterval(() => loadList(), LIST_MS);
-    const tq = setInterval(() => { loadQuotes(); loadFund(); }, QUOTES_MS);
-    const onFocus = () => { if (Date.now() - listAtRef.current > 60000) loadList(); };
+    // Timers only while the page is on screen (a hidden tab or a phone in a
+    // pocket otherwise keeps calling the server all day); coming back catches up.
+    const shown = () => typeof document === "undefined" || document.visibilityState === "visible";
+    let qAt = Date.now();
+    const tl = setInterval(() => { if (shown()) loadList(); }, LIST_MS);
+    const tq = setInterval(() => { if (shown()) { qAt = Date.now(); loadQuotes(); loadFund(); } }, QUOTES_MS);
+    const onFocus = () => {
+      if (!shown()) return;
+      if (Date.now() - listAtRef.current > LIST_MS) loadList();
+      if (Date.now() - qAt > QUOTES_MS) { qAt = Date.now(); loadQuotes(); loadFund(); }
+    };
     window.addEventListener("focus", onFocus);
-    return () => { stop = true; clearInterval(tl); clearInterval(tq); window.removeEventListener("focus", onFocus); };
+    document.addEventListener("visibilitychange", onFocus);
+    return () => { stop = true; clearInterval(tl); clearInterval(tq); window.removeEventListener("focus", onFocus); document.removeEventListener("visibilitychange", onFocus); };
   }, [ready, appKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Net cash ÷ market cap per row (src/netCash.js), at the Macro tab's FX where currencies differ.
@@ -212,7 +221,7 @@ export function useWatchMonitor({ appKey, active, articles, S }) {
     // Stamped at the start, so a list refresh during a slow first load doesn't start a second one.
     const run = () => { if (!newsRun.current || Date.now() - newsAtRef.current > NEWS_MS) { newsRun.current = true; newsAtRef.current = Date.now(); loadNews(buildRows(list, {}, {}, {}, [])); } };
     run();
-    const t = setInterval(run, 60000);
+    const t = setInterval(() => { if (document.visibilityState === "visible") run(); }, 60000);
     return () => clearInterval(t);
   }, [active, list, loadNews]);
 

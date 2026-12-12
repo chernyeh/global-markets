@@ -7,6 +7,7 @@
 // (Phase 4), settings, the decision log and server alerts also sync through
 // /api/store to Supabase, so the scheduled server check uses your pasted values.
 
+import { batchedText } from "./rssBatch.js";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { SK, sGet, sSet } from "./storage.js";
 import { fetchMacro, mergeMacro, resolveMacro } from "./macroData.js";
@@ -20,17 +21,13 @@ import { getAppKey, storeAppKey, storeApi, mergeServerAlerts, dueDecisions } fro
 import { callClaude, MODEL_CLASSIFY, MODEL_SYNTHESIZE, SYNTH_MODELS, getSynthModel } from "./api.js";
 
 export const REFRESH_MS = 10 * 60 * 1000;
+const SYNC_MS = 30 * 60 * 1000;              // settings/alerts sync with Supabase (also on return to the tab)
 export const SPEECH_MS = 30 * 60 * 1000;     // speaker feeds re-read every 30 minutes
 const EVIDENCE_MS = 6 * 60 * 60 * 1000;      // signal-evidence suggestions every 6 hours
 
 // Text of any feed or page through the app's own proxy (the same one the news uses).
-async function fetchText(url) {
-  const r = await fetch(`/api/rss?url=${encodeURIComponent(url)}`);
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  const t = await r.text();
-  if (!t) throw new Error("empty response");
-  return t;
-}
+// Feeds and pages through /api/rss, coalesced into batched calls (src/rssBatch.js).
+const fetchText = url => batchedText(url);
 // Classification calls use Haiku with the instructions sent as a cached system block.
 const classify = (system, prompt) => callClaude(prompt, 3000, { model: MODEL_CLASSIFY, system, throwOnError: true, timeoutMs: 45000 });
 const emptySpeech = () => ({ items: {}, lastRun: 0, error: null, evidence: {}, evidenceAt: 0 });
@@ -211,16 +208,20 @@ export function useMacroMonitor() {
     return () => { cancelled = true; };
   }, [refresh, syncAll]);
 
-  // Re-fetch every 10 minutes while the page is visible; re-sync on the same
-  // cycle and whenever you come back to the tab (e.g. from a Telegram alert).
+  // Re-fetch every 10 minutes while the page is visible; re-sync every 30
+  // minutes and whenever you come back to the tab (e.g. from a Telegram alert).
   useEffect(() => {
     const id = setInterval(() => {
       if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
       const at = rawRef.current?.fetchedAt || 0;
       if (Date.now() - at > REFRESH_MS) refresh();
-      if (Date.now() - lastSyncRef.current > REFRESH_MS) syncAll();
+      if (Date.now() - lastSyncRef.current > SYNC_MS) syncAll();
     }, 60 * 1000);
-    const onVis = () => { if (document.visibilityState === "visible" && Date.now() - lastSyncRef.current > 60 * 1000) syncAll(); };
+    const onVis = () => {
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - lastSyncRef.current > 60 * 1000) syncAll();
+      if (Date.now() - (rawRef.current?.fetchedAt || 0) > REFRESH_MS) refresh();
+    };
     document.addEventListener("visibilitychange", onVis);
     return () => { clearInterval(id); document.removeEventListener("visibilitychange", onVis); };
   }, [refresh, syncAll]);

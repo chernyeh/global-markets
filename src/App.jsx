@@ -27,6 +27,7 @@ import TopicDials from "./components/TopicDials.jsx";
 import MacroTab from "./components/macro/MacroTab.jsx";
 import { useMacroMonitor } from "./macroMonitor.js";
 import { useWatchMonitor } from "./watchMonitor.js";
+import { fetchFeedTexts } from "./rssBatch.js";
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // NEWS BRIEFS TAB groups → src/data/sources.js
@@ -48,11 +49,9 @@ function worldScore(a, d) {
 // ═══════════════════════════════════════════════════════════════════════════════
 // RSS FETCH
 // ═══════════════════════════════════════════════════════════════════════════════
-async function fetchFeed(source) {
+// Feed text (fetched in batches by fetchSources) → article records.
+function parseFeed(text, source) {
   try {
-    const res = await fetch("/api/rss?url=" + encodeURIComponent(source.url));
-    if (!res.ok) return [];
-    const text = await res.text();
     if (!text || text.length < 100) return [];
     const xml = new DOMParser().parseFromString(text, "text/xml");
     const items = Array.from(xml.querySelectorAll("item"));
@@ -110,7 +109,7 @@ async function fetchFeed(source) {
       };
     }).filter(Boolean);
   } catch(e) {
-    console.warn("fetchFeed error:", source.id, e.message);
+    console.warn("parseFeed error:", source.id, e.message);
     return [];
   }
 }
@@ -670,7 +669,7 @@ export default function App() {
       } catch { if (!cancelled) setGaugeData(p => ({ ...p, status: p.status === "ok" ? "ok" : "unavailable" })); }
     };
     load();
-    const id = setInterval(load, 10 * 60 * 1000);
+    const id = setInterval(()=>{ if (document.visibilityState === "visible") load(); }, 10 * 60 * 1000);
     return () => { cancelled = true; clearInterval(id); };
   },[mainTab]);
   const restoreLapsed = () => {
@@ -711,11 +710,10 @@ export default function App() {
   const fetchSources = useCallback(async(sources)=>{
     setStatusMsg(`Fetching ${sources.length} feeds…`);
     sources.forEach(s=>setLoading(p=>({...p,[s.id]:true})));
-    const results=await Promise.all(sources.map(async s=>{
-      const items=await fetchFeed(s);
-      setLoading(p=>({...p,[s.id]:false}));
-      return {sourceId:s.id,items};
-    }));
+    // Batched: ≈12 feeds per function call (src/rssBatch.js), not one call per feed.
+    const texts=await fetchFeedTexts(sources.map(s=>s.url));
+    const results=sources.map(s=>({sourceId:s.id,items:parseFeed(texts.get(s.url),s)}));
+    setLoading(p=>({...p,...Object.fromEntries(sources.map(s=>[s.id,false]))}));
     const now=Date.now();
     setLastFetch(p=>{const u={...p,...Object.fromEntries(results.map(r=>[r.sourceId,now]))};sSet(SK.lastFetch,u);return u;});
     const fresh=results.flatMap(r=>r.items);
