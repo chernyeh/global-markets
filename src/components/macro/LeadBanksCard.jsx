@@ -9,7 +9,7 @@ import { parseRss } from "../../macroSpeech.js";
 import { fmtStamp } from "../../macroFormat.js";
 
 // Lead central banks: the early movers, one row each — policy rate and its
-// last move (BIS), moves in the past year, what futures price (Central Bank
+// last move (bank's own feed or BIS), moves in the past year, what futures price (Central Bank
 // Watch, where it publishes a table), and the currency's month against USD.
 // A row opens to why the bank leads and its latest headlines (local language
 // where its own press is). Secondary to the Fed/ECB/BoJ cards above.
@@ -43,7 +43,7 @@ async function loadNews(bank, force = false) {
 
 const STATS_TIP = {
   t: "Lead central banks",
-  d: "Banks that have moved before the Fed and ECB in past cycles, or that read a channel the big three don't (commodities, the Asian trade cycle, gilts). Policy rates from the BIS (PRIMARY, daily series, updated weekly — a decision can take a few days to appear); market pricing from Central Bank Watch (SECONDARY-unverified) for the BoE, RBA, RBNZ and SNB only; currencies from Yahoo with ECB-fix fallbacks.",
+  d: "Banks that have moved before the Fed and ECB in past cycles, or that read a channel the big three don't (commodities, the Asian trade cycle, gilts). Policy rates from each bank's own data feed, same day, for the BoC, BCB, BoE, RBA, Norges Bank and Riksbank, and from the BIS (compiled weekly, so a decision can take a week or more to appear) for the RBNZ, SNB and BoK and as the back-up for the rest — whichever has the later reading is shown (all PRIMARY); market pricing from Central Bank Watch (SECONDARY-unverified) for the BoE, RBA, RBNZ and SNB only; currencies from Yahoo with ECB-fix fallbacks.",
   w: "When several early movers turn the same way, the Fed and ECB have tended to follow within months (hikes in 2021–22; cuts in 2023–24). A lead-bank turn is a reason to re-check the yield-peak signals, not a trade on its own.",
   r: "LAST MOVE amber = within 45 days. 12M = hikes ↑ and cuts ↓ in the past year. PRICED = the next meeting Central Bank Watch prices, its step and odds; TOTAL = bp priced over its horizon. FX 1M = currency vs USD, + = stronger. Click a row for why the bank leads and its latest headlines.",
 };
@@ -107,6 +107,13 @@ function News({ bank, fs }) {
   );
 }
 
+// Where a row's rate came from, in words.
+function rateSrc(x) {
+  if (x.srcUsed === "cbr") return `${x.bank.full}'s own data feed (PRIMARY, same day)`;
+  if (x.srcUsed === "bis") return `BIS policy rates (PRIMARY, compiled weekly)${x.fallback ? ` — the bank's own feed was older or did not answer${x.ownErr ? `: ${x.ownErr}` : ""}` : ""}`;
+  return `${x.srcUsed}${x.fallback ? " (fallback)" : ""}`;
+}
+
 function Row({ x, fs, open, onToggle }) {
   const b = x.bank;
   const recent = x.last && x.age <= 45;
@@ -114,7 +121,7 @@ function Row({ x, fs, open, onToggle }) {
   const cbwRate = b.rate && !has(x.rate) && has(x.priced?.base) ? x.priced.base : null;
   const rateTxt = b.rate ? (has(x.rate) ? `${x.rate.toFixed(2)}%` : has(cbwRate) ? `${cbwRate.toFixed(2)}%` : "—") : "S$NEER";
   const rateTip = b.rate
-    ? (has(x.rate) ? `${x.s?.label}: ${x.rate.toFixed(2)}% as of ${x.rateDate} · ${x.srcUsed === "bis" ? "BIS policy rates (PRIMARY)" : `${x.srcUsed}${x.fallback ? " (fallback)" : ""}`}${x.s?.note && x.fallback ? ` · ${x.s.note}` : ""}`
+    ? (has(x.rate) ? `${x.s?.label}: ${x.rate.toFixed(2)}% as of ${x.rateDate} · ${rateSrc(x)}${x.s?.note && x.fallback ? ` · ${x.s.note}` : ""}`
       : has(cbwRate) ? `${b.full}: ${cbwRate.toFixed(2)}% — the rate Central Bank Watch's pricing table starts from (SECONDARY-unverified, data ${x.priced.asOf || "n.d."}). BIS did not answer: ${x.error || "no data"}; no move history this refresh.`
       : `${x.s?.label || b.name}: ${x.error || "no data"}`)
     : "MAS sets the slope, width and centre of a band for the trade-weighted Singapore dollar (S$NEER) — there is no policy rate. The decision is in the Monetary Policy Statement's wording; open the row for the latest headlines.";
@@ -188,7 +195,7 @@ export default function LeadBanksCard({ series, paths, today }) {
         </span>
       </div>
       <Flags f={f} fs={fs} />
-      {!bisOk && <div style={{ ...smallMono(fs, C.amber), margin: "2px 0" }}>BIS policy rates did not load this refresh: moves and turn flags are off; rates marked * come from Central Bank Watch's pricing tables. See Source health.</div>}
+      {!bisOk && <div style={{ ...smallMono(fs, C.amber), margin: "2px 0" }}>Policy rates did not load this refresh: moves and turn flags are off; rates marked * come from Central Bank Watch's pricing tables. See Source health.</div>}
       {/* Two compact tables side by side on a wide screen, stacked on a narrow one. */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(560px,100%),1fr))", gap: "4px 18px", alignItems: "start", marginTop: 4 }}>
         {[["Lead central banks", "THE SIX TO WATCH", main], ["Also early movers", "ALSO EARLY MOVERS IN THE LAST CYCLE", minor]].map(([aria, title, list]) => (
@@ -212,7 +219,7 @@ export default function LeadBanksCard({ series, paths, today }) {
         ))}
       </div>
       <div style={{ ...smallMono(fs), marginTop: 5 }}>
-        Rates: <span style={{ color: TIER_COLOR.PRIMARY }}>BIS</span> · pricing: <span style={{ color: TIER_COLOR["SECONDARY-unverified"] }}>Central Bank Watch</span> (BoE, RBA, RBNZ, SNB) · * = fallback source · click a row for why it leads and its headlines
+        Rates: <span style={{ color: TIER_COLOR.PRIMARY }}>central banks · BIS</span> · pricing: <span style={{ color: TIER_COLOR["SECONDARY-unverified"] }}>Central Bank Watch</span> (BoE, RBA, RBNZ, SNB) · * = fallback source · click a row for why it leads and its headlines
       </div>
     </div>
   );

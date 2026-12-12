@@ -86,7 +86,7 @@ export function buildMacroDigest({ series: S, results, layers = null, tally, sce
 
   // Early movers: secondary to the big three, but a turn here has preceded them.
   const ls = leadStats(S, paths, today);
-  lines.push(`LEAD CENTRAL BANKS (early movers; rates BIS, pricing CBW): ${leadSummary(ls, paths).text || "n/a"}`);
+  lines.push(`LEAD CENTRAL BANKS (early movers; rates central banks/BIS, pricing CBW): ${leadSummary(ls, paths).text || "n/a"}`);
   for (const x of ls) {
     const bits = [x.bank.rate ? (x.rate !== null ? `rate ${f(x.rate)}% (${x.srcUsed}, ${x.rateDate})` : "rate n/a") : "S$NEER policy (no rate)"];
     if (x.last) bits.push(`last move ${sgnBp(x.last.bp)} on ${fmtD(x.last.date)}${x.turn ? " (TURN)" : x.resumed ? " (after a long hold)" : ""}; 12m ${x.up12} hikes/${x.down12} cuts`);

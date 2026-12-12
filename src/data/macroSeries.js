@@ -55,6 +55,7 @@ export const SOURCE_META = {
   sinaus:   { label: "Sina Finance (US stocks)", short: "Sina US", tag: "Sina", tier: "SECONDARY-unverified", url: "https://finance.sina.com.cn/stock/usstock/" },
   ecbfx:    { label: "ECB reference rates (crosses)", short: "ECB fx", tag: "ECB", tier: "PRIMARY", url: "https://data.ecb.europa.eu/data/datasets/EXR" },
   bis:      { label: "BIS policy rates",     short: "BIS",   tier: "PRIMARY",              url: "https://data.bis.org/topics/CBPOL" },
+  cbr:      { label: "Central banks' own rate feeds", short: "CB", tier: "PRIMARY",       url: "https://www.bankofcanada.ca/valet/docs" },
 };
 
 import { breadthRegistry } from "./macroInflation.js";
@@ -307,16 +308,19 @@ export const MACRO_SERIES = {
   usdchf: { hidden: true, label: "USD/CHF", unit: "fx", dp: 4, chg: "pct", src: [["yahoo", "CHF=X"], ["ecbfx", "USDCHF"]] },
   usdkrw: { hidden: true, label: "USD/KRW", unit: "fx", dp: 1, chg: "pct", src: [["yahoo", "KRW=X"], ["ecbfx", "USDKRW"]] },
 
-  // ── Lead central banks: policy rates (BIS, PRIMARY) ──────────────────────
+  // ── Lead central banks: policy rates (PRIMARY) ──────────────────────────
   // Read by the Lead central banks card and its alerts; not shown as rows.
+  // freshest: 2 — both the bank's own feed and the BIS are fetched and the one
+  // with the later reading wins, so a decision shows the same day, and the BIS
+  // (compiled weekly) takes over if the bank's feed breaks or goes stale.
   prNZ: { hidden: true, group: "lead", label: "RBNZ OCR", unit: "%", dp: 2, freq: "L", src: [["bis", "NZ"]] },
-  prCA: { hidden: true, group: "lead", label: "BoC overnight target", unit: "%", dp: 2, freq: "L", src: [["bis", "CA"]] },
-  prAU: { hidden: true, group: "lead", label: "RBA cash rate target", unit: "%", dp: 2, freq: "L", src: [["bis", "AU"]] },
-  prGB: { hidden: true, group: "lead", label: "BoE Bank Rate", unit: "%", dp: 2, freq: "L", src: [["bis", "GB"], ["fred", "IUDSOIA"]],
-          note: "Fallback: SONIA (FRED), which sits a few bp below Bank Rate and moves with it on decision days." },
-  prBR: { hidden: true, group: "lead", label: "BCB Selic target", unit: "%", dp: 2, freq: "L", src: [["bis", "BR"]] },
-  prNO: { hidden: true, group: "lead", label: "Norges Bank policy rate", unit: "%", dp: 2, freq: "L", src: [["bis", "NO"]] },
-  prSE: { hidden: true, group: "lead", label: "Riksbank policy rate", unit: "%", dp: 2, freq: "L", src: [["bis", "SE"]] },
+  prCA: { hidden: true, group: "lead", label: "BoC overnight target", unit: "%", dp: 2, freq: "L", freshest: 2, src: [["cbr", "CA"], ["bis", "CA"]] },
+  prAU: { hidden: true, group: "lead", label: "RBA cash rate target", unit: "%", dp: 2, freq: "L", freshest: 2, src: [["cbr", "AU"], ["bis", "AU"]] },
+  prGB: { hidden: true, group: "lead", label: "BoE Bank Rate", unit: "%", dp: 2, freq: "L", freshest: 2, src: [["cbr", "GB"], ["bis", "GB"], ["fred", "IUDSOIA"]],
+          note: "Last resort: SONIA (FRED), which sits a few bp below Bank Rate and moves with it on decision days." },
+  prBR: { hidden: true, group: "lead", label: "BCB Selic target", unit: "%", dp: 2, freq: "L", freshest: 2, src: [["cbr", "BR"], ["bis", "BR"]] },
+  prNO: { hidden: true, group: "lead", label: "Norges Bank policy rate", unit: "%", dp: 2, freq: "L", freshest: 2, src: [["cbr", "NO"], ["bis", "NO"]] },
+  prSE: { hidden: true, group: "lead", label: "Riksbank policy rate", unit: "%", dp: 2, freq: "L", freshest: 2, src: [["cbr", "SE"], ["bis", "SE"]] },
   prCH: { hidden: true, group: "lead", label: "SNB policy rate", unit: "%", dp: 2, freq: "L", src: [["bis", "CH"]] },
   prKR: { hidden: true, group: "lead", label: "Bank of Korea base rate", unit: "%", dp: 2, freq: "L", src: [["bis", "KR"]] },
 
