@@ -330,7 +330,8 @@ alerts from a scheduled server check; and a decision log.
 | Yahoo Finance | futures, FX, indices, ETFs (batched 20 symbols a request; see below) | SECONDARY-reliable | none |
 | Sina Finance (global futures, US stocks) | fallbacks for Yahoo: COMEX/NYMEX/ICE/CBOT/LME futures; S&P 500, Nasdaq, HYG, ORCL, CRWV, RSP/SPY, MP, REMX | SECONDARY-unverified | none |
 | ECB reference rates | fallback for every FX row, the SGD crosses, and DXY rebuilt with ICE's formula | PRIMARY | none |
-| BIS (WS_CBPOL) | policy rates of the lead central banks | PRIMARY | none |
+| Central banks' own feeds | same-day policy rates: Bank of Canada Valet (V39079), BCB SGS 432, BoE database (IUDBEDR), RBA table F1.1 (FIRMMCRTD), Norges Bank (KPRA), Riksbank SWEA (SECBREPOEFF) | PRIMARY | none |
+| BIS (WS_CBPOL) | policy rates of the lead central banks (compiled weekly): RBNZ, SNB, BoK, and back-up for the six above | PRIMARY | none |
 | Central Bank Watch | market-implied Fed/ECB/BoJ meeting paths; BoE, RBA, RBNZ, SNB pricing for the lead-banks card | SECONDARY-unverified | none |
 | BLS | CPI items (core-services breadth), aggregates, PPI, average gasoline price | PRIMARY | `BLS_API_KEY` |
 | Eurostat | euro-area and country HICP (ECOICOP ver.2, `prc_hicp_minr`) | PRIMARY | none |
@@ -424,7 +425,7 @@ observation in 21 days is marked *stale* (Yahoo's API2 coal ticker last traded 2
 Asia oil importers sit behind their own buttons on the FX card.
 
 **Lead central banks** — under the Fed/ECB/BoJ cards: BCB, RBNZ, BoC, BoE, MAS and RBA, plus Norges Bank, Riksbank, SNB
-and Bank of Korea. Each row: policy rate and last move (BIS), moves in 12 months, the next priced meeting and total bp
+and Bank of Korea. Each row: policy rate and last move (the bank's own feed or the BIS — see below), moves in 12 months, the next priced meeting and total bp
 priced (Central Bank Watch, BoE/RBA/RBNZ/SNB only), and the currency's month against USD. A row opens to why the bank has
 led past cycles (dated precedents) and its latest headlines (Google News, local language where its press is, filtered for
 relevance). Flags: a *turn* (first hike after cuts or the reverse, ≤120 days old), a move after ≥9 months on hold, a
@@ -433,6 +434,12 @@ New moves and clusters raise alerts (pushed to Telegram from the server check); 
 one-line summary. Logic: `src/macroLeadBanks.js`; registry: `src/data/macroLeadBanks.js`. The BIS response format could
 not be checked from the build sandbox (its network blocks stats.bis.org): the parser reads the SDMX-CSV standard columns
 and, if BIS answers in another shape, Source health shows the error and the card falls back to Central Bank Watch rates.
+The BIS compiles its series weekly, so a decision could take a week or more to show; six banks (BoC, BCB, BoE, RBA,
+Norges Bank, Riksbank) are therefore also read from their own data APIs (source `cbr` in `api/macro.js`, cached 30 min).
+Those entries carry `freshest: 2` in `src/data/macroSeries.js`: both feeds are fetched and the one with the later reading
+wins, so a decision shows the same day and the BIS takes over (row marked *) if a bank's feed breaks or goes stale. The
+RBNZ, SNB and Bank of Korea have no keyless same-day API and stay on the BIS. The six feeds' formats are from their public
+documentation and could not be opened from the build sandbox either.
 
 **Central banks** — Fed, ECB and Bank of Japan cards: policy rate, next decision (BoJ dates from boj.or.jp,
 PRIMARY), the market-implied path (Central Bank Watch; BoJ rows matched to the BoJ's published dates), and

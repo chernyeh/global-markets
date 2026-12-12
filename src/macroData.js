@@ -17,6 +17,17 @@ const dayMs = d => Date.parse(`${d}T00:00:00Z`);
 // (policy rates) ≈4 years, so the move before the latest one is in view.
 const START_DAYS = { D: 400, M: 1100, L: 1500 };
 
+// One registry source into its request group.
+function addReq(groups, def, src, key, now) {
+  const freq = def.freq || "D";
+  // Treasury, MoF, Yahoo, GIE and FAO return a fixed history; one request each.
+  // def.startDays asks for a longer history than the frequency's default
+  // (the Refi wall's debt-level charts want 2023 onward); it gets its own request.
+  const days = def.startDays || START_DAYS[freq];
+  const k = ["treasury", "mof", "yahoo", "cbw", "gie", "fao", "sina"].includes(src) ? src : `${src}|${freq}|${days}`;
+  (groups[k] ||= { src, start: isoDay(now - days * DAY), ids: new Set() }).ids.add(key);
+}
+
 // Group registry sources into requests: { src, start, ids }.
 // Fallbacks are fetched lazily: stage 0 asks every entry's first source; a
 // later stage asks source N only for entries that nothing before it answered.
@@ -24,16 +35,12 @@ export function buildRequests(registry = MACRO_SERIES, now = Date.now(), { level
   const groups = {};
   for (const [id, def] of Object.entries(registry)) {
     if (only && !only.has(id)) continue;
-    const pair = (def.src || [])[level];
-    if (!pair) continue;
-    const [src, key] = pair;
-    const freq = def.freq || "D";
-    // Treasury, MoF, Yahoo, GIE and FAO return a fixed history; one request each.
-    // def.startDays asks for a longer history than the frequency's default
-    // (the Refi wall's debt-level charts want 2023 onward); it gets its own request.
-    const days = def.startDays || START_DAYS[freq];
-    const k = ["treasury", "mof", "yahoo", "cbw", "gie", "fao", "sina"].includes(src) ? src : `${src}|${freq}|${days}`;
-    (groups[k] ||= { src, start: isoDay(now - days * DAY), ids: new Set() }).ids.add(key);
+    // def.freshest = N: the first N sources are all asked at stage 0 (resolveMacro
+    // keeps the one with the latest reading), so later stages skip them.
+    const n = def.freshest || 0;
+    if (level > 0 && level < n) continue;
+    const pairs = level === 0 && n > 1 ? (def.src || []).slice(0, n) : [(def.src || [])[level]].filter(Boolean);
+    for (const [src, key] of pairs) addReq(groups, def, src, key, now);
   }
   if (level === 0 && !only) {
     groups.cbw = { src: "cbw", start: null, ids: new Set(["fed", "ecb", "boj", "boe", "rba", "rbnz", "snb"]) };
@@ -51,7 +58,7 @@ export function buildRequests(registry = MACRO_SERIES, now = Date.now(), { level
 // Per-request id caps, kept in step with ADAPTERS[src].max in api/macro.js.
 // Yahoo's is set below its 100 so each call stays at ≈3 batches of 20.
 const MAX_IDS = { treasury: 12, fred: 40, ecb: 12, bbk: 4, mof: 6, yahoo: 60, cbw: 7, bls: 100, eurostat: 30, gie: 2,
-  fao: 6, mpt: 1, sina: 8, sinag: 20, sinaus: 12, ecbfx: 60, bis: 20 };
+  fao: 6, mpt: 1, sina: 8, sinag: 20, sinaus: 12, ecbfx: 60, bis: 20, cbr: 6 };
 
 async function fetchOne(req, timeoutMs) {
   const ctl = new AbortController();
@@ -211,7 +218,13 @@ export function resolveMacro(raw, registry = MACRO_SERIES, now = Date.now()) {
     let used = null;
     // First source with a usable history wins; failing that, the first with any data.
     const order = (def.src || []).map((p, i) => i);
-    const best = order.find(i => usable(sources[def.src[i][0]]?.series?.[def.src[i][1]], def));
+    let best = order.find(i => usable(sources[def.src[i][0]]?.series?.[def.src[i][1]], def));
+    // def.freshest = N: of the first N sources, the usable one with the latest reading wins (ties: listed order).
+    if (def.freshest > 1) {
+      const asOf = i => { const s = sources[def.src[i][0]]?.series?.[def.src[i][1]]; return usable(s, def) ? (s.asOf || clean(s.points).at(-1)?.[0] || "") : ""; };
+      const fresh = order.slice(0, def.freshest).filter(i => asOf(i)).sort((a, b) => (asOf(b) > asOf(a) ? 1 : asOf(b) < asOf(a) ? -1 : a - b))[0];
+      if (fresh !== undefined) best = fresh;
+    }
     for (const i of best !== undefined ? [best] : order) {
       const [src, key, opt] = def.src[i];
       const s = sources[src]?.series?.[key];
@@ -229,7 +242,8 @@ export function resolveMacro(raw, registry = MACRO_SERIES, now = Date.now()) {
     const stats = withStats(def, used?.points || []);
     const stale = def.freq !== "M" && !!stats.lastDate && now - dayMs(stats.lastDate) > STALE_DAYS * DAY;
     out[id] = { id, ...stats, srcUsed: used?.srcUsed || null, srcKey: used?.srcKey || null,
-                fallback: !!used?.fallback, time: used?.time || null, carried: !!used?.carried, stale, error: used ? null : firstErr };
+                fallback: !!used?.fallback, time: used?.time || null, carried: !!used?.carried, stale, error: used ? null : firstErr,
+                srcError: used?.fallback ? firstErr : null };
   }
   // …then derived ones (inputs may themselves be fallbacks).
   for (const [id, def] of Object.entries(registry)) {

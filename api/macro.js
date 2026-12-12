@@ -25,7 +25,8 @@
 //   sinag     Sina Finance daily bars, global futures (COMEX/ICE/CBOT/LME) SECONDARY-unverified — fallback for Yahoo
 //   sinaus    Sina Finance daily bars, US shares/ETFs/indices          SECONDARY-unverified — fallback for Yahoo
 //   ecbfx     ECB euro reference rates → crosses and the DXY formula   PRIMARY (official daily fix), no key
-//   bis       BIS central bank policy rates (WS_CBPOL)                 PRIMARY, no key
+//   bis       BIS central bank policy rates (WS_CBPOL)                 PRIMARY, no key (weekly)
+//   cbr       central banks' own rate feeds: BoC, BCB, Riksbank, Norges, RBA, BoE  PRIMARY, no key (same day)
 
 export const config = { maxDuration: 30 };
 
@@ -876,6 +877,96 @@ async function fetchBis(ids, { signal, start }) {
   return { series: {}, errors: Object.fromEntries(ids.map(id => [id, lastErr?.message || "BIS failed"])) };
 }
 
+// ─── Central banks' own policy-rate feeds (same day) ────────────────────────
+// The BIS series above is compiled weekly, so a decision can take a week or
+// more to show (a BoC hike in December 2026 was still missing days later). These
+// are the banks' own public data APIs, PRIMARY and keyless, updated on the
+// decision day. ids are ISO country codes. Formats follow each API's public
+// documentation; they could not be opened from the build sandbox (its network
+// blocks these hosts), so any that answers in another shape reports an error in
+// Source health and the entry falls back to the BIS (see pick: "freshest").
+const ddmmyyyy = s => { const m = String(s).match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? `${m[3]}-${m[2]}-${m[1]}` : null; };
+const MON = { jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06", jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12" };
+const dMonY = s => {                       // "09 Dec 2026" (BoE) or "09-Dec-2026" (RBA)
+  const m = String(s).trim().match(/^(\d{1,2})[ -]([A-Za-z]{3})[ -](\d{4})$/);
+  return m && MON[m[2].toLowerCase()] ? `${m[3]}-${MON[m[2].toLowerCase()]}-${m[1].padStart(2, "0")}` : null;
+};
+const sinceStart = (pts, start) => pts.filter(([d]) => d && d >= start);
+
+// Generic CSV table with one date column and one value column, found by header text.
+function csvColumn(text, { dateCol, valueCol, parseDate, headerRow = 0 }) {
+  const lines = String(text).replace(/^\uFEFF/, "").split(/\r?\n/).filter(l => l.trim());
+  const head = splitCsvLine(lines[headerRow] || "").map(h => h.trim().replace(/^"|"$/g, ""));
+  const di = typeof dateCol === "number" ? dateCol : head.findIndex(h => dateCol.test(h));
+  const vi = head.findIndex(h => valueCol.test(h));
+  if (di < 0 || vi < 0) throw new Error("unexpected CSV layout");
+  return lines.slice(headerRow + 1).map(l => { const c = splitCsvLine(l); return [parseDate((c[di] || "").trim()), num(c[vi])]; })
+    .filter(([d]) => d);
+}
+
+const CBR = {
+  // Bank of Canada Valet API: target for the overnight rate (V39079), daily.
+  // { observations: [{ d: "2026-12-09", V39079: { v: "2.75" } }] }
+  CA: async (start, signal) => {
+    const j = await (await get(`https://www.bankofcanada.ca/valet/observations/V39079/json?start_date=${start}`, { signal, timeoutMs: 10000 })).json();
+    return (j.observations || []).map(o => [o.d, num(o.V39079?.v)]);
+  },
+  // Banco Central do Brasil SGS series 432: Selic target, daily. [{ data: "dd/mm/yyyy", valor: "13.75" }]
+  BR: async (start, signal) => {
+    const [y, m, d] = start.split("-"), t = new Date();
+    const end = `${String(t.getUTCDate()).padStart(2, "0")}/${String(t.getUTCMonth() + 1).padStart(2, "0")}/${t.getUTCFullYear()}`;
+    const j = await (await get(`https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados?formato=json&dataInicial=${d}/${m}/${y}&dataFinal=${end}`, { signal, timeoutMs: 10000 })).json();
+    return (Array.isArray(j) ? j : []).map(o => [ddmmyyyy(o.data), num(o.valor)]);
+  },
+  // Sveriges Riksbank SWEA API: policy rate (SECBREPOEFF), daily. [{ date: "2026-12-01", value: 2.0 }]
+  SE: async (start, signal) => {
+    const j = await (await get(`https://api.riksbank.se/swea/v1/Observations/SECBREPOEFF/${start}`, { signal, timeoutMs: 10000, headers: { Accept: "application/json" } })).json();
+    return (Array.isArray(j) ? j : []).map(o => [String(o.date || "").slice(0, 10), num(o.value)]);
+  },
+  // Norges Bank SDMX API: key policy rate (IR/B.KPRA.SD.), business days. SDMX-CSV,
+  // which Norges Bank delimits with ";" — the delimiter is read from the header.
+  NO: async (start, signal) => {
+    const text = await (await get(`https://data.norges-bank.no/api/data/IR/B.KPRA.SD.?format=csv&startPeriod=${start}&locale=en&bom=exclude`, { signal, timeoutMs: 10000 })).text();
+    const lines = text.replace(/^\uFEFF/, "").trim().split(/\r?\n/);
+    const sep = (lines[0].match(/;/g) || []).length > (lines[0].match(/,/g) || []).length ? ";" : ",";
+    const split = l => sep === "," ? splitCsvLine(l) : l.split(";").map(x => x.replace(/^"|"$/g, ""));
+    const head = split(lines[0]).map(h => h.trim());
+    const ti = head.indexOf("TIME_PERIOD"), vi = head.indexOf("OBS_VALUE");
+    if (ti < 0 || vi < 0) throw new Error("unexpected Norges Bank format");
+    return lines.slice(1).map(l => { const c = split(l); return [(c[ti] || "").trim().slice(0, 10), num(c[vi])]; });
+  },
+  // Reserve Bank of Australia statistical table F1.1: the "Cash Rate Target"
+  // column (series id FIRMMCRTD), daily. Metadata rows sit above the data; the
+  // "Series ID" row names the columns and dates read "09-Dec-2026".
+  AU: async (start, signal) => {
+    const text = await (await get("https://www.rba.gov.au/statistics/tables/csv/f1.1-data.csv", { signal, timeoutMs: 12000, ua: BROWSER_UA })).text();
+    const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
+    const hr = lines.findIndex(l => /^"?Series ID"?,/i.test(l));
+    if (hr < 0) throw new Error("unexpected RBA layout");
+    return csvColumn(lines.slice(hr).join("\n"), { dateCol: 0, valueCol: /^FIRMMCRTD$/, parseDate: dMonY });
+  },
+  // Bank of England database: Bank Rate (IUDBEDR), daily. CSV "DATE,IUDBEDR" / "09 Dec 2026,4.25".
+  GB: async (start, signal) => {
+    const [y, m, d] = start.split("-");
+    const from = `${d}/${Object.keys(MON)[+m - 1].replace(/^./, c => c.toUpperCase())}/${y}`;
+    const url = `https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?csv.x=yes&Datefrom=${from}&Dateto=now&SeriesCodes=IUDBEDR&CSVF=TN&UsingCodes=Y&VPD=Y&VFD=N`;
+    const text = await (await get(url, { signal, timeoutMs: 10000, ua: BROWSER_UA })).text();
+    return csvColumn(text, { dateCol: /^DATE$/i, valueCol: /^IUDBEDR$/i, parseDate: dMonY });
+  },
+};
+
+async function fetchCbr(ids, { signal, start }) {
+  const series = {}, errors = {};
+  const res = await settleLimit(ids, 3, id => CBR[id](start, signal));
+  ids.forEach((id, i) => {
+    const r = res[i];
+    if (!r.ok) { errors[id] = r.error?.message || "failed"; return; }
+    const pts = sinceStart(r.value, start).filter(([d, v]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && v !== null);
+    if (pts.length) series[id] = asSeries(pts); else errors[id] = "no rows parsed";
+  });
+  return { series, errors };
+}
+
 // ─── Router ─────────────────────────────────────────────────────────────────
 const ADAPTERS = {
   treasury: { fetch: fetchTreasury, tier: "PRIMARY",              ttl: 1800, max: 12, re: /^[nr]\d{1,2}[my]$/ },
@@ -895,6 +986,7 @@ const ADAPTERS = {
   sinaus:   { fetch: fetchSinaUs,   tier: "SECONDARY-unverified", ttl: 900,  max: 12, re: /^\.?[A-Z]{1,5}$/ },
   ecbfx:    { fetch: fetchEcbFx,    tier: "PRIMARY",              ttl: 3600, max: 60, re: /^([A-Z]{6}|DXY)$/ },
   bis:      { fetch: fetchBis,      tier: "PRIMARY",              ttl: 21600, max: 20, re: /^[A-Z]{2}$/ },
+  cbr:      { fetch: fetchCbr,      tier: "PRIMARY",              ttl: 1800,  max: 6,  re: /^(CA|BR|SE|NO|AU|GB)$/ },
 };
 
 // Server-side use (the scheduled alert check): run one source directly, with

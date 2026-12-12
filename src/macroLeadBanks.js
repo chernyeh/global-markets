@@ -58,7 +58,7 @@ export function bankStats(bank, S, paths, today) {
   const upcoming = (p?.meetings || []).filter(m => m.date >= today);
   const fxS = S?.[bank.fx?.id];
   return {
-    bank, s, rate: s?.last ?? null, rateDate: s?.lastDate || null, srcUsed: s?.srcUsed || null, fallback: !!s?.fallback, error: s?.error || null,
+    bank, s, rate: s?.last ?? null, rateDate: s?.lastDate || null, srcUsed: s?.srcUsed || null, fallback: !!s?.fallback, ownErr: s?.srcError || null, error: s?.error || null,
     moves, last, prev, age, gap, turn, resumed,
     up12: y1.filter(m => m.bp > 0).length, down12: y1.filter(m => m.bp < 0).length, net12: y1.reduce((n, m) => n + m.bp, 0),
     priced: upcoming.length ? { next: upcoming[0], totalBp: p.totalBp, n: upcoming.length, asOf: p.asOf, base: p.baseRate } : null,
@@ -121,7 +121,7 @@ export function leadAlertUpdate(prev, S, { today, paths = null }) {
       : x.resumed ? ` — first move in ${Math.round(x.gap / 30)} months` : "";
     fresh.push({ kind: "leadcb", ref: k, sev: x.turn || x.resumed ? "watch" : "info",
       title: `${x.bank.name} ${verb} ${sgnBp(x.last.bp)} to ${x.last.to.toFixed(2)}% on ${fmtD(x.last.date)}${why}`,
-      detail: `${x.bank.full}. Last 12 months: ${x.up12} hike${x.up12 === 1 ? "" : "s"}, ${x.down12} cut${x.down12 === 1 ? "" : "s"}. Why it matters: ${x.bank.lead.split(/(?<=\.)\s/)[0]} Source: ${x.srcUsed === "bis" ? "BIS policy rates" : x.srcUsed || "n/a"}.` });
+      detail: `${x.bank.full}. Last 12 months: ${x.up12} hike${x.up12 === 1 ? "" : "s"}, ${x.down12} cut${x.down12 === 1 ? "" : "s"}. Why it matters: ${x.bank.lead.split(/(?<=\.)\s/)[0]} Source: ${x.srcUsed === "bis" ? "BIS policy rates" : x.srcUsed === "cbr" ? "the bank's own data feed" : x.srcUsed || "n/a"}.` });
   }
   const f = leadFlags(stats, paths);
   const before = prev?.leadCluster ?? null;
