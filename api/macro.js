@@ -332,8 +332,66 @@ async function fetchYahoo(ids, { signal, range = "1y", interval = "1d" }) {
       yahooJson(`/v8/finance/chart/${encodeURIComponent(sym)}?range=${range}&interval=${interval}`, { signal }).then(parseYahooChart));
     missing.forEach((id, i) => { if (one[i].ok) { series[id] = one[i].value; delete errors[id]; } else errors[id] = one[i].error; });
   }
+  // A series that jumps by a split-sized step is asked again with Yahoo's split events.
+  const jumped = Object.keys(series).filter(id => splitSizedStep(series[id])).slice(0, SPLIT_CHECKS);
+  if (!refused && jumped.length) {
+    const re = await settleLimit(jumped, 2, sym =>
+      yahooJson(`/v8/finance/chart/${encodeURIComponent(sym)}?range=${range}&interval=${interval}&events=split`, { signal }));
+    jumped.forEach((id, i) => {
+      if (!re[i].ok) return;
+      try {
+        const r = re[i].value?.chart?.result?.[0];
+        const s = parseYahooChart(re[i].value);
+        if (applyUnadjustedSplits(s, r?.events?.splits, (r?.meta?.gmtoffset || 0) * 1000)) series[id] = s;
+      } catch { /* keep the series as it came */ }
+    });
+  }
   ids.forEach(id => { if (!series[id] && !errors[id]) errors[id] = "no data"; });
   return { series, errors };
+}
+
+// ─── Share splits Yahoo left unadjusted ──────────────────────────────────────
+// Yahoo normally rescales a listing's history before a split (NVDA's 10:1 of
+// June 2024 is already in its closes) but for some it records the split and
+// leaves the old prices alone: Tokyo's 2558 and 2559 (10:1, Jun 2026) and
+// 1545 (200:1, May 2026) read −90% and −99.5% for the year. Spark batches
+// carry no split events, so a series with a step of 1.8× or more either way is
+// fetched again from the chart endpoint with events=split (a few per run). A
+// split is applied only where Yahoo reports it AND the prices move by about
+// that ratio within two bars of its date: an already-adjusted series is left
+// alone, and a real crash with no split on record is never "corrected".
+const SPLIT_CHECKS = 8;
+const SPLIT_STEP = Math.log(1.8);
+const SPLIT_TOL = Math.log(1.5);
+const priced = s => s.points.map((p, i) => [i, p[1]]).filter(([, v]) => v > 0);
+
+export function splitSizedStep(s) {
+  const v = priced(s);
+  return v.some(([, x], j) => j > 0 && Math.abs(Math.log(x / v[j - 1][1])) >= SPLIT_STEP);
+}
+
+// Divides every price before an unadjusted split by its ratio; returns how many splits it applied.
+export function applyUnadjustedSplits(s, splits, offMs = 0) {
+  let applied = 0;
+  for (const sp of Object.values(splits || {})) {
+    const n = sp?.numerator / sp?.denominator;
+    if (!(n > 0) || Math.abs(Math.log(n)) < SPLIT_STEP || !sp.date) continue;
+    const day = isoDay(sp.date * 1000 + offMs);
+    const v = priced(s);
+    const at = v.findIndex(([i]) => s.points[i][0] >= day);
+    if (at < 0) continue;
+    // The step closest to the split's ratio, within two bars of its date.
+    let best = null;
+    for (let j = Math.max(1, at - 2); j <= Math.min(v.length - 1, at + 2); j++) {
+      const miss = Math.abs(Math.log(v[j - 1][1] / v[j][1]) - Math.log(n));
+      if (miss < SPLIT_TOL && (!best || miss < best.miss)) best = { j, miss };
+    }
+    if (!best) continue;
+    const cut = v[best.j][0];
+    for (let i = 0; i < cut; i++) if (s.points[i][1] !== null) s.points[i][1] /= n;
+    applied++;
+  }
+  return applied;
 }
 
 export const fetchYahooHistory = (ids, signal) =>

@@ -348,8 +348,14 @@ function EtfTable({ cfg, onSg }) {
       all.push({ ...e, q: lq, fd: f, fee: feeOf(e, f), yld: yldOf(f), thin: thinness(e, q, f), disc, nav });
     }
     // Each equity ETF variant knows its country's core fund (on the same exchange), for the fee comparison.
+    // A regional factor fund names its comparison fund in `base` (e.g. EFV → EFA), as there is no core.
     const core = Object.fromEntries(all.filter(r => r.k === "core" && !isBond(r)).map(r => [mkt(r), r]));
-    for (const r of all) if (!isBond(r) && !isCef(r) && r.k !== "core" && core[mkt(r)]) r.core = { t: core[mkt(r)].code || core[mkt(r)].t, fee: core[mkt(r)].fee.v };
+    const byT = Object.fromEntries(all.map(r => [r.t, r]));
+    for (const r of all) {
+      if (isBond(r) || isCef(r) || r.k === "core") continue;
+      const c = core[mkt(r)] || byT[r.base];
+      if (c) r.core = { t: c.code || c.t, fee: c.fee.v };
+    }
     return { all, hidden };
   }, [cfg.list, quotes, fund, long, rnav, meta.loaded]);
 
@@ -384,10 +390,10 @@ function EtfTable({ cfg, onSg }) {
       else if (vtype === "all") rows = eq;
       else if (vtype === "regional") rows = eq.filter(r => r.k === "regional");
       else {
-        // A variant type brings its country's core fund along, marked, for comparison.
+        // A variant type brings its country's core fund (or its `base` fund) along, marked, for comparison.
         const picked = eq.filter(r => r.k === vtype);
-        const cs = new Set(picked.map(mkt));
-        rows = [...picked, ...eq.filter(r => r.k === "core" && cs.has(mkt(r))).map(r => ({ ...r, ref: true }))];
+        const cs = new Set(picked.map(mkt)), bs = new Set(picked.map(r => r.base).filter(Boolean));
+        rows = [...picked, ...eq.filter(r => (r.k === "core" && cs.has(mkt(r))) || bs.has(r.t)).map(r => ({ ...r, ref: true }))];
       }
     }
     if (showBd) rows = rows.concat(vbtype === "all" ? bd : bd.filter(r => r.k === vbtype));
