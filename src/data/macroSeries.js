@@ -211,6 +211,9 @@ export const MACRO_SERIES = {
   emHyOas:  { group: "refi", label: "EM HY corp OAS", unit: "bp", dp: 0, chg: "bp", scale: 100, src: [["fred", "BAMLEMHBHYCRPIOAS"]] },
   creDq:    { group: "refi", label: "CRE delinquency (banks)", unit: "%", dp: 2, chg: "bp", freq: "M", period: "Q", src: [["fred", "DRCRELEXFACBS"]] },
   creSloos: { group: "refi", label: "CRE tightening (net %)", unit: "%", dp: 1, chg: "abs", freq: "M", period: "Q", src: [["fred", "SUBLPDRCSN"]] },
+  // Refinancing rates for the impact model: the floating-rate base and the 5-year point.
+  sofr:     { group: "refi", label: "SOFR", unit: "%", dp: 2, chg: "bp", src: [["fred", "SOFR"]] },
+  ust5y:    { group: "refi", label: "UST 5y", unit: "%", dp: 2, chg: "bp", src: [["fred", "DGS5"]] },
   // Debt outstanding (stock, not maturities) for the Refi wall's quarter-by-quarter
   // charts: ≈4.4 years of history so q/q runs from 2023.
   creLoans: { group: "refi", label: "US bank CRE loans", unit: "$bn", dp: 0, chg: "pct", freq: "M", startDays: 1600, src: [["fred", "CREACBM027SBOG"]] },

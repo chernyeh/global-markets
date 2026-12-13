@@ -8,7 +8,7 @@
 // gauges are bearish; green when a third or more are all-clear and none bearish;
 // amber otherwise; grey with no live gauge. Hand-entered rows are shown, not counted.
 
-import { WALL, REGIONS, ASSETS, REFI_CALENDAR, AHEAD_STATIC, ORIG_RATES, FED_HIKE } from "./data/refiWall.js";
+import { WALL, REGIONS, ASSETS, REFI_CALENDAR, IMPACT, ORIG } from "./data/refiWall.js";
 import { valueAtOrBefore } from "./macroData.js";
 
 const LIVE = new Set(["bearish", "neutral", "all_clear"]);
@@ -120,64 +120,103 @@ export function debtQuarters(points, { quarterly = false } = {}) {
 }
 
 
-// The forward red flags: what falls due in the next 12–24 months, the rate it
-// will refinance at, and what the market expects rates to do. Live tiles read
-// the Macro registry (S) and stress-layer indicators; static ones carry their
-// source date. → [{ id, label, value, vs, flag, tone, live, refs, asOf }]
+// The impact: the refinancing wall put together, not listed. How much falls
+// due in 2027–28, the coupon it was written at against what it refinances at
+// now, the extra interest that implies, and what breaks first. Live inputs:
+// 10y, 5y, 2y, SOFR, Fed funds, Bund, Euro HY and the neocloud basket; the rest
+// are sourced constants in IMPACT (src/data/refiWall.js), assumptions named.
 const chgOver = (s, days) => {
   if (!s?.points?.length || !has(s.last)) return null;
   const back = valueAtOrBefore(s.points, new Date(dayMs(s.lastDate) - days * DAY).toISOString().slice(0, 10));
   return back ? s.last - back[1] : null;
 };
 const pc2 = v => v.toFixed(2);
-export function refiAhead({ S = {}, indicators = {} }) {
-  const A = AHEAD_STATIC, out = [];
-  const st = id => indicators[id]?.status;
-  out.push({ id: "usCre", label: A.usCre.label, value: A.usCre.value, vs: A.usCre.vs,
-    flag: "Refinanced at the rates in the next two tiles", tone: "amber", refs: A.usCre.refs });
-
-  const t10 = S.ust10y;
-  if (has(t10?.last)) {
-    const reset = t10.last - ORIG_RATES.y10_2017;
-    out.push({ id: "reset", live: true, asOf: t10.lastDate, label: "Base-rate reset on 2027's 10-year loans",
-      value: `${reset >= 0 ? "+" : "−"}${Math.abs(reset).toFixed(1)}pp`,
-      vs: `10y Treasury ${pc2(t10.last)}% now vs ${pc2(ORIG_RATES.y10_2017)}% on average in 2017, when they were written`,
-      flag: A.cmbsCoupon.text, tone: reset >= 2 ? "red" : reset >= 1 ? "amber" : "green", refs: A.cmbsCoupon.refs });
-  }
-  const t2 = S.ust2y, lo = S.ffLo?.last, hi = S.ffHi?.last;
-  if (has(t2?.last) && has(lo) && has(hi)) {
-    const mid = (lo + hi) / 2, gap = (t2.last - mid) * 100, d3 = chgOver(t2, 91);
-    out.push({ id: "rates", live: true, asOf: t2.lastDate, label: "Rate expectations (2y Treasury)",
-      value: `${pc2(t2.last)}%`,
-      vs: `${sgn(gap)}bp over the Fed funds midpoint (${pc2(lo)}–${pc2(hi)}%)${has(d3) ? ` · ${sgn(d3 * 100)}bp in 3 months` : ""}`,
-      flag: gap > 0 ? `The market prices policy higher, not lower. Fed hiked on ${fmtDay(FED_HIKE.date)} 2026 to ${FED_HIKE.range} — ${FED_HIKE.note}`
-        : "The market prices cuts — refinancing relief if it holds",
-      tone: gap > 25 && (d3 ?? 0) > 0 ? "red" : gap > 0 ? "amber" : "green",
-      refs: [{ t: "US Treasury par yields; Fed funds target (FRED)", url: "https://fred.stlouisfed.org/series/DGS2", tier: "PRIMARY", date: "live" }] });
-  }
-  out.push({ id: "cmbs", label: A.cmbsDq.label, value: A.cmbsDq.value, vs: A.cmbsDq.vs, flag: A.cmbsDq.flag, tone: "amber", refs: A.cmbsDq.refs });
-  out.push({ id: "office", label: A.office.label, value: A.office.value, vs: A.office.vs, flag: A.office.flag, tone: "red", refs: A.office.refs });
-
-  const b = S.bund10, eu = S.euHyOas;
-  if (has(b?.last)) {
-    const d3 = chgOver(eu, 91);
-    out.push({ id: "euro", live: true, asOf: b.lastDate, label: A.euro.label, value: `Bund ${pc2(b.last)}%`,
-      vs: `The 10y government rate alone is ${(b.last - A.euro.coupon).toFixed(1)}pp above the loans' average coupon, before any lending spread`,
-      flag: has(eu?.last) ? `Euro high yield ${Math.round(eu.last)}bp${has(d3) ? `, ${sgn(d3)}bp in 3 months` : ""}${st("L2.eu_hy") === "bearish" ? " — bearish (counted in Layer 2)" : ""}` : "Euro high-yield spread not loaded",
-      tone: st("L2.eu_hy") === "bearish" ? "red" : "amber", refs: A.euro.refs });
-  }
-  const nd = S.ndfiLoans;
-  const ndYoy = nd?.points?.length ? (() => { const p = nd.points, last = p[p.length - 1], y = valueAtOrBefore(p, `${Number(last[0].slice(0, 4)) - 1}${last[0].slice(4)}`); return y ? (last[1] / y[1] - 1) * 100 : null; })() : null;
-  out.push({ id: "pc", label: A.pc.label, value: A.pc.value, vs: A.pc.vs,
-    flag: `${A.pc.flag}${has(ndYoy) ? `. Bank loans to non-banks ${ndYoy >= 0 ? "+" : "−"}${Math.abs(ndYoy).toFixed(0)}% y/y` : ""}`,
-    tone: st("L2.bizd") === "bearish" ? "red" : "amber", refs: A.pc.refs });
-  const nb = S.neoBasket;
-  if (has(nb?.last) && nb.points?.length) {
-    const hi = Math.max(...nb.points.slice(-252).map(p => p[1]));
-    const off = (nb.last / hi - 1) * 100;
-    out.push({ id: "ai", live: true, asOf: nb.lastDate, label: A.ai.label, value: Math.abs(off) < 0.5 ? "at 1-year high" : `−${Math.abs(off).toFixed(0)}% from high`, vs: A.ai.vs, flag: A.ai.flag,
-      tone: st("L1.neo_basket") === "bearish" ? "red" : st("L1.neo_basket") === "all_clear" ? "green" : "amber",
-      refs: [{ t: "Yahoo Finance prices (equal-weight basket)", url: "https://finance.yahoo.com/quote/CRWV/", tier: "SECONDARY-reliable", date: "live" }] });
-  }
+const bn = v => (v >= 1000 ? `$${(v / 1000).toFixed(2)}tn` : `$${Math.round(v)}bn`);
+// Policy-rate moves in the last year, from the upper bound of the Fed's range.
+export function fedMoves(ffHi, today) {
+  const pts = (ffHi?.points || []).filter(p => dayMs(p[0]) >= dayMs(today) - 365 * DAY);
+  const out = [];
+  for (let i = 1; i < pts.length; i++) if (pts[i][1] !== pts[i - 1][1]) out.push({ date: pts[i][0], bp: Math.round((pts[i][1] - pts[i - 1][1]) * 100) });
   return out;
+}
+
+export function refiImpact({ S = {}, indicators = {}, today }) {
+  const I = IMPACT, st = id => indicators[id]?.status;
+  const t10 = S.ust10y?.last, t5 = S.ust5y?.last, t2 = S.ust2y?.last, lo = S.ffLo?.last, hi = S.ffHi?.last;
+  const mid = has(lo) && has(hi) ? (lo + hi) / 2 : null;
+  const sofr = has(S.sofr?.last) ? S.sofr.last : mid;
+  const bund = S.bund10?.last;
+
+  // US CRE — fixed rate: the coupon shock is ahead.
+  const c = I.cre, gap = c.refi - c.coupon;
+  const gaps = [c.refiAlt - c.couponAlt, gap, ...(has(t10) ? [t10 - ORIG.t10_2017] : [])];
+  const creExtra = c.due2027 * gap / 100, creLo = c.due2027 * Math.min(...gaps) / 100, creHi = c.due2027 * Math.max(...gaps) / 100;
+  const interestUp = (c.refi / c.coupon - 1) * 100;
+  const dscrNew = c.dscr0 * c.coupon / c.refi;
+  const paydown = Math.max(0, 1 - (c.dscr0 * c.coupon) / (c.dscrMin * c.refi));
+  const equity = c.due2027 * paydown;
+  const per25 = c.due2027 * 0.0025;
+
+  // PE-backed loans and private credit — floating: the base-rate rise is already in the bill.
+  const L = I.lev, levDue = L.due[2027] + L.due[2028], ccc = L.cccShare * (L.due[2028] + L.due[2029]);
+  const baseUp = has(sofr) ? sofr - ORIG.sofr_2021 : null;
+  const levPaid = has(baseUp) ? levDue * baseUp / 100 : null, pcPaid = has(baseUp) ? I.pc.dueWithin * baseUp / 100 : null;
+
+  // Europe — written at ≈1%.
+  const E = I.eu, euGap = has(bund) ? bund - E.coupon : null;
+
+  const total = c.due2027 + levDue + I.pc.dueWithin;
+  const moves = fedMoves(S.ffHi, today || S.ffHi?.lastDate || "2026-12-31");
+  const fedTxt = moves.length ? `the Fed has moved ${moves.map(m => `${m.bp > 0 ? "+" : "−"}${Math.abs(m.bp)}bp on ${fmtDay(m.date)}`).join(" and ")}${has(lo) ? ` to ${pc2(lo)}–${pc2(hi)}%` : ""}` : (has(lo) ? `Fed funds ${pc2(lo)}–${pc2(hi)}%` : null);
+  const t2gap = has(t2) && has(mid) ? (t2 - mid) * 100 : null;
+
+  const verdict = [
+    { h: `≈${bn(total)} of identified US debt falls due in 2027–28`,
+      t: `CRE mortgages ${bn(c.due2027)} in 2027 alone (Trepp: ≈${bn(c.due2027alt)}), PE-backed leveraged loans ${bn(levDue)}, private credit ≈${bn(I.pc.dueWithin)}. 2029 adds ${bn(L.due[2029])} of PE loans. CRE's 2028 figure is not published, so the total is a floor.` },
+    { h: "Fixed-rate CRE: the shock is still ahead", tone: "red",
+      t: `Refinancing at ≈${c.refi}% instead of ${c.coupon}% raises interest ≈${Math.round(interestUp)}% — ≈${bn(creExtra)} a year on 2027's maturities (range ${bn(creLo)}–${bn(creHi)}). A loan written at ${c.dscr0}x debt cover falls to ≈${dscrNew.toFixed(2)}x, below the ${c.dscrMin}x lenders ask: owners must pay down ≈${Math.round(paydown * 100)}% — ≈${bn(equity)} of new equity if the pool looked like that. Trepp: ${c.officeEquity}% of Class A office loans due by Sep 2027 need equity.` },
+    { h: "Floating-rate PE and private credit: the cost is paid, access is the test", tone: ccc >= 50 ? "red" : "amber",
+      t: `${has(baseUp) ? `SOFR is ${baseUp.toFixed(1)}pp above its 2021 average — ≈${bn(levPaid + pcPaid)} a year more on these maturities, paid since 2022. ` : ""}What decides 2028 is whether lenders roll ≈${bn(ccc)} of loans rated CCC+ or below; BofA sees leveraged-loan defaults doubling to ${L.bofaDefault}% in 2027. Private credit: PIK was ${I.pc.pik}% of BDC interest — borrowers paying in kind, not cash.` },
+    { h: "Rates are moving against refinancing", tone: has(t2gap) && t2gap > 0 ? "red" : "amber",
+      t: `${fedTxt ? `${fedTxt[0].toUpperCase()}${fedTxt.slice(1)}; ` : ""}${has(t2) ? `the 2y Treasury at ${pc2(t2)}% is ${sgn(t2gap)}bp over the funds midpoint, so the market prices ${t2gap > 0 ? "more hikes" : "cuts"}. ` : ""}Each +25bp on the 10y adds ≈${bn(per25)} a year to 2027's CRE refinancing.` },
+    ...(has(euGap) ? [{ h: "Europe: the biggest jump per loan", tone: euGap > 1 ? "red" : "amber",
+      t: `German CRE loans were written at ${E.coupon}%; the 10y Bund alone is ${pc2(bund)}% — interest ×${(bund / E.coupon).toFixed(1)} before any lending margin, ≈€${Math.round(E.due2026 * euGap / 100)}bn a year more on 2026's €${E.due2026}bn even at the Bund.` }] : []),
+  ];
+
+  const rows = [
+    { id: "cre", pool: "US CRE mortgages", due: `${bn(c.due2027)} 2027`, sum: c.due2027, rate: "fixed · coupon",
+      then: `${pc2(c.coupon)}%`, now: `≈${pc2(c.refi)}%`, extra: `+${bn(creExtra)}/yr ahead`,
+      breaks: `Debt cover ${c.dscr0}x → ${dscrNew.toFixed(2)}x; ≈${Math.round(paydown * 100)}% paydown (≈${bn(equity)})`, tone: "red", refs: c.refs },
+    { id: "lev", pool: "PE-backed leveraged loans", due: `${bn(L.due[2027])} 2027 · ${bn(L.due[2028])} 2028`, sum: levDue, rate: "floating · SOFR",
+      then: `${pc2(ORIG.sofr_2021)}%`, now: has(sofr) ? `${pc2(sofr)}%` : "—", extra: has(levPaid) ? `+${bn(levPaid)}/yr, already paid` : "—",
+      breaks: `≈${bn(ccc)} CCC+ or below (2028–29); ${bn(L.due[2028])} is ${(L.due[2028] / L.avg2y_2023_25).toFixed(1)}x the usual wall two years out`, tone: ccc >= 50 ? "red" : "amber", refs: L.refs },
+    { id: "pc", pool: "Private credit", due: `≈${bn(I.pc.dueWithin)} by ≈end-2028`, sum: I.pc.dueWithin, rate: "floating · SOFR",
+      then: `${pc2(ORIG.sofr_2021)}%`, now: has(sofr) ? `${pc2(sofr)}%` : "—", extra: has(pcPaid) ? `+${bn(pcPaid)}/yr, already paid` : "—",
+      breaks: `PIK ${I.pc.pik}% of BDC interest; ${I.pc.bdc2028}% of BDC collateral matures in 2028`, tone: "amber", refs: I.pc.refs },
+  ];
+  const totalRow = { pool: "US total identified", due: `≈${bn(total)}`, extraAhead: creExtra, extraPaid: has(levPaid) ? levPaid + pcPaid : null, equity, ccc };
+  const euRow = has(euGap) ? { id: "eu", pool: "European CRE (for scale)", due: `€${E.due2026}bn 2026`, rate: "fixed · German coupon vs Bund",
+    then: `${pc2(E.coupon)}%`, now: `≥${pc2(bund)}%`, extra: `≥€${Math.round(E.due2026 * euGap / 100)}bn/yr`, breaks: `Interest ×${(bund / E.coupon).toFixed(1)} before margin`, tone: euGap > 1 ? "red" : "amber", refs: E.refs } : null;
+
+  const dumbbell = [
+    { label: "CMBS loans due 2027", then: c.coupon, now: c.refi, thenL: "coupon", nowL: "refinance", tier: "SECONDARY-unverified" },
+    { label: "Maturing CMBS (CRED iQ)", then: c.couponAlt, now: c.refiAlt, thenL: "note rate", nowL: "new loans", tier: "SECONDARY-unverified" },
+    has(t10) && { label: "10y Treasury · 2017 → now", then: ORIG.t10_2017, now: t10, thenL: "2017 avg", nowL: "now", live: true, note: "the base under 2027's 10-year loans" },
+    has(t5) && { label: "5y Treasury · 2022 → now", then: ORIG.t5_2022, now: t5, thenL: "2022 avg", nowL: "now", live: true, note: "the base under 2027's 5-year loans" },
+    has(sofr) && { label: "SOFR · 2021 → now", then: ORIG.sofr_2021, now: sofr, thenL: "2021 avg", nowL: "now", live: true, note: "floating loans: already in the bill" },
+    has(bund) && { label: "German CRE coupon → Bund now", then: E.coupon, now: bund, thenL: "loan coupon", nowL: "Bund", live: true, note: "before any lending margin" },
+  ].filter(Boolean);
+
+  const eu = S.euHyOas, nb = S.neoBasket;
+  const nbOff = has(nb?.last) && nb.points?.length ? (nb.last / Math.max(...nb.points.slice(-252).map(p => p[1])) - 1) * 100 : null;
+  const signals = [
+    has(t10) && { k: "10y", v: `${pc2(t10)}%`, n: has(chgOver(S.ust10y, 91)) ? `${sgn(chgOver(S.ust10y, 91) * 100)}bp 3m` : "" },
+    has(t2gap) && { k: "2y vs Fed mid", v: `${sgn(t2gap)}bp`, n: t2gap > 0 ? "hikes priced" : "cuts priced", tone: t2gap > 0 ? "red" : "green" },
+    has(eu?.last) && { k: "Euro HY", v: `${Math.round(eu.last)}bp`, n: has(chgOver(eu, 91)) ? `${sgn(chgOver(eu, 91))}bp 3m` : "", tone: st("L2.eu_hy") === "bearish" ? "red" : null },
+    has(S.hyOas?.last) && { k: "US HY", v: `${Math.round(S.hyOas.last)}bp`, n: has(chgOver(S.hyOas, 91)) ? `${sgn(chgOver(S.hyOas, 91))}bp 3m` : "" },
+    { k: "CMBS delinquency", v: `${c.cmbsDq}%`, n: `Nov; peak ${c.cmbsPeak}% Sep — lagging` },
+    has(nbOff) && { k: "Neoclouds", v: Math.abs(nbOff) < 0.5 ? "at 1y high" : `−${Math.abs(nbOff).toFixed(0)}%`, n: "from 1y high", tone: st("L1.neo_basket") === "bearish" ? "red" : null },
+  ].filter(Boolean);
+
+  return { verdict, rows, totalRow, euRow, dumbbell, signals, assume: I.assume };
 }
