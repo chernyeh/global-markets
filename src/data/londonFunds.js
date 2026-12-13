@@ -18,7 +18,7 @@
 // Fees: only where well known; src "unverified" = not confirmed this round.
 // Added 10 Dec 2026: Asia, India, China, Japan and UK/global trusts, and frontier and
 // specialist ones. Offshore domiciles checked by search (AAIF JE, GCL JE, YCA JE, VEIL KY
-// KYG9361H1092, SYNC/RTW/FAIR/VTA/CORD/CHRY GG); IGC, MNTN, SHIP and BSRT are Guernsey
+// KYG9361H1092, SYNC/RTW/FAIR/CORD/CHRY GG); IGC, MNTN, SHIP and BSRT are Guernsey
 // from their known incorporation, not re-checked. Note a GB ISIN prefix on some Jersey
 // funds (AAIF GB00B0P6J834, GCL GB00B15FW330): the place of incorporation decides.
 // LSE trusts have no daily NAV on Yahoo: P/NAV uses the last reported NAV (see the tab).
@@ -60,6 +60,21 @@ export const LSE_FUNDS = [
     { tag: "Nasdaq-100 · Acc" }),
   L("USSC.L", "USD", "United States", "Dev. Americas", "small", "SPDR MSCI USA Small Cap Value Weighted UCITS ETF (USD Acc)", "SPDR (State Street)", "MSCI USA Small Cap Value Weighted",
     { tag: "US small cap value · Acc" }),
+  // Factor UCITS lines (iShares Edge), checked against Yahoo on 13 Dec 2026. No iShares growth line in London.
+  L("IUVL.L", "USD", "United States", "Dev. Americas", "factor", "iShares Edge MSCI USA Value Factor UCITS ETF (USD Acc)", "iShares", "MSCI USA Enhanced Value",
+    { tag: "US value · Acc", notes: ["The Irish twin of VLUE: the cheapest US stocks within each sector"] }),
+  L("IUQA.L", "USD", "United States", "Dev. Americas", "factor", "iShares Edge MSCI USA Quality Factor UCITS ETF (USD Acc)", "iShares", "MSCI USA Sector Neutral Quality",
+    { tag: "US quality · Acc", notes: ["The Irish twin of QUAL"] }),
+  L("IUMO.L", "USD", "United States", "Dev. Americas", "factor", "iShares Edge MSCI USA Momentum Factor UCITS ETF (USD Acc)", "iShares", "MSCI USA Momentum",
+    { tag: "US momentum · Acc", notes: ["The Irish twin of MTUM"] }),
+  L("IWVU.L", "USD", "World", "Global", "factor", "iShares Edge MSCI World Value Factor UCITS ETF (USD Dist)", "iShares", "MSCI World Enhanced Value",
+    { base: "IWDA.L", tag: "world value · Dist", notes: ["The cheapest developed-market stocks within each sector"] }),
+  L("IWMO.L", "USD", "World", "Global", "factor", "iShares Edge MSCI World Momentum Factor UCITS ETF (USD Acc)", "iShares", "MSCI World Momentum",
+    { base: "IWDA.L", tag: "world momentum · Acc" }),
+  L("IWQU.L", "USD", "World", "Global", "factor", "iShares Edge MSCI World Quality Factor UCITS ETF (USD Acc)", "iShares", "MSCI World Sector Neutral Quality",
+    { base: "IWDA.L", er: 0.25, src: "issuer", tag: "world quality · Acc" }),
+  L("MVOL.L", "USD", "World", "Global", "factor", "iShares Edge MSCI World Minimum Volatility UCITS ETF (USD Acc)", "iShares", "MSCI World Minimum Volatility",
+    { base: "IWDA.L", tag: "world min vol · Acc" }),
   L("EIMI.L", "USD", "Emerging markets", "Global EM", "regional", "iShares Core MSCI EM IMI UCITS ETF (USD Acc)", "iShares", "MSCI EM IMI",
     { er: 0.18, src: "unverified", tag: "MSCI EM IMI · Acc", notes: ["Emerging markets including small caps"] }),
   L("VFEA.L", "USD", "Emerging markets", "Global EM", "regional", "Vanguard FTSE Emerging Markets UCITS ETF (USD Acc)", "Vanguard", "FTSE Emerging",
@@ -226,8 +241,8 @@ export const LSE_FUNDS = [
     { tag: "Tufton · shipping", ccy: "USD", notes: ["Formerly Tufton Oceanic Assets"] }),
   LCB("FAIR.L", "GG", "CLO equity", "World", "Global", "clo", "Fair Oaks Income", "Fair Oaks Capital", "CLO equity and mezzanine, mostly Europe",
     { tag: "Fair Oaks · CLO equity", ccy: "EUR" }),
-  LCB("VTA.L", "GG", "CLO equity", "World", "Global", "clo", "Volta Finance", "AXA IM Alts", "CLO equity and debt, other structured credit",
-    { tag: "Volta · structured credit", ccy: "EUR" }),
+  // Volta Finance (VTA.L / VTAS.L) left out 13 Dec 2026: Yahoo's history for both lines mixes
+  // euros with euro cents (5.75 one day, 575 the next), so every return came out near −99%.
   // ── Closed-end funds · Guernsey (GG) and Jersey (JE): not UK-situs ──
   LC("PSH.L", "GG", "United States", "Dev. Americas", "cefcore", "Pershing Square Holdings", "Pershing Square (Bill Ackman)", "Concentrated, mostly US large caps",
     { tag: "Pershing Square · concentrated", other: "PSHD (USD)", notes: ["A dozen or so large, mostly US companies", "A Guernsey fund pays 30% on the US dividends it receives (no treaty) — small here: low-yield holdings"] }),
