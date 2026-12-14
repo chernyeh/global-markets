@@ -131,7 +131,7 @@ const chgOver = (s, days) => {
   return back ? s.last - back[1] : null;
 };
 const pc2 = v => v.toFixed(2);
-const bn = v => (v >= 1000 ? `$${(v / 1000).toFixed(2)}tn` : `$${Math.round(v)}bn`);
+const bn = v => (v >= 1000 ? `$${(v / 1000).toFixed(2).replace(/\.?0+$/, "")}tn` : `$${Math.round(v)}bn`);
 // Policy-rate moves in the last year, from the upper bound of the Fed's range.
 export function fedMoves(ffHi, today) {
   const pts = (ffHi?.points || []).filter(p => dayMs(p[0]) >= dayMs(today) - 365 * DAY);
@@ -166,13 +166,22 @@ export function refiImpact({ S = {}, indicators = {}, today }) {
   const E = I.eu, euGap = has(bund) ? bund - E.coupon : null;
 
   const total = c.due2027 + levDue + I.pc.dueWithin;
+
+  // Compared to what: each pool against its market, each gap against the capital that has to fill it.
+  const K = I.scale, H = K.holders2026, hTot = Object.values(H).reduce((a, b) => a + b, 0);
+  const bankEq = has(S.bankEq?.last) ? S.bankEq.last : K.bankEqFallback;
+  const bankShare = H.banks / hTot, bankGap = equity * bankShare;
+  const cloCcc = K.cloAum * K.cccCap;
+  const pctOf = (a, b) => (a / b) * 100;
   const moves = fedMoves(S.ffHi, today || S.ffHi?.lastDate || "2026-12-31");
   const fedTxt = moves.length ? `the Fed has moved ${moves.map(m => `${m.bp > 0 ? "+" : "−"}${Math.abs(m.bp)}bp on ${fmtDay(m.date)}`).join(" and ")}${has(lo) ? ` to ${pc2(lo)}–${pc2(hi)}%` : ""}` : (has(lo) ? `Fed funds ${pc2(lo)}–${pc2(hi)}%` : null);
   const t2gap = has(t2) && has(mid) ? (t2 - mid) * 100 : null;
 
   const verdict = [
     { h: `≈${bn(total)} of identified US debt falls due in 2027–28`,
-      t: `CRE mortgages ${bn(c.due2027)} in 2027 alone (Trepp: ≈${bn(c.due2027alt)}), PE-backed leveraged loans ${bn(levDue)}, private credit ≈${bn(I.pc.dueWithin)}. 2029 adds ${bn(L.due[2029])} of PE loans. CRE's 2028 figure is not published, so the total is a floor.` },
+      t: `CRE mortgages ${bn(c.due2027)} in 2027 alone — ${Math.round(pctOf(c.due2027, K.creStock))}% of the ${bn(K.creStock)} stock and ${(c.due2027 / K.creOrig2025).toFixed(1)}x all the CRE lending done in 2025 (${bn(K.creOrig2025)}); PE-backed leveraged loans ${bn(levDue)} (${Math.round(pctOf(levDue, K.levMarket))}% of the ${bn(K.levMarket)} market); private credit ≈${bn(I.pc.dueWithin)}. 2029 adds ${bn(L.due[2029])} of PE loans. CRE's 2028 figure is not published, so the total is a floor.` },
+    { h: "Is it a lot? For the system, no — for the CLO channel, yes", tone: "red",
+      t: `The ≈${bn(equity)} CRE equity gap is ${pctOf(equity, bankEq).toFixed(1)}% of US bank equity (${bn(bankEq)}); banks hold ≈${Math.round(bankShare * 100)}% of maturing CRE loans, so their share, ≈${bn(bankGap)}, is ${pctOf(bankGap, bankEq).toFixed(1)}% — absorbable in aggregate, but concentrated in smaller banks with more CRE against capital. The ≈${bn(ccc)} of CCC+ PE loans due 2028–29 equals the whole ${(K.cccCap * 100).toFixed(1)}% CCC allowance of the ≈${bn(K.cloAum)} US CLO market (≈${bn(cloCcc)}), and CLOs hold ≈${Math.round(K.cloShare * 100)}% of leveraged loans: they cannot be the buyer. Refinancing has to come from private credit (≈${bn(K.dlDry)} of direct-lending dry powder — enough, at wider spreads and more PIK) or from sponsors putting fresh equity into 2021 deals (≈${bn(K.peDry)} of PE dry powder, reluctant to follow losses); otherwise the loans are extended or default.` },
     { h: "Fixed-rate CRE: the shock is still ahead", tone: "red",
       t: `Refinancing at ≈${c.refi}% instead of ${c.coupon}% raises interest ≈${Math.round(interestUp)}% — ≈${bn(creExtra)} a year on 2027's maturities (range ${bn(creLo)}–${bn(creHi)}). A loan written at ${c.dscr0}x debt cover falls to ≈${dscrNew.toFixed(2)}x, below the ${c.dscrMin}x lenders ask: owners must pay down ≈${Math.round(paydown * 100)}% — ≈${bn(equity)} of new equity if the pool looked like that. Trepp: ${c.officeEquity}% of Class A office loans due by Sep 2027 need equity.` },
     { h: "Floating-rate PE and private credit: the cost is paid, access is the test", tone: ccc >= 50 ? "red" : "amber",
@@ -186,15 +195,36 @@ export function refiImpact({ S = {}, indicators = {}, today }) {
   const rows = [
     { id: "cre", pool: "US CRE mortgages", due: `${bn(c.due2027)} 2027`, sum: c.due2027, rate: "fixed · coupon",
       then: `${pc2(c.coupon)}%`, now: `≈${pc2(c.refi)}%`, extra: `+${bn(creExtra)}/yr ahead`,
-      breaks: `Debt cover ${c.dscr0}x → ${dscrNew.toFixed(2)}x; ≈${Math.round(paydown * 100)}% paydown (≈${bn(equity)})`, tone: "red", refs: c.refs },
+      breaks: `Debt cover ${c.dscr0}x → ${dscrNew.toFixed(2)}x; ≈${Math.round(paydown * 100)}% paydown (≈${bn(equity)})`, tone: "red", refs: [...c.refs, ...K.refs.cre],
+      vs: `${Math.round(pctOf(c.due2027, K.creStock))}% of ${bn(K.creStock)} CRE mortgages · ${(c.due2027 / K.creOrig2025).toFixed(1)}x 2025's ${bn(K.creOrig2025)} of CRE lending`,
+      holders: `Banks ${Math.round(H.banks / hTot * 100)}% · CMBS/CLO ${Math.round(H.cmbs / hTot * 100)}% · credit cos ${Math.round(H.credit / hTot * 100)}% · life cos ${Math.round(H.life / hTot * 100)}% · agencies ${Math.round(H.agency / hTot * 100)}% (2026 split)`,
+      payer: `Owner pays down ≈${bn(equity)} → else the lender extends or takes the keys; banks' share ≈${bn(bankGap)} = ${pctOf(bankGap, bankEq).toFixed(1)}% of bank equity; CMBS losses hit the B-piece first` },
     { id: "lev", pool: "PE-backed leveraged loans", due: `${bn(L.due[2027])} 2027 · ${bn(L.due[2028])} 2028`, sum: levDue, rate: "floating · SOFR",
       then: `${pc2(ORIG.sofr_2021)}%`, now: has(sofr) ? `${pc2(sofr)}%` : "—", extra: has(levPaid) ? `+${bn(levPaid)}/yr, already paid` : "—",
-      breaks: `≈${bn(ccc)} CCC+ or below (2028–29); ${bn(L.due[2028])} is ${(L.due[2028] / L.avg2y_2023_25).toFixed(1)}x the usual wall two years out`, tone: ccc >= 50 ? "red" : "amber", refs: L.refs },
+      breaks: `≈${bn(ccc)} CCC+ or below (2028–29) = 100% of CLOs' CCC allowance (≈${bn(cloCcc)}); ${bn(L.due[2028])} is ${(L.due[2028] / L.avg2y_2023_25).toFixed(1)}x the usual wall two years out`, tone: ccc >= 50 ? "red" : "amber", refs: [...L.refs, ...K.refs.lev],
+      vs: `${Math.round(pctOf(levDue, K.levMarket))}% of ${bn(K.levMarket)} US leveraged loans`,
+      holders: `CLOs ≈${Math.round(K.cloShare * 100)}% (≈${bn(levDue * K.cloShare)} if pro rata) · loan funds, banks, insurers the rest`,
+      payer: `Sponsor injects equity (≈${bn(K.peDry)} PE dry powder) → else private credit refinances at a wider spread or PIK → else default: CLO equity, then junior tranches` },
     { id: "pc", pool: "Private credit", due: `≈${bn(I.pc.dueWithin)} by ≈end-2028`, sum: I.pc.dueWithin, rate: "floating · SOFR",
       then: `${pc2(ORIG.sofr_2021)}%`, now: has(sofr) ? `${pc2(sofr)}%` : "—", extra: has(pcPaid) ? `+${bn(pcPaid)}/yr, already paid` : "—",
-      breaks: `PIK ${I.pc.pik}% of BDC interest; ${I.pc.bdc2028}% of BDC collateral matures in 2028`, tone: "amber", refs: I.pc.refs },
+      breaks: `PIK ${I.pc.pik}% of BDC interest; ${I.pc.bdc2028}% of BDC collateral matures in 2028`, tone: "amber", refs: [...I.pc.refs, ...K.refs.pc],
+      vs: `≈${Math.round(pctOf(I.pc.dueWithin, K.pcGlobal))}% of ≈${bn(K.pcGlobal)} global private credit · ${Math.round(pctOf(I.pc.dueWithin, K.dlDry))}% of direct-lending dry powder`,
+      holders: "BDCs and private funds; behind them pensions, insurers and wealth clients",
+      payer: "Borrower pays in kind (the debt grows) → fund marks down; losses fall on LPs and BDC shareholders — no bank capital in between" },
   ];
-  const totalRow = { pool: "US total identified", due: `≈${bn(total)}`, extraAhead: creExtra, extraPaid: has(levPaid) ? levPaid + pcPaid : null, equity, ccc };
+  const totalRow = { pool: "US total identified", due: `≈${bn(total)}`, extraAhead: creExtra, extraPaid: has(levPaid) ? levPaid + pcPaid : null, equity, ccc,
+    vs: "a floor: CRE's 2028 maturities are not published" };
+
+  // Each gap as a share of the capital that would have to fill it (one % axis).
+  const capacity = [
+    { gap: `CRE equity gap ≈${bn(equity)}`, vs: `US bank equity ${bn(bankEq)}`, pct: pctOf(equity, bankEq), live: has(S.bankEq?.last), tier: "PRIMARY", note: "If owners put in nothing and every lender took the hit — the ceiling, not the forecast" },
+    { gap: `Banks' share ≈${bn(bankGap)}`, vs: `US bank equity ${bn(bankEq)}`, pct: pctOf(bankGap, bankEq), live: has(S.bankEq?.last), tier: "PRIMARY", note: `Banks hold ≈${Math.round(bankShare * 100)}% of maturing CRE loans (MBA, 2026 split). Smaller banks carry more CRE against capital, so the hit is uneven` },
+    { gap: `CRE equity gap ≈${bn(equity)}`, vs: `N. American real-estate dry powder ≈${bn(K.reDryNA)}`, pct: pctOf(equity, K.reDryNA), tier: "SECONDARY-unverified", note: "Rescue capital: preferred equity, mezzanine and debt funds that could fill the gap" },
+    { gap: `CCC+ PE loans due 2028–29 ≈${bn(ccc)}`, vs: `US CLOs' whole CCC allowance ≈${bn(cloCcc)}`, pct: pctOf(ccc, cloCcc), tier: "SECONDARY-reliable", note: "7.5% of ≈$1tn; CCC loans above it are carried at market value in the CLO's coverage tests — and part of the allowance is already used" },
+    { gap: `CCC+ PE loans ≈${bn(ccc)}`, vs: `Direct-lending dry powder ≈${bn(K.dlDry)}`, pct: pctOf(ccc, K.dlDry), tier: "SECONDARY-reliable", note: "The likely refinancer, at a price (McKinsey, H1 2025, closed-end funds)" },
+    { gap: `CCC+ PE loans ≈${bn(ccc)}`, vs: `US PE dry powder ≈${bn(K.peDry)}`, pct: pctOf(ccc, K.peDry), tier: "SECONDARY-reliable", note: "Sponsors can afford an equity cure; the question is whether they will put new money into 2021-vintage deals" },
+    { gap: `Private credit due ≈${bn(I.pc.dueWithin)}`, vs: `Direct-lending dry powder ≈${bn(K.dlDry)}`, pct: pctOf(I.pc.dueWithin, K.dlDry), tier: "SECONDARY-reliable", note: "Private credit refinancing itself" },
+  ];
   const euRow = has(euGap) ? { id: "eu", pool: "European CRE (for scale)", due: `€${E.due2026}bn 2026`, rate: "fixed · German coupon vs Bund",
     then: `${pc2(E.coupon)}%`, now: `≥${pc2(bund)}%`, extra: `≥€${Math.round(E.due2026 * euGap / 100)}bn/yr`, breaks: `Interest ×${(bund / E.coupon).toFixed(1)} before margin`, tone: euGap > 1 ? "red" : "amber", refs: E.refs } : null;
 
@@ -218,5 +248,5 @@ export function refiImpact({ S = {}, indicators = {}, today }) {
     has(nbOff) && { k: "Neoclouds", v: Math.abs(nbOff) < 0.5 ? "at 1y high" : `−${Math.abs(nbOff).toFixed(0)}%`, n: "from 1y high", tone: st("L1.neo_basket") === "bearish" ? "red" : null },
   ].filter(Boolean);
 
-  return { verdict, rows, totalRow, euRow, dumbbell, signals, assume: I.assume };
+  return { verdict, rows, totalRow, euRow, dumbbell, capacity, signals, assume: I.assume };
 }

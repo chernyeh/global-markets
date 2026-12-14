@@ -310,6 +310,16 @@ const TREPP_OFF = { t: "CRE Daily (Trepp): 75% of Class A office loans need equi
 const TREPP_DQ = { t: "CRE Daily: Trepp CMBS delinquency, Nov 2026", url: "https://www.credaily.com/briefs/cmbs-delinquency-rate-falls-14-bps-to-7-73-in-november/", tier: R, date: "2026-12-03" };
 const PB_PC = { t: "PitchBook, 2027 US private credit outlook", url: "https://pitchbook.com/news/articles/2027-us-private-credit-outlook-more-defaults-a-cautious-return-to-software", tier: R, date: "2026" };
 const CRISIL = { t: "Crisil: scaling the repayment wall (Citi, Fitch)", url: "https://integraliq.crisil.com/en/homepage/what-we-think/all-our-thinking/blog/2026/05/scaling-the-repayment-wall-in-private-credit.html", tier: R, date: "2026-05" };
+// Scale: what each pool is large or small against.
+const MBA_STOCK = { t: "MBA: commercial and multifamily mortgage debt crosses $5tn, Q1 2026", url: "https://www.mba.org/news-and-research/newsroom/news/2026/06/18/commercial-and-multifamily-mortgage-debt-outstanding-crosses--5-trillion-in-first-quarter-2026", tier: P, date: "2026-06-18" };
+const MBA_ORIG = { t: "MBA: CRE borrowing and lending $706bn in 2025", url: "https://www.mba.org/news-and-research/newsroom/news/2026/04/28/mba-annual-report-finds-total-commercial-real-estate-borrowing-and-lending-increased-40-percent-in-2025", tier: P, date: "2026-04-28" };
+const LSTA = { t: "MetLife IM (Morningstar LSTA): US leveraged loans $1.49tn, Sep 2026", url: "https://www.metlife.com/investments/global/insights/investment-perspectives/leveraged-finance-asset-allocation-insights-markets-hit-an-ai-inflection-point/", tier: R, date: "2026" };
+const MAPLES = { t: "Maples: US CLOs ≈$1tn, ≈65% of the loan market", url: "https://maples.com/knowledge/bringing-you-closer-an-insightful-clo-qa", tier: R, date: "2026" };
+const SP_CCC = { t: "S&P: CLO CCC baskets above 7.5% are carried at market value", url: "https://www.spglobal.com/ratings/en/research/articles/230428-scenario-analysis-how-rising-u-s-bsl-clo-ccc-baskets-could-affect-junior-overcollateralization-test-cushio-12716329", tier: R, date: "2023-04-28" };
+const PB_DRY = { t: "PitchBook 2025 Annual US PE Breakdown: dry powder ≈$1.1tn", url: "https://pitchbook.brightspotcdn.com/8c/8b/0621ec674566a564da64b1a53874/2025-annual-us-pe-breakdown.pdf", tier: R, date: "2026" };
+const MCK_DL = { t: "McKinsey: closed-end direct-lending dry powder ≈$500bn, H1 2025", url: "https://www.mckinsey.com/industries/private-capital/our-insights/global-private-markets-report/private-credit", tier: R, date: "2025" };
+const RE_DRY = { t: "CRE Daily: ≈$250bn of real-estate dry powder targeting North America", url: "https://www.credaily.com/?p=213294", tier: U, date: "2026" };
+const FDIC_QBP = { t: "FDIC Quarterly Banking Profile: equity $2.6tn; CRE risk sits with larger-concentration banks", url: "https://www.fdic.gov/quarterly-banking-profile/quarterly-banking-profile-q4-2025", tier: P, date: "2026" };
 const REFIRE = { t: "REFIRE: balance sheets have not reset", url: "https://www.refire-online.com/investment/the-market-has-reset-many-balance-sheets-have-not/", tier: R, date: "2026" };
 const COLLIERS = { t: "Colliers: maturity wall", url: "https://www.colliers.com/en-pt/countries/portugal/success-cases/debt-advisory-maturity-wall-refinancing-risk-upon-geopolitical-tensions", tier: R, date: "2026" };
 
@@ -417,10 +427,21 @@ export const IMPACT = {
   pc: { dueWithin: 117, window: "within 2.5 years of Jun 2026 (≈ by end-2028)", pik: 8, bdc2028: 18, refs: [PB_PC, CRISIL] },
   // European CRE: written at ≈1%.
   eu: { due2026: 185, coupon: 1.08, refs: [COLLIERS, REFIRE] },
+  // Scale: the denominators — what each pool and each gap is large or small against.
+  scale: {
+    creStock: 5000, creOrig2025: 706,                                  // MBA, $bn
+    holders2026: { banks: 396, cmbs: 200, credit: 163, life: 76, agency: 39 }, // MBA: 2026 maturities by holder ($875bn); 2027 split not published
+    levMarket: 1490, cloShare: 0.65, cloAum: 1000, cccCap: 0.075,      // Morningstar LSTA, Maples, S&P
+    peDry: 1100, dlDry: 500, reDryNA: 250, pcGlobal: 1700, bankEqFallback: 2568, // PitchBook, McKinsey, CRE Daily (U), FDIC
+    refs: { cre: [MBA_STOCK, MBA_ORIG, FDIC_QBP, RE_DRY], lev: [LSTA, MAPLES, SP_CCC, PB_DRY], pc: [MCK_DL] },
+  },
   assume: [
     "Pools are summed as published; PitchBook's PE-backed loans and private-credit loans may overlap a little — not checked",
     "Typical CRE loan: interest-only, written at 1.5x debt cover; lenders now ask 1.25x (common underwriting levels, not a measured average)",
     "Coupon then/now for US CRE is the CMBS sample (4.9% → ≈6.7%, unverified); the range uses CRED iQ (+1.1pp) and the live 10y reset since 2017",
     "Floating-rate loans: the base-rate rise since 2021 (SOFR) is already in their interest bill; spreads at refinancing are not modelled",
+    "Who holds 2027's CRE maturities: MBA's 2026 split by holder (banks ≈45%) is used — the 2027 split is not published",
+    "CLOs are assumed to hold the maturing PE loans in proportion to their ≈65% market share; the 7.5% CCC allowance is a cap across all US CLOs, part of which is already used by existing CCC loans",
+    "Dry powder is committed, uninvested capital, global or regional as labelled and of differing dates (H1 2025 to 2026) — a measure of capacity, not a promise to refinance",
   ],
 };

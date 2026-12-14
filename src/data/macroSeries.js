@@ -218,6 +218,7 @@ export const MACRO_SERIES = {
   // charts: ≈4.4 years of history so q/q runs from 2023.
   creLoans: { group: "refi", label: "US bank CRE loans", unit: "$bn", dp: 0, chg: "pct", freq: "M", startDays: 1600, src: [["fred", "CREACBM027SBOG"]] },
   ndfiLoans:{ group: "refi", label: "US bank loans to non-banks", unit: "$bn", dp: 0, chg: "pct", freq: "M", startDays: 1600, src: [["fred", "LNFACBM027SBOG"]] },
+  bankEq:   { group: "refi", label: "US bank equity capital", unit: "$bn", dp: 0, chg: "pct", freq: "M", period: "Q", scale: 0.001, src: [["fred", "QBPBSTLKTEQK"]] },
   nfcDebt:  { group: "refi", label: "US corporate debt", unit: "$bn", dp: 0, chg: "pct", freq: "M", period: "Q", startDays: 1600, scale: 0.001, src: [["fred", "BCNSDODNS"]] },
   ezNfcLoans:{ group: "refi", label: "Euro-area bank loans to companies", unit: "€bn", dp: 0, chg: "pct", freq: "M", startDays: 1600, scale: 0.001, src: [["ecb", "BSI/M.U2.Y.U.A20.A.1.U2.2240.Z01.E"]] },
   // US CRE: office owners, CRE mortgage REITs (lenders), regional banks

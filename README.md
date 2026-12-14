@@ -24,6 +24,15 @@ and stress-layer engine; it has no feed or API route of its own.
     2028–29), with BofA forecasting leveraged-loan defaults doubling to 4%.
   - *Rates*: the Fed's moves in the last year (from FRED's target range), the live 2y vs the funds midpoint (positive =
     hikes priced), and Europe's German CRE coupon (1.08%) vs the live Bund.
+  - *Is it a lot?* Each pool is sized against its market (CRE $652bn = 13% of the $5tn stock and 0.9x all of 2025's
+    $706bn of CRE lending; PE loans 11% of $1.49tn leveraged loans; private credit ≈7% of ≈$1.7tn), and the table says
+    who holds each pool and who pays if it breaks (owner → lender; sponsor → private credit → CLO equity; borrower PIK →
+    fund LPs). A capacity chart puts each gap against the capital that would have to fill it, on one % axis: the
+    ≈$80bn CRE equity gap is ≈3% of US bank equity (live, FDIC via FRED `QBPBSTLKTEQK`) and banks' ≈45% share ≈1.4%;
+    the ≈$75bn of CCC+ PE loans due 2028–29 is ≈100% of US CLOs' whole 7.5% CCC allowance (≈$1tn × 7.5%) — so CLOs,
+    which hold ≈65% of leveraged loans, cannot be the buyer — against 15% of direct-lending and ≈7% of PE dry powder.
+    Holder shares use MBA's 2026 split (2027's is not published); CLO holdings assumed pro rata; dry powder figures
+    are of differing dates and scopes, as labelled.
   - Dumbbell: each pair is then (hollow) vs now (filled) on one % axis; live rows recompute. Signals line: 10y, 2y vs
     Fed mid, Euro HY, US HY, CMBS delinquency (lagging) and the neocloud basket. Assumptions sit in the card's ⓘ.
   CoreWeave's bond and Oracle's CDS are left off the tab: no free feed.
@@ -68,7 +77,7 @@ and stress-layer engine; it has no feed or API route of its own.
 | US bank CRE delinquency `DRCRELEXFACBS`; net % of banks tightening CRE standards `SUBLPDRCSN` (quarterly, `period: "Q"`) | Federal Reserve via FRED | PRIMARY |
 | Debt outstanding: US bank CRE loans `CREACBM027SBOG`, US bank loans to non-depository financial institutions `LNFACBM027SBOG` (H.8, monthly); US non-financial corporate debt securities and loans `BCNSDODNS` (Z.1, quarterly) | Federal Reserve via FRED | PRIMARY |
 | Euro-area MFI loans to non-financial corporations `BSI/M.U2.Y.U.A20.A.1.U2.2240.Z01.E` | ECB Data Portal | PRIMARY |
-| Impact card: SOFR `SOFR`, 5y Treasury `DGS5` (plus the Macro tab's 10y, 2y, Fed target range and Bund) | FRED (NY Fed, US Treasury) | PRIMARY |
+| Impact card: SOFR `SOFR`, 5y Treasury `DGS5`, US bank equity capital `QBPBSTLKTEQK` (FDIC, quarterly) (plus the Macro tab's 10y, 2y, Fed target range and Bund) | FRED (NY Fed, US Treasury) | PRIMARY |
 | Baskets, equal weight in local currency: US office REITs (BXP VNO SLG), US CRE lenders (BXMT ARI STWD), KRE, European property (VNA.DE AT1.DE LEG.DE SBB-B.ST URW.PA LAND.L), European private-markets managers (ICG.L CVC.AS EQT.ST TKO.PA), Hong Kong property (0017 0012 0016 0101.HK), J-REITs (1343.T), Australian listed private credit (MXT.AX QRI.AX), data-centre landlords US (EQIX DLR) and Asia-Pacific (AJBU.SI DCRU.SI NXT.AX) | Yahoo Finance (Sina fallback for US names) | SECONDARY-reliable |
 
 No new keys: FRED uses the existing `FRED_API_KEY`. The Yahoo tickers could not be checked from the build sandbox
