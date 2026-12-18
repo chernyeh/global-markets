@@ -119,6 +119,20 @@ closed-end funds) and **For SG investors** (below: SGX, HKEX, TSE and LSE, with 
   funds here are US-domiciled — for a Singapore investor, 30% withholding on dividends and US estate tax above US$60k of
   US assets combined — and links to the SG view. Each CEF's tooltip gives the US withholding to expect by segment
   (interest-related dividends under IRC §871(k) can be exempt; preferred, EM-debt and CLO-equity income generally not).
+- **Valuation against its own history** (`P/E`, `P/NAV` and `RANGE` columns, `src/valuation.js`):
+  - **P/E** (equity ETFs): Yahoo's fund P/E — the holdings' trailing 12-month earnings, weighted. It fails for some
+    funds, mostly where holdings report in a local currency against a dollar price (18 Dec 2026: EWZ 0.2×, EPHE 0.4×,
+    EPU 2.5×, EEM 4.2× against IEMG 13.4×), so outside 5–100× it shows *n/a*. Hover for P/B where Yahoo has it, and
+    the P/E at the 52-week price high and low on today's earnings (approximate: earnings move over a year).
+  - **RANGE**: lowest to highest over 3 years (else 1 year) — darker stretch = the last year, tick = average,
+    dot = now; green = at least one standard deviation below the 1-year average, red = one above. Sorting it puts the
+    cheapest against their own history first (z-score). CEFs: P/NAV from Yahoo's daily NAV series (1 year daily,
+    3 years weekly), with the discount on the days of the 52-week price high and low (`/api/watch?kind=disc`).
+    ETFs: Yahoo keeps **no P/E history for funds** (its fundamentals timeseries has quarterly P/E for single stocks
+    only, checked 18 Dec 2026), so the scheduled job records each equity ETF's P/E once a day, Tuesday to Saturday
+    UTC (gm_kv `val_hist`: daily for 400 days, weekly before, 3 years kept; `/api/watch?kind=val`). Until about
+    3 months are recorded, an ETF's bar is dashed: its 52-week price range at today's earnings. The 1-year range
+    fills in by Dec 2027.
 - A fund Yahoo hasn't priced for 5+ days (closed, renamed, delisted) drops out of the table and is listed under
   *N not shown* — so closures show up without a code change. Egypt, Pakistan, Nigeria and Portugal funds are in the
   list on that basis; they appear only while they trade.
@@ -170,11 +184,14 @@ unpriced code drops into *not shown*. Yahoo rarely returns fees for Asian listin
 | Fee (live), assets, volume, yield | Yahoo v7 quote via Gloomberg's proxy, `/api/watch?kind=fund` (`netExpenseRatio`, `netAssets`, `trailingAnnualDividendYield`) | SECONDARY-reliable |
 | Fee (checked), fund list, index | `src/data/countryEtfs.js` | PRIMARY / SECONDARY per fund |
 | CEF NAV (P/NAV) | Yahoo daily NAV series (`X…X` symbols) via `/api/watch?kind=quotes`; else the last reported NAV, stockholders' equity ÷ ordinary shares from Yahoo's fundamentals timeseries via `/api/watch?kind=nav` (CDN 4 h, refreshed twice a day), with live FX (`GBPUSD=X` etc.) | SECONDARY-reliable; the reported NAV lags (up to a year for annual reporters) |
+| ETF P/E (and P/B) | Yahoo v7 quote via `/api/watch?kind=fund`; held back outside 5–100× | SECONDARY-unverified |
+| ETF P/E history | recorded by this app once a day (`api/alerts.js` → gm_kv `val_hist`), read by `/api/watch?kind=val` (CDN 4 h) | as the P/E |
+| CEF P/NAV history | Yahoo price and daily NAV series (1 year daily, 5 years weekly) via `/api/watch?kind=disc` (CDN 4 h) | SECONDARY-reliable |
 | Domicile and its tax | `src/data/domicile.js`: IRS (nonresident estate tax, Form 706-NA), 26 USC §2105(d), HMRC IHT thresholds and IHTM47000; fund documents for 2821, N6M/O9P, HFEL, FSFL | PRIMARY (read via search) / SECONDARY |
 
 Files: `src/components/countries/CountriesTab.jsx`, `src/data/countryEtfs.js` (US funds and bonds),
 `src/data/usCefs.js` (US closed-end funds), `src/data/asiaEtfs.js` (Asia-listed), `src/data/londonFunds.js` (LSE),
-`src/data/domicile.js` (domicile tax and the estate-tax note); the lists go to `/api/watch` in chunks of 100 symbols; week/month/quarter-to-date are computed
+`src/data/domicile.js` (domicile tax and the estate-tax note), `src/valuation.js` (P/E and P/NAV history); the lists go to `/api/watch` in chunks of 100 symbols; week/month/quarter-to-date are computed
 in `seriesStats` (`src/watchCalc.js`).
 
 ## Watchlist (the ◎ Watchlist tab — second after Macro)
