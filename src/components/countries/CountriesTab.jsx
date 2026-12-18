@@ -10,7 +10,7 @@ import { ASIA_ETFS, EXCHANGES } from "../../data/asiaEtfs.js";
 import { US_CEFS, CEF_TYPES } from "../../data/usCefs.js";
 import { LSE_FUNDS } from "../../data/londonFunds.js";
 import { DOMS, DOM_ORDER, TIERS, ESTATE_NOTE, CEF_WHT, DOM_CHECKED } from "../../data/domicile.js";
-import { peOk, rangeOf, PE_MIN, PE_MAX } from "../../valuation.js";
+import { peOk, peCheck, rangeOf, PE_MIN, PE_MAX, EPS_JUMP } from "../../valuation.js";
 
 // 🌐 Countries tab, in two views (the same table each time):
 //  · US-listed — the Carson-style country ETF table plus regional funds, a
@@ -305,9 +305,12 @@ const fmtPe = v => (!ok(v) ? "—" : v.toFixed(1));
 
 // A row's valuation and where it sits in its own history (src/valuation.js).
 //  · Closed-end fund: P/NAV now against its 1- and 3-year record (daily NAV series).
-//  · Equity ETF: Yahoo's trailing P/E (outside 5–100× it is held back) against the record the
-//    app keeps once a day. Until ~3 months are recorded, the bar shows the 52-week price range
-//    at today's trailing earnings instead — dashed, as it assumes earnings stood still.
+//  · Equity ETF: Yahoo's trailing P/E (outside 5–100× it is held back) against its history:
+//    World PE Ratio's month-ends (back to the 1990s for ~50 funds) plus the app's own daily
+//    record. Where Yahoo's figure implies trailing earnings moved over 10% since the last month-end
+//    (a break, not a re-rating), the month-end P/E moved with the price is shown instead, marked ≈.
+//    With no history, the bar shows the
+//    52-week price range at today's trailing earnings instead — dashed, as it assumes earnings stood still.
 function valuationOf(e, q, f, disc, nav, hist) {
   if (isBond(e)) return null;
   if (isCef(e)) {
@@ -317,12 +320,15 @@ function valuationOf(e, q, f, disc, nav, hist) {
     return { kind: "disc", h, now, rng: rangeOf(h, now) };
   }
   const raw = ok(f?.pe) ? f.pe : null;
-  const pe = peOk(raw) ? raw : null;
   const h = hist.val[e.t] || null;
+  const chk = peCheck(peOk(raw) ? raw : null, h, q?.mtd);
+  // Yahoo's figure where it holds together; else the month-end P/E moved with the price (≈).
+  const est = chk?.broken && peOk(chk.est) ? chk : null;
+  const pe = est ? est.est : peOk(raw) ? raw : null;
   const band = pe !== null && ok(q?.hi52) && ok(q?.lo52) && ok(q?.last) && q.hi52 > q.lo52 ? { lo: pe * q.lo52 / q.last, hi: pe * q.hi52 / q.last } : null;
   let rng = pe !== null ? rangeOf(h, pe) : null;
   if (!rng && band) rng = { ...band, now: pe, avg: null, in1: null, z: null, pct: (pe - band.lo) / (band.hi - band.lo), label: "52W", approx: true };
-  return { kind: "pe", pe, raw, bad: raw !== null && pe === null, pb: ok(f?.pb) && f.pb > 0 ? f.pb : null, h, band, now: pe, rng };
+  return { kind: "pe", pe, raw, est, chk, bad: raw !== null && !peOk(raw) && !est, pb: ok(f?.pb) && f.pb > 0 ? f.pb : null, h, band, now: pe, rng };
 }
 const zWord = z => (z <= -1 ? "cheaper than usual" : z >= 1 ? "dearer than usual" : "within its usual band");
 const zCol = z => (!ok(z) ? C.ink : z <= -1 ? C.green : z >= 1 ? C.red : C.ink);
@@ -659,13 +665,14 @@ function EtfTable({ cfg, onSg }) {
               r: "Hover a row's name for the fund, issuer and index." }, "left")}
             {!narrow && head("region", "REGION", "Carson's regional labels: Dev. = developed, EM = emerging. Bond funds sit where their borrowers are.", "left")}
             {COLS.map(c => head(c.k, c.label, c.tip))}
-            {showPe && head("pe", "P/E", { t: "Price ÷ trailing earnings, ×", d: ["Equity ETFs: the holdings' trailing 12-month earnings, weighted (Yahoo's fund P/E)", "Yahoo's figure fails for some funds — mostly where holdings report in a local currency against a dollar price (EWZ 0.2×, EEM 4.2× against IEMG 13.4×, 18 Dec 2026). Outside " + PE_MIN + "–" + PE_MAX + "× it is held back and marked n/a", "Hover a P/E for P/B where Yahoo has it, and the P/E at the 52-week price high and low"],
+            {showPe && head("pe", "P/E", { t: "Price ÷ trailing earnings, ×", d: ["Equity ETFs: the holdings' trailing 12-month earnings, weighted (Yahoo's fund P/E)", "Yahoo's figure breaks often — 18 Dec 2026: EWZ 0.2×, EEM 4.2× against IEMG 13.4×, and about a third of country funds fell 10%+ in two weeks with prices down a few percent. Checked against the last month-end: where it implies trailing earnings moved over 10%, the month-end P/E moved with the price is shown instead, marked ≈. Outside " + PE_MIN + "–" + PE_MAX + "× with no month-end to fall back on: n/a", "Hover a P/E for P/B where Yahoo has it, and the P/E at the 52-week price high and low"],
               r: "A level, not a verdict: compare it with the fund's own history (RANGE) and with the same market's other funds.", src: "Yahoo Finance · SECONDARY-unverified" })}
             {showDisc && head("disc", "P/NAV", { t: "Premium or discount to NAV, %", d: ["Closed-end funds only: price ÷ net asset value per share − 1", "Negative = a discount (buying the assets for less than they are worth); red = a premium", "US funds: Yahoo's daily NAV series, struck at the close; until today's is out, the previous close is used", "In italics: the last NAV in the fund's accounts (equity ÷ shares, via Yahoo) — London trusts, S-REITs, business trusts. It drifts from the true NAV as markets move until the next report; hover for its date. Grey = over 200 days old", "Blank where neither exists"],
               r: "Judge a discount against the fund's own history, not in isolation." })}
             {showRng && head("rng", "RANGE", { t: "Valuation against its own history", d: ["The line: lowest to highest over 3 years where there are 3, else 1 year (the darker stretch is the last year); tick = average; dot = now",
-              "CEFs: P/NAV from Yahoo's daily NAV series. ETFs: the P/E as this app records it once a day — Yahoo keeps no P/E history for funds",
-              "Until ~3 months are recorded, an ETF's bar is dashed: its 52-week price range at today's trailing earnings, which assumes earnings stood still",
+              "CEFs: P/NAV from Yahoo's daily NAV series. ETFs: month-end P/E from World PE Ratio (about 50 funds, back to the 1990s), extended by this app's daily record — Yahoo keeps no P/E history for funds",
+              "A fund with no history yet gets a dashed bar: its 52-week price range at today's trailing earnings, which assumes earnings stood still",
+              "≈ = Yahoo's P/E implies trailing earnings moved over 10% since the last month-end — a break, not a re-rating; shown instead: the month-end P/E moved with the price since",
               "Green dot = at least one standard deviation below its 1-year average (cheaper than usual); red = one above (dearer)"],
               r: "Sorting puts the cheapest against their own history first (by z-score).", src: "Hover a bar for the averages, the range and the dates" })}
             {head("yld", "YIELD", { t: "Distribution yield, %", d: ["Trailing 12 months of distributions ÷ price (Yahoo)", "For bond funds, the income the price columns leave out; for money-market funds, close to the whole return", "For closed-end funds the payout can include return of capital", "Zero for funds that reinvest rather than pay out (Acc share classes)"] })}
@@ -863,7 +870,7 @@ function Row({ r, cols, narrow, fs, scales, rel, asia, sg, showDisc, showPe, sho
       })}
       {showPe && (
         <span role="cell" style={{ fontFamily: MONO, fontSize: fs(10), textAlign: "right", alignSelf: "center", color: val?.pe != null ? C.ink : C.ghost }}>
-          {val?.kind === "pe" ? <Tip underline={false} tip={valTip}>{val.bad ? "n/a" : fmtPe(val.pe)}</Tip> : ""}
+          {val?.kind === "pe" ? <Tip underline={false} tip={valTip}>{val.bad ? "n/a" : val.est ? <span style={{ color: C.amber }}>≈{fmtPe(val.pe)}</span> : fmtPe(val.pe)}</Tip> : ""}
         </span>
       )}
       {showDisc && (
@@ -920,14 +927,21 @@ function valTipOf(r, val, code, discLine) {
   if (val.bad) return { t: `${code} · P/E not shown`, d: [`Yahoo shows ${val.raw.toFixed(1)}× — outside ${PE_MIN}–${PE_MAX}×, most likely the holdings' earnings in a local currency against a dollar price`], r: "Use the issuer's factsheet for this fund's P/E." };
   if (val.pe === null) return null;
   const h = val.h;
+  const mo = h?.monthly ? " (month-ends)" : "";
+  const histLines = !h ? ["History: none for this fund yet — the app records its P/E once a day; the 1-year range fills in by Dec 2027"]
+    : h.y1 ? [win(`1 year${mo}`, h.y1, x), win(`3 years${mo}`, h.y3, x), win(`5 years${mo}`, h.y5, x), win(`10 years${mo}`, h.y10, x)].filter(Boolean)
+    : [win(`Recorded since ${h.first} (${h.n} ${h.monthly ? "months" : "days"})`, h.all, x)];
   return {
-    t: `${code} · P/E ${x(val.pe)}`,
-    d: ["Holdings' trailing 12-month earnings, weighted (Yahoo's fund P/E)", val.pb ? `P/B ${val.pb.toFixed(2)}×` : null,
+    t: `${code} · P/E ${val.est ? "≈" : ""}${x(val.pe)}`,
+    d: [val.est ? `Estimate: the ${val.est.from.m} month-end P/E ${x(val.est.from.v)} moved with the price since (${val.est.mtd > 0 ? "+" : ""}${val.est.mtd}%). Yahoo now shows ${val.raw ? x(val.raw) : "none"}${ok(val.est.implied) ? `, which would mean trailing earnings changed ${val.est.implied > 0 ? "+" : ""}${val.est.implied}% in weeks — a break in Yahoo's figure, not a re-rating` : ""}` : null,
+      val.chk && !val.est && ok(val.chk.implied) ? `Checked against the ${val.chk.from.m} month-end (${x(val.chk.from.v)}): implied change in trailing earnings ${val.chk.implied > 0 ? "+" : ""}${val.chk.implied}% (within ±${EPS_JUMP * 100}%)` : null,
+      "Holdings' trailing 12-month earnings, weighted (Yahoo's fund P/E)", val.pb ? `P/B ${val.pb.toFixed(2)}×` : null,
       val.band ? `At the 52-week price high, on today's earnings: ${x(val.band.hi)}; at the low: ${x(val.band.lo)} — approximate, as earnings moved over the year` : null,
-      h?.y1 ? win("1 year recorded", h.y1, x) : h ? win(`Recorded since ${h.first} (${h.n} days)`, h.all, x) : "History: recorded once a day from Dec 2026 — the 1-year range fills in by Dec 2027",
-      h?.y3 ? win("3 years recorded", h.y3, x) : null, z].filter(Boolean),
+      ...histLines, z].filter(Boolean),
     r: r.k === "core" ? null : "Compare it with the market's core fund: a different index or weighting moves the P/E as much as the market does.",
-    src: "Yahoo Finance (fund P/E) · SECONDARY-unverified; history recorded by this app (/api/alerts)",
+    src: h?.src === "wpr"
+      ? `Now: Yahoo Finance · SECONDARY-unverified. History: World PE Ratio (worldperatio.com/${h.wpr}, read ${h.wprAt}) — an archive of the same Yahoo figure, month-ends · SECONDARY-unverified`
+      : "Yahoo Finance (fund P/E) · SECONDARY-unverified; history recorded by this app (/api/alerts)",
   };
 }
 

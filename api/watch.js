@@ -18,7 +18,8 @@
 //   GET    ?kind=fund&symbols=A,B     P/E, P/B, yield, market cap, earnings date (Yahoo v7 via Gloomberg's proxy, 4 h)
 //   GET    ?kind=disc&symbols=A,B     US closed-end funds' premium/discount history: now vs 1Y and 3Y average and range,
 //                                     and on the days of the 52-week price high and low (Yahoo daily NAV series, 12 h)
-//   GET    ?kind=val&symbols=A,B      the ETFs' P/E as recorded once a day by /api/alerts (gm_kv "val_hist", 12 h)
+//   GET    ?kind=val&symbols=A,B      the ETFs' P/E history: World PE Ratio's month-ends (gm_kv "val_wpr") extended by
+//                                     the app's own daily record (gm_kv "val_hist"), both kept by /api/alerts (4 h)
 //   GET    ?kind=news&t=&n=&l=&ls=&a=&x=  Google News for one name, English + home-market language, filtered to headlines naming it (30 min)
 //   GET    ?kind=lookup&symbol=       name and currency for a ticker (add form)
 
@@ -112,8 +113,14 @@ async function discs(symbols, signal) {
 async function vals(symbols) {
   const out = {}, errors = {};
   if (!supabaseConfigured()) { symbols.forEach(s => { errors[s] = "storage not configured"; }); return { out, errors }; }
-  const hist = (await kvGet("val_hist"))?.value?.s || {};
-  for (const s of symbols) { const h = peHistory(hist[s]); if (h) out[s] = h; else errors[s] = "not recorded yet"; }
+  const [own, wpr] = await Promise.all([kvGet("val_hist"), kvGet("val_wpr")]);
+  const hist = own?.value?.s || {}, monthly = wpr?.value?.s || {};
+  const today = Math.floor(Date.now() / 86400000);
+  for (const s of symbols) {
+    const h = peHistory(hist[s], today, monthly[s]?.pts);
+    if (h) out[s] = monthly[s] ? { ...h, wpr: monthly[s].slug, wprAt: new Date(monthly[s].at).toISOString().slice(0, 10) } : h;
+    else errors[s] = "not recorded yet";
+  }
   return { out, errors };
 }
 

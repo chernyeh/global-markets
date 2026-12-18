@@ -27,6 +27,7 @@ import { buildRows } from "../src/watchRows.js";
 import { seriesStats, evaluateWatchAlerts, pushable } from "../src/watchCalc.js";
 import { fetchFundamentals } from "./_watchlist.js";
 import { addSnapshot } from "../src/valuation.js";
+import { refreshWpr } from "./_wpr.js";
 import { COUNTRY_ETFS } from "../src/data/countryEtfs.js";
 import { ASIA_ETFS } from "../src/data/asiaEtfs.js";
 import { LSE_FUNDS } from "../src/data/londonFunds.js";
@@ -197,9 +198,18 @@ export default async function handler(req, res) {
     if (Date.now() - now < 90000) {
       try { val = await valSnapshot(ctl.signal); } catch (e) { val = { error: e.message }; }
     } else val = { skipped: "out of time" };
+    // World PE Ratio's monthly P/E history (api/_wpr.js): up to 8 pages a run, each about weekly.
+    let wpr = null;
+    if (Date.now() - now < 85000) {
+      try {
+        const r = await refreshWpr((await kvGet("val_wpr"))?.value, ctl.signal);
+        if (r.tried) await kvSet("val_wpr", r.rec);
+        wpr = { fetched: r.fetched, tried: r.tried, missing: r.left };
+      } catch (e) { wpr = { error: e.message }; }
+    } else wpr = { skipped: "out of time" };
 
     const summary = {
-      at: now, ms: Date.now() - now, baseline: !prev, alerts: all.length, pushed: pushed.size, pushError, watch, val,
+      at: now, ms: Date.now() - now, baseline: !prev, alerts: all.length, pushed: pushed.size, pushError, watch, val, wpr,
       sources: Object.fromEntries(Object.entries(raw.health).map(([k, h]) => [k, `${h.ok}/${h.requested}${h.error ? ` ${h.error}` : ""}`])),
     };
     await kvSet("server_alert_state", { ...state, alerts: (state.alerts || []).slice(0, 40), lastRun: summary });
