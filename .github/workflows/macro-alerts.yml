@@ -73,8 +73,12 @@ jobs:
       - name: Fallback — call the check on Vercel
         if: steps.mode.outputs.where == 'vercel'
         run: |
-          code=$(curl -sS -o out.json -w '%{http_code}' --max-time 170 \
-            -H "Authorization: Bearer $CRON_SECRET" "${MONITOR_URL%/}/api/alerts")
-          echo "HTTP $code"
+          # http:// → https://, no trailing slash. Redirects (a 308 from an old domain or http) are
+          # followed over https only; curl drops the Authorization header if one leaves the host.
+          base="${MONITOR_URL%/}"; base="${base/#http:\/\//https://}"
+          code=$(curl -sS -L --proto-redir =https -o out.json -w '%{http_code} %{url_effective}' --max-time 170 \
+            -H "Authorization: Bearer $CRON_SECRET" "$base/api/alerts")
+          echo "HTTP $code" | sed -E 's#(https://[^/]+).*#\1/…#'
+          code="${code%% *}"
           head -c 3000 out.json; echo
           [ "$code" = "200" ]
