@@ -10,6 +10,7 @@ import { ASIA_ETFS, EXCHANGES } from "../../data/asiaEtfs.js";
 import { US_CEFS, CEF_TYPES } from "../../data/usCefs.js";
 import { LSE_FUNDS } from "../../data/londonFunds.js";
 import { DOMS, DOM_ORDER, TIERS, ESTATE_NOTE, CEF_WHT, DOM_CHECKED } from "../../data/domicile.js";
+import { peOk, peCheck, rangeOf, PE_MIN, PE_MAX, EPS_JUMP } from "../../valuation.js";
 
 // 🌐 Countries tab, in two views (the same table each time):
 //  · US-listed — the Carson-style country ETF table plus regional funds, a
@@ -24,7 +25,9 @@ import { DOMS, DOM_ORDER, TIERS, ESTATE_NOTE, CEF_WHT, DOM_CHECKED } from "../..
 // green/red by size within each column. Sort by any column; filter by
 // structure (ETF / CEF), asset (stocks / bonds), fund type, bond segment,
 // region, exchange, domicile or a search; group by region, country, asset,
-// structure or exchange. Yield and fee sit quietly at the end. Prices and fees
+// structure or exchange. Valuation against each fund's own history: P/E for
+// equity ETFs, P/NAV for closed-end funds, and a RANGE bar of where each sits
+// in its 1- or 3-year band (src/valuation.js). Yield and fee sit quietly at the end. Prices and fees
 // reuse the Watchlist's public endpoints (/api/watch kind=quotes and
 // kind=fund) — no app key, no personal data.
 
@@ -139,13 +142,16 @@ async function fetchAll(kind, symbols) {
 // assets, yield, volume, the 3-year change and reported NAVs twice a day. The last answer is
 // kept in this browser so the table draws at once on the next visit. extraSyms ride along with
 // the prices (daily NAV series, FX); rnavSyms are the closed-end funds with no daily NAV.
-function useEtfData(symbols, cacheKey, extraSyms = [], rnavSyms = []) {
+// histSyms: the funds whose valuation history is asked for — closed-end funds with a daily
+// NAV (kind=disc) and equity ETFs (kind=val, the recorded P/E).
+function useEtfData(symbols, cacheKey, extraSyms = [], rnavSyms = [], histSyms = { disc: [], val: [] }) {
   const [quotes, setQuotes] = useState({});
   const [fund, setFund] = useState({});
   const [long, setLong] = useState({});
   const [rnav, setRnav] = useState({});
+  const [hist, setHist] = useState({ disc: {}, val: {} });
   const [meta, setMeta] = useState({ qAt: null, fAt: null, qErr: null, fErr: null, lErr: null, loading: false, loaded: false });
-  const fAtRef = useRef(0), lAtRef = useRef(0), nAtRef = useRef(0);
+  const fAtRef = useRef(0), lAtRef = useRef(0), nAtRef = useRef(0), hAtRef = useRef(0);
 
   const loadQuotes = useCallback(async () => {
     setMeta(m => ({ ...m, loading: true }));
@@ -191,6 +197,19 @@ function useEtfData(symbols, cacheKey, extraSyms = [], rnavSyms = []) {
     } catch { /* the column shows — for these funds */ }
   }, [rnavSyms, cacheKey]);
 
+  // Valuation history, twice a day like the fees; either half failing leaves the other.
+  const loadHist = useCallback(async () => {
+    const kinds = ["disc", "val"].filter(k => histSyms[k].length);
+    if (!kinds.length) return;
+    const got = await Promise.allSettled(kinds.map(k => fetchAll(k, histSyms[k])));
+    const next = { disc: {}, val: {} };
+    kinds.forEach((k, i) => { if (got[i].status === "fulfilled") next[k] = got[i].value.out; });
+    hAtRef.current = Date.now();
+    setHist(h => ({ disc: Object.keys(next.disc).length ? next.disc : h.disc, val: Object.keys(next.val).length ? next.val : h.val }));
+    const prev = (await sGet(cacheKey)) || {};
+    sSet(cacheKey, { ...prev, hist: { disc: Object.keys(next.disc).length ? next.disc : prev.hist?.disc || {}, val: Object.keys(next.val).length ? next.val : prev.hist?.val || {} }, hAt: hAtRef.current });
+  }, [histSyms, cacheKey]);
+
   useEffect(() => {
     let live = true;
     (async () => {
@@ -210,6 +229,9 @@ function useEtfData(symbols, cacheKey, extraSyms = [], rnavSyms = []) {
       if (c?.rnav) { setRnav(c.rnav); nAtRef.current = c.nAt || 0; }
       const missingN = rnavSyms.some(s => !c?.rnav?.[s]) && Date.now() - nAtRef.current > 30 * 60 * 1000;
       if (missingN || Date.now() - nAtRef.current > FUND_MS) loadNav();
+      if (c?.hist) { setHist({ disc: c.hist.disc || {}, val: c.hist.val || {} }); hAtRef.current = c.hAt || 0; }
+      const missingH = histSyms.disc.some(s => !c?.hist?.disc?.[s]) && Date.now() - hAtRef.current > 30 * 60 * 1000;
+      if (missingH || Date.now() - hAtRef.current > FUND_MS) loadHist();
     })();
     const id = setInterval(() => {
       if (document.visibilityState !== "visible") return; // no calls while the page is hidden
@@ -217,13 +239,14 @@ function useEtfData(symbols, cacheKey, extraSyms = [], rnavSyms = []) {
       if (Date.now() - fAtRef.current > FUND_MS) loadFund();
       if (Date.now() - lAtRef.current > FUND_MS) loadLong();
       if (Date.now() - nAtRef.current > FUND_MS) loadNav();
+      if (Date.now() - hAtRef.current > FUND_MS) loadHist();
     }, QUOTES_MS);
     const onFocus = () => { if (document.visibilityState === "visible") loadQuotes(); };
     document.addEventListener("visibilitychange", onFocus);
     return () => { live = false; clearInterval(id); document.removeEventListener("visibilitychange", onFocus); };
-  }, [symbols, rnavSyms, cacheKey, loadQuotes, loadFund, loadLong, loadNav]);
+  }, [symbols, rnavSyms, histSyms, cacheKey, loadQuotes, loadFund, loadLong, loadNav, loadHist]);
 
-  return { quotes, fund, long, rnav, meta, refresh: () => { loadQuotes(); loadFund(); loadLong(); loadNav(); } };
+  return { quotes, fund, long, rnav, hist, meta, refresh: () => { loadQuotes(); loadFund(); loadLong(); loadNav(); loadHist(); } };
 }
 
 // Fee shown: Yahoo's live net expense ratio where it has one, else the figure
@@ -278,6 +301,37 @@ const STRUCTS = [
 ];
 // Closed-end discount to NAV: a negative figure is a discount.
 const fmtDisc = v => (!ok(v) ? "" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}`);
+const fmtPe = v => (!ok(v) ? "—" : v.toFixed(1));
+
+// A row's valuation and where it sits in its own history (src/valuation.js).
+//  · Closed-end fund: P/NAV now against its 1- and 3-year record (daily NAV series).
+//  · Equity ETF: Yahoo's trailing P/E (outside 5–100× it is held back) against its history:
+//    World PE Ratio's month-ends (back to the 1990s for ~50 funds) plus the app's own daily
+//    record. Where Yahoo's figure implies trailing earnings moved over 10% since the last month-end
+//    (a break, not a re-rating), the month-end P/E moved with the price is shown instead, marked ≈.
+//    With no history, the bar shows the
+//    52-week price range at today's trailing earnings instead — dashed, as it assumes earnings stood still.
+function valuationOf(e, q, f, disc, nav, hist) {
+  if (isBond(e)) return null;
+  if (isCef(e)) {
+    const h = hist.disc[e.t];
+    if (!h) return null;
+    const now = ok(disc) && !nav?.reported ? disc : h.now;
+    return { kind: "disc", h, now, rng: rangeOf(h, now) };
+  }
+  const raw = ok(f?.pe) ? f.pe : null;
+  const h = hist.val[e.t] || null;
+  const chk = peCheck(peOk(raw) ? raw : null, h, q?.mtd);
+  // Yahoo's figure where it holds together; else the month-end P/E moved with the price (≈).
+  const est = chk?.broken && peOk(chk.est) ? chk : null;
+  const pe = est ? est.est : peOk(raw) ? raw : null;
+  const band = pe !== null && ok(q?.hi52) && ok(q?.lo52) && ok(q?.last) && q.hi52 > q.lo52 ? { lo: pe * q.lo52 / q.last, hi: pe * q.hi52 / q.last } : null;
+  let rng = pe !== null ? rangeOf(h, pe) : null;
+  if (!rng && band) rng = { ...band, now: pe, avg: null, in1: null, z: null, pct: (pe - band.lo) / (band.hi - band.lo), label: "52W", approx: true };
+  return { kind: "pe", pe, raw, est, chk, bad: raw !== null && !peOk(raw) && !est, pb: ok(f?.pb) && f.pb > 0 ? f.pb : null, h, band, now: pe, rng };
+}
+const zWord = z => (z <= -1 ? "cheaper than usual" : z >= 1 ? "dearer than usual" : "within its usual band");
+const zCol = z => (!ok(z) ? C.ink : z <= -1 ? C.green : z >= 1 ? C.red : C.ink);
 
 function EtfTable({ cfg, onSg }) {
   const fs = useFs();
@@ -287,7 +341,10 @@ function EtfTable({ cfg, onSg }) {
   // the price (London trusts that report in dollars), each currency's rate to the dollar.
   const rnavSyms = useMemo(() => cfg.list.filter(e => isCef(e) && !e.nav).map(e => e.t), [cfg]);
   const extraSyms = useMemo(() => [...cfg.list.filter(e => e.nav).map(e => e.nav), ...(rnavSyms.length ? FX_SYMS : [])], [cfg, rnavSyms]);
-  const { quotes, fund, long, rnav, meta, refresh } = useEtfData(symbols, cfg.cacheKey, extraSyms, rnavSyms);
+  // Valuation history: CEFs with a daily NAV series; equity ETFs (their recorded P/E).
+  const histSyms = useMemo(() => ({ disc: cfg.list.filter(e => isCef(e) && e.nav).map(e => e.t),
+    val: cfg.list.filter(e => !isCef(e) && !isBond(e)).map(e => e.t) }), [cfg]);
+  const { quotes, fund, long, rnav, hist, meta, refresh } = useEtfData(symbols, cfg.cacheKey, extraSyms, rnavSyms, histSyms);
   const [view, setView] = useState(cfg.view);
   const [search, setSearch] = useState("");
   const [showHidden, setShowHidden] = useState(false);
@@ -345,7 +402,7 @@ function EtfTable({ cfg, onSg }) {
             old: (Date.parse(q.lastDate) - Date.parse(rn.date)) / 86400000 > 200 };
         }
       }
-      all.push({ ...e, q: lq, fd: f, fee: feeOf(e, f), yld: yldOf(f), thin: thinness(e, q, f), disc, nav });
+      all.push({ ...e, q: lq, fd: f, fee: feeOf(e, f), yld: yldOf(f), thin: thinness(e, q, f), disc, nav, val: valuationOf(e, lq, f, disc, nav, hist) });
     }
     // Each equity ETF variant knows its country's core fund (on the same exchange), for the fee comparison.
     // A regional factor fund names its comparison fund in `base` (e.g. EFV → EFA), as there is no core.
@@ -357,7 +414,7 @@ function EtfTable({ cfg, onSg }) {
       if (c) r.core = { t: c.code || c.t, fee: c.fee.v };
     }
     return { all, hidden };
-  }, [cfg.list, quotes, fund, long, rnav, meta.loaded]);
+  }, [cfg.list, quotes, fund, long, rnav, hist, meta.loaded]);
 
   const spy = cfg.bench ? all.find(r => r.bench)?.q || null : null;
   const rel = cfg.bench && view.rel;
@@ -379,6 +436,9 @@ function EtfTable({ cfg, onSg }) {
   const groupBy = groupOpts.includes(view.groupBy) ? view.groupBy : "none";
   // P/NAV wherever closed-end funds are on.
   const showDisc = struct !== "etf" && cfg.list.some(isCef);
+  // P/E wherever equity ETFs are on; the RANGE bar with either.
+  const showPe = struct !== "cef" && showEq && base.some(r => !isCef(r) && !isBond(r));
+  const showRng = showPe || showDisc;
 
   const shown = useMemo(() => {
     const s = search.trim().toLowerCase();
@@ -413,7 +473,7 @@ function EtfTable({ cfg, onSg }) {
 
   const groups = useMemo(() => {
     const { k, dir } = view.sort;
-    const val = r => (k === "name" ? r.c.toLowerCase() : k === "region" ? r.r : k === "fee" ? r.fee.v : k === "yld" ? r.yld : k === "disc" ? r.disc : r.v[k]);
+    const val = r => (k === "name" ? r.c.toLowerCase() : k === "region" ? r.r : k === "fee" ? r.fee.v : k === "yld" ? r.yld : k === "disc" ? r.disc : k === "pe" ? r.val?.pe : k === "rng" ? r.val?.rng?.z : r.v[k]);
     const none = v => v === null || v === undefined;
     const cmp = (a, b) => {
       const va = val(a), vb = val(b);
@@ -438,13 +498,16 @@ function EtfTable({ cfg, onSg }) {
     return [...m.entries()].map(([g, rs]) => [g, rs.sort(inner)]).sort(order);
   }, [shown, view.sort, groupBy, mixed]);
 
-  const headClick = k => set({ sort: view.sort.k === k ? { k, dir: -view.sort.dir } : { k, dir: k === "name" || k === "region" || k === "fee" || k === "disc" ? 1 : -1 } });
+  const headClick = k => set({ sort: view.sort.k === k ? { k, dir: -view.sort.dir } : { k, dir: ["name", "region", "fee", "disc", "pe", "rng"].includes(k) ? 1 : -1 } });
 
   const zoom = fs(100) / 100;
-  const figW = Math.round((narrow ? 47 : 60) * zoom), feeW = Math.round((narrow ? 34 : 40) * zoom), regW = Math.round(96 * zoom), discW = Math.round((narrow ? 40 : 46) * zoom);
+  const figW = Math.round((narrow ? 47 : 60) * zoom), feeW = Math.round((narrow ? 34 : 40) * zoom), regW = Math.round((showPe || showDisc ? 88 : 96) * zoom), discW = Math.round((narrow ? 40 : 46) * zoom);
+  const peW = Math.round(34 * zoom), rngW = Math.round((narrow ? 48 : 52) * zoom);
+  const valCols = `${showPe ? ` ${peW}px` : ""}${showDisc ? ` ${discW}px` : ""}${showRng ? ` ${rngW}px` : ""}`;
+  const valW = (showPe ? peW + 6 : 0) + (showDisc ? discW + 6 : 0) + (showRng ? rngW + 6 : 0);
   const nameMin = narrow ? 104 : 170;
-  const cols = `minmax(${nameMin}px,1.6fr)${narrow ? "" : ` ${regW}px`} ${COLS.map(() => `${figW}px`).join(" ")}${showDisc ? ` ${discW}px` : ""} ${feeW}px ${feeW}px`;
-  const minW = nameMin + (narrow ? 0 : regW) + figW * COLS.length + (showDisc ? discW : 0) + feeW * 2 + 6 * (COLS.length + 3 + (showDisc ? 1 : 0));
+  const cols = `minmax(${nameMin}px,1.6fr)${narrow ? "" : ` ${regW}px`} ${COLS.map(() => `${figW}px`).join(" ")}${valCols} ${feeW}px ${feeW}px`;
+  const minW = nameMin + (narrow ? 0 : regW) + figW * COLS.length + valW + feeW * 2 + 6 * (COLS.length + 3);
 
   const lastDate = spy?.lastDate || Object.values(quotes).map(q => q.lastDate).sort().pop();
   const counted = shown.filter(r => !r.ref && !(rel && r.bench));
@@ -602,15 +665,23 @@ function EtfTable({ cfg, onSg }) {
               r: "Hover a row's name for the fund, issuer and index." }, "left")}
             {!narrow && head("region", "REGION", "Carson's regional labels: Dev. = developed, EM = emerging. Bond funds sit where their borrowers are.", "left")}
             {COLS.map(c => head(c.k, c.label, c.tip))}
+            {showPe && head("pe", "P/E", { t: "Price ÷ trailing earnings, ×", d: ["Equity ETFs: the holdings' trailing 12-month earnings, weighted (Yahoo's fund P/E)", "Yahoo's figure breaks often — 18 Dec 2026: EWZ 0.2×, EEM 4.2× against IEMG 13.4×, and about a third of country funds fell 10%+ in two weeks with prices down a few percent. Checked against the last month-end: where it implies trailing earnings moved over 10%, the month-end P/E moved with the price is shown instead, marked ≈. Outside " + PE_MIN + "–" + PE_MAX + "× with no month-end to fall back on: n/a", "Hover a P/E for P/B where Yahoo has it, and the P/E at the 52-week price high and low"],
+              r: "A level, not a verdict: compare it with the fund's own history (RANGE) and with the same market's other funds.", src: "Yahoo Finance · SECONDARY-unverified" })}
             {showDisc && head("disc", "P/NAV", { t: "Premium or discount to NAV, %", d: ["Closed-end funds only: price ÷ net asset value per share − 1", "Negative = a discount (buying the assets for less than they are worth); red = a premium", "US funds: Yahoo's daily NAV series, struck at the close; until today's is out, the previous close is used", "In italics: the last NAV in the fund's accounts (equity ÷ shares, via Yahoo) — London trusts, S-REITs, business trusts. It drifts from the true NAV as markets move until the next report; hover for its date. Grey = over 200 days old", "Blank where neither exists"],
               r: "Judge a discount against the fund's own history, not in isolation." })}
+            {showRng && head("rng", "RANGE", { t: "Valuation against its own history", d: ["The line: lowest to highest over 3 years where there are 3, else 1 year (the darker stretch is the last year); tick = average; dot = now",
+              "CEFs: P/NAV from Yahoo's daily NAV series. ETFs: month-end P/E from World PE Ratio (about 50 funds, back to the 1990s), extended by this app's daily record — Yahoo keeps no P/E history for funds",
+              "A fund with no history yet gets a dashed bar: its 52-week price range at today's trailing earnings, which assumes earnings stood still",
+              "≈ = Yahoo's P/E implies trailing earnings moved over 10% since the last month-end — a break, not a re-rating; shown instead: the month-end P/E moved with the price since",
+              "Green dot = at least one standard deviation below its 1-year average (cheaper than usual); red = one above (dearer)"],
+              r: "Sorting puts the cheapest against their own history first (by z-score).", src: "Hover a bar for the averages, the range and the dates" })}
             {head("yld", "YIELD", { t: "Distribution yield, %", d: ["Trailing 12 months of distributions ÷ price (Yahoo)", "For bond funds, the income the price columns leave out; for money-market funds, close to the whole return", "For closed-end funds the payout can include return of capital", "Zero for funds that reinvest rather than pay out (Acc share classes)"] })}
             {head("fee", "FEE", { t: "Expense ratio, % a year", d: "Yahoo's live net expense ratio where it carries one; otherwise the figure checked for this tab. Yahoo rarely has one for closed-end funds.", src: `Checked ${asia ? "Dec 2026" : FEES_CHECKED} · hover a fee for its source` })}
           </div>
           {groups.map(([g, rs]) => (
             <div key={g || "all"} role="rowgroup">
-              {g && <GroupRow label={g} rows={rs} cols={cols} narrow={narrow} fs={fs} byRegion={groupBy === "region"} rel={rel} showDisc={showDisc} />}
-              {rs.map(r => <Row key={r.t + (r.ref ? "-ref" : "")} r={r} cols={cols} narrow={narrow} fs={fs} scales={scales} rel={rel} asia={asia} sg={sg} showDisc={showDisc} mixed={mixed} />)}
+              {g && <GroupRow label={g} rows={rs} cols={cols} narrow={narrow} fs={fs} byRegion={groupBy === "region"} rel={rel} nVal={+showPe + +showDisc + +showRng} />}
+              {rs.map(r => <Row key={r.t + (r.ref ? "-ref" : "")} r={r} cols={cols} narrow={narrow} fs={fs} scales={scales} rel={rel} asia={asia} sg={sg} showDisc={showDisc} showPe={showPe} showRng={showRng} rngW={rngW} mixed={mixed} />)}
             </div>
           ))}
           {!shown.length && <div style={{ ...smallMono(fs), padding: "14px 0", textAlign: "center" }}>{meta.loading && !all.length ? "Loading prices…" : "No funds match."}</div>}
@@ -625,7 +696,7 @@ function EtfTable({ cfg, onSg }) {
                   {counted.filter(r => ok(r.v[c.k]) && r.v[c.k] > 0).length}
                 </span>
               ))}
-              {showDisc && <span role="cell" />}
+              {[showPe, showDisc, showRng].filter(Boolean).map((_, i) => <span key={i} role="cell" />)}
               <span role="cell" /><span role="cell" />
             </div>
           )}
@@ -706,7 +777,7 @@ function DomicileNote({ fs }) {
   );
 }
 
-function GroupRow({ label, rows, cols, narrow, fs, byRegion, rel, showDisc }) {
+function GroupRow({ label, rows, cols, narrow, fs, byRegion, rel, nVal }) {
   // A region line is the equal-weighted average of its core equity funds; other lines carry no figures.
   const core = rows.filter(r => r.k === "core" && !isBond(r) && !r.bench);
   const avg = k => { const v = core.map(r => r.v[k]).filter(ok); return byRegion && v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
@@ -723,13 +794,13 @@ function GroupRow({ label, rows, cols, narrow, fs, byRegion, rel, showDisc }) {
         const v = avg(c.k);
         return <span key={c.k} role="cell" style={{ fontFamily: MONO, fontSize: fs(10), textAlign: "right", color: C.sub }}>{ok(v) ? (rel ? fmtPp(v) : fmtPct(v)) : ""}</span>;
       })}
-      {showDisc && <span role="cell" />}
+      {Array.from({ length: nVal }, (_, i) => <span key={i} role="cell" />)}
       <span role="cell" /><span role="cell" />
     </div>
   );
 }
 
-function Row({ r, cols, narrow, fs, scales, rel, asia, sg, showDisc, mixed }) {
+function Row({ r, cols, narrow, fs, scales, rel, asia, sg, showDisc, showPe, showRng, rngW, mixed }) {
   const bench = r.bench;
   const fee = r.fee;
   const ccy = ccyOf(r);
@@ -763,6 +834,8 @@ function Row({ r, cols, narrow, fs, scales, rel, asia, sg, showDisc, mixed }) {
     r: [isBond(r) ? info?.tip : info?.how, r.thin ? `Thin (${r.thin}): wider spreads and a slow exit — demand a higher hurdle and keep the position small.` : null].filter(Boolean).join(" ") || null,
     src: r.q ? `Last price ${r.q.lastDate} · Yahoo Finance` : null,
   };
+  const val = r.val;
+  const valTip = valTipOf(r, val, code, discLine);
   const bg = bench ? C.cream : C.card;
   const showType = r.k !== "core" || isBond(r);
   const tier = domTier(r);
@@ -795,10 +868,20 @@ function Row({ r, cols, narrow, fs, scales, rel, asia, sg, showDisc, mixed }) {
           </span>
         );
       })}
+      {showPe && (
+        <span role="cell" style={{ fontFamily: MONO, fontSize: fs(10), textAlign: "right", alignSelf: "center", color: val?.pe != null ? C.ink : C.ghost }}>
+          {val?.kind === "pe" ? <Tip underline={false} tip={valTip}>{val.bad ? "n/a" : val.est ? <span style={{ color: C.amber }}>≈{fmtPe(val.pe)}</span> : fmtPe(val.pe)}</Tip> : ""}
+        </span>
+      )}
       {showDisc && (
         <span role="cell" style={{ fontFamily: MONO, fontSize: fs(10), textAlign: "right", alignSelf: "center", fontStyle: r.nav?.reported ? "italic" : "normal",
           color: !ok(r.disc) ? C.ghost : r.nav.old ? C.faint : r.disc > 0 ? C.red : C.ink }}>
-          {ok(r.disc) ? <Tip underline={false} tip={discLine}>{fmtDisc(r.disc)}</Tip> : cef ? "—" : ""}
+          {ok(r.disc) ? <Tip underline={false} tip={val?.kind === "disc" ? valTip : discLine}>{fmtDisc(r.disc)}</Tip> : cef ? "—" : ""}
+        </span>
+      )}
+      {showRng && (
+        <span role="cell" style={{ alignSelf: "center", display: "flex", justifyContent: "flex-end" }}>
+          {val?.rng ? <Tip underline={false} tip={valTip}><RangeBar g={val.rng} w={rngW} /></Tip> : null}
         </span>
       )}
       <span role="cell" style={{ fontFamily: MONO, fontSize: fs(9.5), color: isBond(r) || cef ? C.sub : C.faint, textAlign: "right", alignSelf: "center" }}>{fmtYld(r.yld)}</span>
@@ -807,6 +890,59 @@ function Row({ r, cols, narrow, fs, scales, rel, asia, sg, showDisc, mixed }) {
       </span>
     </div>
   );
+}
+
+// Lowest to highest of the fund's record (dashed where it is the 52-week price range at
+// today's earnings); darker stretch = the last year inside three; tick = average; dot = now.
+function RangeBar({ g, w }) {
+  const H = 12, pad = 4, span = g.hi - g.lo || 1;
+  const x = v => pad + (w - 2 * pad) * Math.max(0, Math.min(1, (v - g.lo) / span));
+  const col = g.approx ? C.mute : zCol(g.z);
+  return (
+    <svg width={w} height={H} role="img" aria-label={`${g.label} range ${g.lo.toFixed(1)} to ${g.hi.toFixed(1)}, now ${g.now.toFixed(1)}`} style={{ display: "block" }}>
+      <line x1={pad} x2={w - pad} y1={H / 2} y2={H / 2} stroke={g.approx ? C.faint : C.line} strokeWidth={2} strokeDasharray={g.approx ? "2 2" : undefined} />
+      {g.in1 && <line x1={x(g.in1[0])} x2={x(g.in1[1])} y1={H / 2} y2={H / 2} stroke={C.faint} strokeWidth={2} />}
+      {ok(g.avg) && <line x1={x(g.avg)} x2={x(g.avg)} y1={2} y2={H - 2} stroke={C.sub} strokeWidth={1} />}
+      <circle cx={x(g.now)} cy={H / 2} r={3} fill={g.approx ? C.card : col} stroke={col} strokeWidth={1.3} />
+    </svg>
+  );
+}
+
+// The valuation tooltip: the figure now, its 1- and 3-year record, and the 52-week high and low.
+function valTipOf(r, val, code, discLine) {
+  if (!val) return null;
+  const x = v => `${v.toFixed(1)}×`, d = v => `${fmtDisc(v)}%`;
+  const win = (label, w, f) => w && `${label}: average ${f(w.avg)}; range ${f(w.min)} (${w.minAt}) to ${f(w.max)} (${w.maxAt})`;
+  const z = val.rng && !val.rng.approx && ok(val.rng.z) ? `z-score ${val.rng.z > 0 ? "+" : ""}${val.rng.z} against the ${val.h?.y1 ? "year's" : "record's"} spread: ${zWord(val.rng.z)}` : null;
+  if (val.kind === "disc") {
+    const h = val.h;
+    return {
+      t: `${code} · ${d(val.now)} to NAV`,
+      d: [discLine, win("1 year (daily)", h.y1, d), h.y3 ? win("3 years (weekly)", h.y3, d) : "3 years: the NAV series is shorter than that", z,
+        `At the 52-week price high (${h.atHi.d}, ${h.atHi.px}): ${d(h.atHi.v)} · at the 52-week low (${h.atLo.d}, ${h.atLo.px}): ${d(h.atLo.v)}`].filter(Boolean),
+      r: "Lower = cheaper. A discount wider than the fund's own average is the classic entry — first check why (a distribution cut, deleveraging, a manager change, an activist leaving).",
+      src: "Yahoo daily price and NAV series (X…X symbols): 1 year daily, 3 years weekly · SECONDARY-reliable",
+    };
+  }
+  if (val.bad) return { t: `${code} · P/E not shown`, d: [`Yahoo shows ${val.raw.toFixed(1)}× — outside ${PE_MIN}–${PE_MAX}×, most likely the holdings' earnings in a local currency against a dollar price`], r: "Use the issuer's factsheet for this fund's P/E." };
+  if (val.pe === null) return null;
+  const h = val.h;
+  const mo = h?.monthly ? " (month-ends)" : "";
+  const histLines = !h ? ["History: none for this fund yet — the app records its P/E once a day; the 1-year range fills in by Dec 2027"]
+    : h.y1 ? [win(`1 year${mo}`, h.y1, x), win(`3 years${mo}`, h.y3, x), win(`5 years${mo}`, h.y5, x), win(`10 years${mo}`, h.y10, x)].filter(Boolean)
+    : [win(`Recorded since ${h.first} (${h.n} ${h.monthly ? "months" : "days"})`, h.all, x)];
+  return {
+    t: `${code} · P/E ${val.est ? "≈" : ""}${x(val.pe)}`,
+    d: [val.est ? `Estimate: the ${val.est.from.m} month-end P/E ${x(val.est.from.v)} moved with the price since (${val.est.mtd > 0 ? "+" : ""}${val.est.mtd}%). Yahoo now shows ${val.raw ? x(val.raw) : "none"}${ok(val.est.implied) ? `, which would mean trailing earnings changed ${val.est.implied > 0 ? "+" : ""}${val.est.implied}% in weeks — a break in Yahoo's figure, not a re-rating` : ""}` : null,
+      val.chk && !val.est && ok(val.chk.implied) ? `Checked against the ${val.chk.from.m} month-end (${x(val.chk.from.v)}): implied change in trailing earnings ${val.chk.implied > 0 ? "+" : ""}${val.chk.implied}% (within ±${EPS_JUMP * 100}%)` : null,
+      "Holdings' trailing 12-month earnings, weighted (Yahoo's fund P/E)", val.pb ? `P/B ${val.pb.toFixed(2)}×` : null,
+      val.band ? `At the 52-week price high, on today's earnings: ${x(val.band.hi)}; at the low: ${x(val.band.lo)} — approximate, as earnings moved over the year` : null,
+      ...histLines, z].filter(Boolean),
+    r: r.k === "core" ? null : "Compare it with the market's core fund: a different index or weighting moves the P/E as much as the market does.",
+    src: h?.src === "wpr"
+      ? `Now: Yahoo Finance · SECONDARY-unverified. History: World PE Ratio (worldperatio.com/${h.wpr}, read ${h.wprAt}) — an archive of the same Yahoo figure, month-ends · SECONDARY-unverified`
+      : "Yahoo Finance (fund P/E) · SECONDARY-unverified; history recorded by this app (/api/alerts)",
+  };
 }
 
 // Carson's regions, then our Asia-Pac ex Japan; any number can be on at once.

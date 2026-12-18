@@ -119,6 +119,30 @@ closed-end funds) and **For SG investors** (below: SGX, HKEX, TSE and LSE, with 
   funds here are US-domiciled — for a Singapore investor, 30% withholding on dividends and US estate tax above US$60k of
   US assets combined — and links to the SG view. Each CEF's tooltip gives the US withholding to expect by segment
   (interest-related dividends under IRC §871(k) can be exempt; preferred, EM-debt and CLO-equity income generally not).
+- **Valuation against its own history** (`P/E`, `P/NAV` and `RANGE` columns, `src/valuation.js`):
+  - **P/E** (equity ETFs): Yahoo's fund P/E — the holdings' trailing 12-month earnings, weighted. It breaks often:
+    18 Dec 2026, EWZ 0.2×, EPHE 0.4×, EEM 4.2× against IEMG 13.4×, VT 20.0× in the morning and 14.7× by the afternoon,
+    and a third of country funds down 10%+ in two weeks with prices down a few percent. So each P/E is **checked
+    against the last month-end**: P/E ÷ price backs out trailing earnings, and where the implied change since the
+    month-end exceeds ±10% (an index's trailing earnings move a few percent a quarter), the month-end P/E moved with
+    the price since is shown instead, marked **≈** in amber (EWU: 16.4× at end-Nov, price −3.4% → ≈15.9×, where Yahoo
+    showed 12.6×, i.e. earnings +26%). Outside 5–100× with no month-end to fall back on: *n/a*. Hover for P/B where
+    Yahoo has it, the check, and the P/E at the 52-week price high and low on today's earnings (approximate).
+  - **RANGE**: lowest to highest over 3 years (else 1 year) — darker stretch = the last year, tick = average,
+    dot = now; green = at least one standard deviation below the 1-year average, red = one above. Sorting it puts the
+    cheapest against their own history first (z-score). Tooltips add 5- and 10-year averages and ranges.
+    - CEFs: P/NAV from Yahoo's daily NAV series (1 year daily, 3 years weekly), with the discount on the days of the
+      52-week price high and low (`/api/watch?kind=disc`).
+    - ETFs: Yahoo keeps **no P/E history for funds** (its fundamentals timeseries has quarterly P/E for single stocks
+      only, checked 18 Dec 2026). History comes from **World PE Ratio** (worldperatio.com): month-end P/E for 49 of
+      the tab's ETFs (country core funds, FXI, NORW, EFA, EEM, VT, VGK, VPL, AAXJ, AFK, SPY, IWM), back to 1995 (SPY:
+      1871). Its current figures equal Yahoo's (SPY 21.95 both), so it is an **archive of the same source**, not an
+      independent check, and inherits its breaks; single-month glitches (25%+ off both neighbours, e.g. INDA Mar 2026
+      12.3× between 23.4× and 21.4×) are dropped. The scheduled job reads up to 8 pages a run, each about weekly
+      (`api/_wpr.js` → gm_kv `val_wpr`; robots.txt allows it), so a first full read takes about a day of runs; each
+      page must still name the expected ETF or it is skipped. The job also records every equity ETF's P/E once a day,
+      Tuesday to Saturday UTC (gm_kv `val_hist`), which extends the month-ends and covers funds World PE Ratio
+      doesn't. A fund with neither gets a dashed bar: its 52-week price range at today's earnings.
 - A fund Yahoo hasn't priced for 5+ days (closed, renamed, delisted) drops out of the table and is listed under
   *N not shown* — so closures show up without a code change. Egypt, Pakistan, Nigeria and Portugal funds are in the
   list on that basis; they appear only while they trade.
@@ -170,11 +194,14 @@ unpriced code drops into *not shown*. Yahoo rarely returns fees for Asian listin
 | Fee (live), assets, volume, yield | Yahoo v7 quote via Gloomberg's proxy, `/api/watch?kind=fund` (`netExpenseRatio`, `netAssets`, `trailingAnnualDividendYield`) | SECONDARY-reliable |
 | Fee (checked), fund list, index | `src/data/countryEtfs.js` | PRIMARY / SECONDARY per fund |
 | CEF NAV (P/NAV) | Yahoo daily NAV series (`X…X` symbols) via `/api/watch?kind=quotes`; else the last reported NAV, stockholders' equity ÷ ordinary shares from Yahoo's fundamentals timeseries via `/api/watch?kind=nav` (CDN 4 h, refreshed twice a day), with live FX (`GBPUSD=X` etc.) | SECONDARY-reliable; the reported NAV lags (up to a year for annual reporters) |
+| ETF P/E (and P/B) | Yahoo v7 quote via `/api/watch?kind=fund`; held back outside 5–100× | SECONDARY-unverified |
+| ETF P/E history | World PE Ratio month-ends (`api/_wpr.js` → gm_kv `val_wpr`, each page about weekly; checked 18 Dec 2026), extended by this app's daily record (`api/alerts.js` → gm_kv `val_hist`); read by `/api/watch?kind=val` (CDN 4 h) | SECONDARY-unverified (same Yahoo figure) |
+| CEF P/NAV history | Yahoo price and daily NAV series (1 year daily, 5 years weekly) via `/api/watch?kind=disc` (CDN 4 h) | SECONDARY-reliable |
 | Domicile and its tax | `src/data/domicile.js`: IRS (nonresident estate tax, Form 706-NA), 26 USC §2105(d), HMRC IHT thresholds and IHTM47000; fund documents for 2821, N6M/O9P, HFEL, FSFL | PRIMARY (read via search) / SECONDARY |
 
 Files: `src/components/countries/CountriesTab.jsx`, `src/data/countryEtfs.js` (US funds and bonds),
 `src/data/usCefs.js` (US closed-end funds), `src/data/asiaEtfs.js` (Asia-listed), `src/data/londonFunds.js` (LSE),
-`src/data/domicile.js` (domicile tax and the estate-tax note); the lists go to `/api/watch` in chunks of 100 symbols; week/month/quarter-to-date are computed
+`src/data/domicile.js` (domicile tax and the estate-tax note), `src/valuation.js` (P/E and P/NAV history, the month-end check), `api/_wpr.js` (World PE Ratio); the lists go to `/api/watch` in chunks of 100 symbols; week/month/quarter-to-date are computed
 in `seriesStats` (`src/watchCalc.js`).
 
 ## Watchlist (the ◎ Watchlist tab — second after Macro)

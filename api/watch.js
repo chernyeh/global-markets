@@ -16,15 +16,21 @@
 //   GET    ?kind=nav&symbols=A,B      last reported NAV per share: equity ÷ shares at the latest balance sheet
 //                                     (Yahoo fundamentals timeseries, 12 h; Countries tab, closed-end funds without a daily NAV)
 //   GET    ?kind=fund&symbols=A,B     P/E, P/B, yield, market cap, earnings date (Yahoo v7 via Gloomberg's proxy, 4 h)
+//   GET    ?kind=disc&symbols=A,B     US closed-end funds' premium/discount history: now vs 1Y and 3Y average and range,
+//                                     and on the days of the 52-week price high and low (Yahoo daily NAV series, 12 h)
+//   GET    ?kind=val&symbols=A,B      the ETFs' P/E history: World PE Ratio's month-ends (gm_kv "val_wpr") extended by
+//                                     the app's own daily record (gm_kv "val_hist"), both kept by /api/alerts (4 h)
 //   GET    ?kind=news&t=&n=&l=&ls=&a=&x=  Google News for one name, English + home-market language, filtered to headlines naming it (30 min)
 //   GET    ?kind=lookup&symbol=       name and currency for a ticker (add form)
 
 import { fetchSourceDirect, fetchYahooHistory, yahooJson, get } from "./macro.js";
-import { supabaseConfigured } from "./_supabase.js";
+import { supabaseConfigured, kvGet } from "./_supabase.js";
 import { loadCoverage, recentWatchAlerts, addItem, updateItem, removeItem, restoreItem, setMeta, setPrefs, fetchFundamentals, TICKER_RE } from "./_watchlist.js";
 import { seriesStats, longStats, mergeNews } from "../src/watchCalc.js";
 import { MARKETS, marketOf, coreName, matchTerms, termRegex, gnUrl } from "../src/data/watchMarkets.js";
 import { parseRss } from "../src/macroSpeech.js";
+import { discHistory, peHistory } from "../src/valuation.js";
+import { US_CEFS } from "../src/data/usCefs.js";
 
 export const config = { maxDuration: 30 };
 
@@ -81,6 +87,40 @@ async function navs(symbols, signal) {
     }
   };
   await Promise.all([worker(), worker(), worker(), worker()]);
+  return { out, errors };
+}
+
+// Closed-end funds with a daily NAV series: price and NAV, a year of daily closes and five
+// years of weekly ones, paired by date. Only funds in the list (their NAV symbol is ours).
+const NAV_OF = Object.fromEntries(US_CEFS.filter(e => e.nav).map(e => [e.t, e.nav]));
+async function discs(symbols, signal) {
+  const out = {}, errors = {};
+  const funds = symbols.filter(s => NAV_OF[s]);
+  symbols.filter(s => !NAV_OF[s]).forEach(s => { errors[s] = "no daily NAV series"; });
+  for (let i = 0; i < funds.length; i += 50) {
+    const ids = funds.slice(i, i + 50).flatMap(s => [s, NAV_OF[s]]);
+    const [d, w] = [await fetchSourceDirect("yahoo", ids, null, signal), await fetchYahooHistory(ids, signal)];
+    for (const s of funds.slice(i, i + 50)) {
+      const pts = (r, k) => r.series?.[k]?.points || [];
+      const h = discHistory({ price: pts(d, s), nav: pts(d, NAV_OF[s]) }, { price: pts(w, s), nav: pts(w, NAV_OF[s]) });
+      if (h) out[s] = h; else errors[s] = d.errors?.[s] || d.errors?.[NAV_OF[s]] || "too few paired prices";
+    }
+  }
+  return { out, errors };
+}
+
+// The recorded P/E history (one Supabase read for every fund asked).
+async function vals(symbols) {
+  const out = {}, errors = {};
+  if (!supabaseConfigured()) { symbols.forEach(s => { errors[s] = "storage not configured"; }); return { out, errors }; }
+  const [own, wpr] = await Promise.all([kvGet("val_hist"), kvGet("val_wpr")]);
+  const hist = own?.value?.s || {}, monthly = wpr?.value?.s || {};
+  const today = Math.floor(Date.now() / 86400000);
+  for (const s of symbols) {
+    const h = peHistory(hist[s], today, monthly[s]?.pts);
+    if (h) out[s] = monthly[s] ? { ...h, wpr: monthly[s].slug, wprAt: new Date(monthly[s].at).toISOString().slice(0, 10) } : h;
+    else errors[s] = "not recorded yet";
+  }
   return { out, errors };
 }
 
@@ -156,10 +196,11 @@ export default async function handler(req, res) {
   const timer = setTimeout(() => ctl.abort(), 26000);
   try {
     // ── Public market data ──
-    if (kind === "quotes" || kind === "fund" || kind === "long" || kind === "nav") {
+    if (["quotes", "fund", "long", "nav", "disc", "val"].includes(kind)) {
       const syms = symbolsOf(req.query.symbols);
       if (!syms.length) { res.status(400).json({ error: "symbols query param required" }); return; }
-      const { out, errors } = kind === "quotes" ? await quotes(syms, ctl.signal) : kind === "long" ? await longs(syms, ctl.signal) : kind === "nav" ? await navs(syms, ctl.signal) : await fetchFundamentals(syms, ctl.signal);
+      const run = { quotes, long: longs, nav: navs, disc: discs, val: vals, fund: fetchFundamentals }[kind];
+      const { out, errors } = await run(syms, ctl.signal);
       const ok = Object.keys(out).length;
       res.setHeader("Cache-Control", ok ? (kind === "quotes" ? "s-maxage=300, stale-while-revalidate=900" : "s-maxage=14400, stale-while-revalidate=43200") : "s-maxage=60");
       res.status(200).json({ [kind]: out, errors, fetchedAt: Date.now() });

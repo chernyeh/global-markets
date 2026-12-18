@@ -25,6 +25,12 @@ import { parseRss } from "../src/macroSpeech.js";
 import { loadCoverage } from "./_watchlist.js";
 import { buildRows } from "../src/watchRows.js";
 import { seriesStats, evaluateWatchAlerts, pushable } from "../src/watchCalc.js";
+import { fetchFundamentals } from "./_watchlist.js";
+import { addSnapshot } from "../src/valuation.js";
+import { refreshWpr } from "./_wpr.js";
+import { COUNTRY_ETFS } from "../src/data/countryEtfs.js";
+import { ASIA_ETFS } from "../src/data/asiaEtfs.js";
+import { LSE_FUNDS } from "../src/data/londonFunds.js";
 
 export const config = { maxDuration: 120 };
 
@@ -72,6 +78,25 @@ async function watchCheck(now, signal) {
   const { state, fresh } = evaluateWatchAlerts(prev, rows, { now, prefs: list.prefs });
   await kvSet("watch_alert_state", state);
   return { names: rows.length, priced: rows.filter(r => r.q).length, fresh, prefs: list.prefs };
+}
+
+// The Countries tab's equity ETFs: Yahoo's trailing P/E (and P/B where it has one), recorded
+// once a UTC day, Tuesday to Saturday — the first run of those days falls after the US close
+// (00:23 UTC from GitHub Actions). Yahoo keeps no P/E history for funds, so this is the history
+// the RANGE column draws (src/valuation.js); each record is gm_kv "val_hist".
+const VAL_SYMS = [...new Set([...COUNTRY_ETFS, ...ASIA_ETFS, ...LSE_FUNDS].filter(e => e.a !== "bond" && e.s !== "cef").map(e => e.t))];
+async function valSnapshot(signal) {
+  const day = today(), dow = new Date().getUTCDay();
+  if (dow === 0 || dow === 1) return { skipped: "no new close" };
+  const prev = (await kvGet("val_hist"))?.value || null;
+  if (prev?.last === day) return { skipped: "done today" };
+  const { out, errors } = await fetchFundamentals(VAL_SYMS, signal);
+  if (!Object.keys(out).length) return { error: Object.values(errors)[0] || "no data" };
+  // Dated by the US close it reflects: today's after 21:00 UTC, else the previous day's.
+  const close = new Date().getUTCHours() >= 21 ? day : new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const next = addSnapshot(prev, close, out);
+  await kvSet("val_hist", { ...next, last: day });
+  return { recorded: Object.keys(out).length, of: VAL_SYMS.length, close };
 }
 
 export default async function handler(req, res) {
@@ -168,8 +193,23 @@ export default async function handler(req, res) {
       } catch (e) { watch = { error: e.message }; }
     } else watch = { skipped: "out of time" };
 
+    // ── Countries tab: the ETFs' P/E, once a day (retried next run if out of time) ──
+    let val = null;
+    if (Date.now() - now < 90000) {
+      try { val = await valSnapshot(ctl.signal); } catch (e) { val = { error: e.message }; }
+    } else val = { skipped: "out of time" };
+    // World PE Ratio's monthly P/E history (api/_wpr.js): up to 8 pages a run, each about weekly.
+    let wpr = null;
+    if (Date.now() - now < 85000) {
+      try {
+        const r = await refreshWpr((await kvGet("val_wpr"))?.value, ctl.signal);
+        if (r.tried) await kvSet("val_wpr", r.rec);
+        wpr = { fetched: r.fetched, tried: r.tried, missing: r.left };
+      } catch (e) { wpr = { error: e.message }; }
+    } else wpr = { skipped: "out of time" };
+
     const summary = {
-      at: now, ms: Date.now() - now, baseline: !prev, alerts: all.length, pushed: pushed.size, pushError, watch,
+      at: now, ms: Date.now() - now, baseline: !prev, alerts: all.length, pushed: pushed.size, pushError, watch, val, wpr,
       sources: Object.fromEntries(Object.entries(raw.health).map(([k, h]) => [k, `${h.ok}/${h.requested}${h.error ? ` ${h.error}` : ""}`])),
     };
     await kvSet("server_alert_state", { ...state, alerts: (state.alerts || []).slice(0, 40), lastRun: summary });
