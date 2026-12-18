@@ -7,6 +7,7 @@ import { PURPOSES, GB_SECTORS, GB_COUNTRIES } from "../../data/watchMarkets.js";
 import { isMet, levelDist, moveTo, daysSince } from "../../watchCalc.js";
 import { callClaude, MODEL_SYNTHESIZE } from "../../api.js";
 import { fmtPx, fmtPct, fmtPp, fmtX, fmtBig, fmtDay, fmtDayY, LANG_TAG, fmtNcPct, netCashTip } from "./watchFormat.js";
+import { ValHistTable } from "./valHist.jsx";
 
 const KV = ({ k, v, fs, tip, tone }) => (
   <div style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "2px 0", borderBottom: `1px solid ${C.line2}` }}>
@@ -124,6 +125,10 @@ export default function NameDetail({ r, w, onRemove }) {
   const q = r.q, f = r.f, t = r.thesis;
   const ccy = q?.currency || "";
   const localTag = LANG_TAG[r.market.hl] || "LOCAL";
+  // Yahoo's P/B is wrong for ADRs — book per ordinary share in the accounts' currency against the ADR
+  // price (18 Dec 2026: TSM 68.5× for 8.4×, TM 16.4× for 1.1×; HSBA.L, 0700.HK, BABA within 15%).
+  // Where it is more than 1.5× off the rebuilt one (api/_phist.js), the rebuilt one is shown.
+  const pbFix = !!(r.vh?.pb?.now > 0 && f?.pb > 0 && (f.pb / r.vh.pb.now > 1.5 || f.pb / r.vh.pb.now < 0.67));
   const ns = r.newsState;
   const runBrief = async () => {
     setBriefBusy(true); setBriefErr(null);
@@ -159,7 +164,8 @@ export default function NameDetail({ r, w, onRemove }) {
             v={`${fmtPp(r.rel1m)} · ${fmtPp(r.rel3m)} · ${fmtPp(r.relYtd)}`} />
           <KV fs={fs} k="52-week range" v={q ? `${fmtPx(q.lo52)} – ${fmtPx(q.hi52)} (${fmtPct(q.offHi)} off high)` : "—"} />
           <KV fs={fs} k="P/E trailing · forward" v={`${fmtX(f?.pe)} · ${fmtX(f?.fpe)}`} />
-          <KV fs={fs} k="P/B · dividend yield" v={`${fmtX(f?.pb)} · ${f?.dy !== null && f?.dy !== undefined ? `${f.dy.toFixed(1)}%` : "—"}`} />
+          <KV fs={fs} k="P/B · dividend yield" tip={pbFix ? `Yahoo shows ${fmtX(f.pb)} — most likely book per ordinary share in ${r.vh.fin} against the ${r.vh.ccy} price of a depositary receipt. Shown: rebuilt from the latest reported book value per share, per listed share, at this week's rate.` : undefined}
+            v={`${pbFix ? fmtX(r.vh.pb.now) : fmtX(f?.pb)} · ${f?.dy !== null && f?.dy !== undefined ? `${f.dy.toFixed(1)}%` : "—"}`} />
           <KV fs={fs} k="Market cap" v={f?.mcap ? `${f.ccy || ccy} ${fmtBig(f.mcap)}` : "—"} />
           {r.nc && <KV fs={fs} k="Net cash · % of market cap" tip={netCashTip(r)}
             v={r.nc.status === "cash" ? `${r.nc.ccy} ${fmtBig(r.nc.net)} · ${fmtNcPct(r.nc.pct)} (${fmtDayY(r.nc.d)})` : r.nc.status === "debt" ? `net debt ${r.nc.ccy} ${fmtBig(-r.nc.net)} · ${fmtNcPct(-r.nc.pct)}` : "—"} />}
@@ -221,6 +227,7 @@ export default function NameDetail({ r, w, onRemove }) {
           </div>
         </div>
       </div>
+      {!r.skipNews && <ValHistTable r={r} fs={fs} />}
       {editing && <Edit r={r} w={w} onDone={() => setEditing(false)} />}
     </div>
   );

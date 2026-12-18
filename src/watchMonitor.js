@@ -19,7 +19,7 @@ import { buildRows } from "./watchRows.js";
 import { usdRates, netCashView } from "./netCash.js";
 
 const REMOVED_DAYS = 30, UNDO_MS = 15000;
-const LIST_MS = 15 * 60 * 1000, QUOTES_MS = 10 * 60 * 1000, FUND_MS = 4 * 60 * 60 * 1000, NEWS_MS = 30 * 60 * 1000, BS_MS = 24 * 60 * 60 * 1000;
+const LIST_MS = 15 * 60 * 1000, QUOTES_MS = 10 * 60 * 1000, FUND_MS = 4 * 60 * 60 * 1000, NEWS_MS = 30 * 60 * 1000, BS_MS = 24 * 60 * 60 * 1000, PH_MS = 12 * 60 * 60 * 1000;
 const T = t => String(t || "").toUpperCase().trim();
 
 export async function watchApi(kind, { method = "GET", body, query = {} } = {}) {
@@ -66,6 +66,20 @@ async function fetchBalanceSheets(syms) {
   return out;
 }
 
+// Valuation history (api/_phist.js): 12 stocks a request, sorted so the CDN's 12-hour copy is shared.
+async function fetchPriceHistories(syms) {
+  const out = {};
+  for (let i = 0; i < syms.length; i += 12) {
+    const chunk = syms.slice(i, i + 12);
+    try {
+      const r = await fetch(`/api/watch?kind=phist&symbols=${encodeURIComponent(chunk.join(","))}`);
+      const j = await r.json();
+      for (const t of chunk) out[t] = j.phist?.[t] ? { ...j.phist[t], at: Date.now() } : { err: j.errors?.[t] || j.error || "no data", at: Date.now() };
+    } catch { /* tried again on the next refresh */ }
+  }
+  return out;
+}
+
 export function useWatchMonitor({ appKey, active, articles, S }) {
   const [list, setList] = useState(null);
   const [listErr, setListErr] = useState(null);
@@ -76,6 +90,8 @@ export function useWatchMonitor({ appKey, active, articles, S }) {
   const [fundMeta, setFundMeta] = useState({ at: null, errors: {}, error: null });
   const [news, setNews] = useState({});
   const [bs, setBs] = useState({});
+  const [ph, setPh] = useState({});
+  const [fh, setFh] = useState({ at: 0, h: {} });
   const [newsBusy, setNewsBusy] = useState(false);
   const [alerts, setAlerts] = useState([]);
   const [dismissed, setDismissed] = useState([]);
@@ -90,9 +106,11 @@ export function useWatchMonitor({ appKey, active, articles, S }) {
 
   // Restore the last session so the board draws at once.
   useEffect(() => {
-    Promise.all([sGet(SK.watchList), sGet(SK.watchQuotes), sGet(SK.watchFund), sGet(SK.watchAlertState), sGet(SK.watchAlerts), sGet(SK.watchDismissed), sGet(SK.watchRemoved), sGet(SK.watchBs)])
-      .then(([l, q, f, st, al, dis, rm, b]) => {
+    Promise.all([sGet(SK.watchList), sGet(SK.watchQuotes), sGet(SK.watchFund), sGet(SK.watchAlertState), sGet(SK.watchAlerts), sGet(SK.watchDismissed), sGet(SK.watchRemoved), sGet(SK.watchBs), sGet(SK.watchPh), sGet(SK.watchFh)])
+      .then(([l, q, f, st, al, dis, rm, b, p, fw]) => {
         if (b) setBs(b);
+        if (p) setPh(p);
+        if (fw?.h) setFh(fw);
         setRemoved(Array.isArray(rm) ? rm.filter(e => Date.now() - e.at < REMOVED_DAYS * 86400000) : []);
         if (l?.list) { setList(l.list); setListAt(l.at); }
         if (q?.quotes) { setQuotes(q.quotes); setQuotesMeta({ at: q.at, errors: q.errors || {}, error: null }); }
@@ -201,7 +219,23 @@ export function useWatchMonitor({ appKey, active, articles, S }) {
   // Net cash ÷ market cap per row (src/netCash.js), at the Macro tab's FX where currencies differ.
   const rates = useMemo(() => usdRates(S), [S]);
   const rows = useMemo(() => buildRows(list, quotes, fund, news, articles)
-    .map(r => ({ ...r, nc: r.skipNews ? null : netCashView(bs[r.ticker], r.f, rates, r.sector) })), [list, quotes, fund, news, articles, bs, rates]);
+    .map(r => ({ ...r, nc: r.skipNews ? null : netCashView(bs[r.ticker], r.f, rates, r.sector),
+      vh: r.skipNews ? null : ph[r.ticker] || null, fh: r.skipNews ? null : fh.h[r.ticker] || null })), [list, quotes, fund, news, articles, bs, rates, ph, fh]);
+
+  // Valuation history for the stocks on the board: when the tab opens, then twice a day.
+  // The forward P/E record is private (it names the watchlist), so it needs the app key.
+  const phBusy = useRef(false);
+  useEffect(() => {
+    if (!active || !list || phBusy.current) return;
+    const need = buildRows(list, {}, {}, {}, []).filter(r => !r.skipNews && (!ph[r.ticker] || Date.now() - ph[r.ticker].at > PH_MS)).map(r => r.ticker).sort();
+    const fhDue = !!getAppKey() && Date.now() - (fh.at || 0) > FUND_MS;
+    if (!need.length && !fhDue) return;
+    phBusy.current = true;
+    Promise.all([
+      need.length ? fetchPriceHistories(need).then(got => setPh(prev => { const next = { ...prev, ...got }; sSet(SK.watchPh, next); return next; })) : null,
+      fhDue ? watchApi("fhist").then(j => { const next = { at: Date.now(), h: j.fhist || {} }; setFh(next); sSet(SK.watchFh, next); }).catch(() => {}) : null,
+    ]).finally(() => { phBusy.current = false; });
+  }, [active, list]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Balance sheets for the stocks on the board: when the tab opens, then once a day.
   const bsBusy = useRef(false);

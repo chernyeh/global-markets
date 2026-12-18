@@ -10,6 +10,7 @@
 //   POST   ?kind=restore              { snapshot, notes } put a removed row back → { item }
 //   POST   ?kind=meta                 { patches: { TICKER: {...} } } why tracked, group, local name, benchmark, mute
 //   POST   ?kind=prefs                { tgLevels, tgMoves, sigma }
+//   GET    ?kind=fhist                the watchlist's forward P/E as recorded daily by /api/alerts (gm_kv "watch_fpe")
 // Public market data (no personal data; CDN-cached):
 //   GET    ?kind=quotes&symbols=A,B   1y daily closes reduced to stats + weekly sparkline (Yahoo, 5 min)
 //   GET    ?kind=long&symbols=A,B     3-year price change from 5y weekly closes (Yahoo, 12 h; Countries tab)
@@ -20,6 +21,8 @@
 //                                     and on the days of the 52-week price high and low (Yahoo daily NAV series, 12 h)
 //   GET    ?kind=val&symbols=A,B      the ETFs' P/E history: World PE Ratio's month-ends (gm_kv "val_wpr") extended by
 //                                     the app's own daily record (gm_kv "val_hist"), both kept by /api/alerts (4 h)
+//   GET    ?kind=phist&symbols=A,B    stocks' trailing P/E and P/B over ~3–4 years, rebuilt from reported earnings and book
+//                                     per share and weekly closes (api/_phist.js, src/stockValuation.js; max 25 a call, 12 h)
 //   GET    ?kind=news&t=&n=&l=&ls=&a=&x=  Google News for one name, English + home-market language, filtered to headlines naming it (30 min)
 //   GET    ?kind=lookup&symbol=       name and currency for a ticker (add form)
 
@@ -31,6 +34,8 @@ import { MARKETS, marketOf, coreName, matchTerms, termRegex, gnUrl } from "../sr
 import { parseRss } from "../src/macroSpeech.js";
 import { discHistory, peHistory } from "../src/valuation.js";
 import { US_CEFS } from "../src/data/usCefs.js";
+import { stockHistories } from "./_phist.js";
+import { fpeHistory } from "../src/stockValuation.js";
 
 export const config = { maxDuration: 30 };
 
@@ -196,13 +201,13 @@ export default async function handler(req, res) {
   const timer = setTimeout(() => ctl.abort(), 26000);
   try {
     // ── Public market data ──
-    if (["quotes", "fund", "long", "nav", "disc", "val"].includes(kind)) {
-      const syms = symbolsOf(req.query.symbols);
+    if (["quotes", "fund", "long", "nav", "disc", "val", "phist"].includes(kind)) {
+      const syms = symbolsOf(req.query.symbols).slice(0, kind === "phist" ? 25 : 150);
       if (!syms.length) { res.status(400).json({ error: "symbols query param required" }); return; }
-      const run = { quotes, long: longs, nav: navs, disc: discs, val: vals, fund: fetchFundamentals }[kind];
+      const run = { quotes, long: longs, nav: navs, disc: discs, val: vals, fund: fetchFundamentals, phist: stockHistories }[kind];
       const { out, errors } = await run(syms, ctl.signal);
       const ok = Object.keys(out).length;
-      res.setHeader("Cache-Control", ok ? (kind === "quotes" ? "s-maxage=300, stale-while-revalidate=900" : "s-maxage=14400, stale-while-revalidate=43200") : "s-maxage=60");
+      res.setHeader("Cache-Control", ok ? (kind === "quotes" ? "s-maxage=300, stale-while-revalidate=900" : kind === "phist" ? "s-maxage=43200, stale-while-revalidate=86400" : "s-maxage=14400, stale-while-revalidate=43200") : "s-maxage=60");
       res.status(200).json({ [kind]: out, errors, fetchedAt: Date.now() });
       return;
     }
@@ -248,6 +253,11 @@ export default async function handler(req, res) {
       if (req.method === "DELETE" && id) { res.status(200).json(await removeItem(id)); return; }
     }
     if (kind === "restore" && req.method === "POST") { res.status(200).json({ item: await restoreItem(body.snapshot, body.notes) }); return; }
+    if (kind === "fhist") {
+      const rec = (await kvGet("watch_fpe"))?.value?.s || {};
+      res.status(200).json({ fhist: Object.fromEntries(Object.entries(rec).map(([k, pts]) => [k, fpeHistory(pts)]).filter(([, h]) => h)), at: Date.now() });
+      return;
+    }
     if (kind === "meta" && req.method === "POST") { res.status(200).json({ meta: await setMeta(body.patches) }); return; }
     if (kind === "prefs" && req.method === "POST") { res.status(200).json({ prefs: await setPrefs(body) }); return; }
     res.status(400).json({ error: `unknown request "${req.method} ${kind}"` });
