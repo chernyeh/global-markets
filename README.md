@@ -161,7 +161,7 @@ closed-end funds) and **For SG investors** (below: SGX, HKEX, TSE and LSE, with 
       12.3× between 23.4× and 21.4×) are dropped. The scheduled job reads up to 8 pages a run, each about weekly
       (`api/_wpr.js` → gm_kv `val_wpr`; robots.txt allows it), so a first full read takes about a day of runs; each
       page must still name the expected ETF or it is skipped. The job also records every equity ETF's P/E once a day,
-      Tuesday to Saturday UTC (gm_kv `val_hist`), which extends the month-ends and covers funds World PE Ratio
+      per US trading day (gm_kv `val_hist`), which extends the month-ends and covers funds World PE Ratio
       doesn't. A fund with neither gets a dashed bar: its 52-week price range at today's earnings.
 - A fund Yahoo hasn't priced for 5+ days (closed, renamed, delisted) drops out of the table and is listed under
   *N not shown* — so closures show up without a code change. Egypt, Pakistan, Nigeria and Portugal funds are in the

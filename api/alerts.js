@@ -81,21 +81,21 @@ async function watchCheck(now, signal) {
 }
 
 // The Countries tab's equity ETFs: Yahoo's trailing P/E (and P/B where it has one), recorded
-// once a UTC day, Tuesday to Saturday — the first run of those days falls after the US close
-// (00:23 UTC from GitHub Actions). Yahoo keeps no P/E history for funds, so this is the history
+// once per US trading day, by the first run after the close. Yahoo keeps no P/E history for funds, so this is the history
 // the RANGE column draws (src/valuation.js); each record is gm_kv "val_hist".
 const VAL_SYMS = [...new Set([...COUNTRY_ETFS, ...ASIA_ETFS, ...LSE_FUNDS].filter(e => e.a !== "bond" && e.s !== "cef").map(e => e.t))];
 async function valSnapshot(signal) {
-  const day = today(), dow = new Date().getUTCDay();
-  if (dow === 0 || dow === 1) return { skipped: "no new close" };
+  // Dated by the US close it reflects: today's after 21:00 UTC (Vercel Cron, 22:17), else the
+  // previous day's (GitHub Actions, from 00:23). A weekend "close" is Friday's again: skipped.
+  const at = new Date(Date.now() - (new Date().getUTCHours() >= 21 ? 0 : 86400000));
+  if (at.getUTCDay() === 0 || at.getUTCDay() === 6) return { skipped: "no new close" };
+  const close = at.toISOString().slice(0, 10);
   const prev = (await kvGet("val_hist"))?.value || null;
-  if (prev?.last === day) return { skipped: "done today" };
+  if (prev?.last === close) return { skipped: "done for this close" };
   const { out, errors } = await fetchFundamentals(VAL_SYMS, signal);
   if (!Object.keys(out).length) return { error: Object.values(errors)[0] || "no data" };
-  // Dated by the US close it reflects: today's after 21:00 UTC, else the previous day's.
-  const close = new Date().getUTCHours() >= 21 ? day : new Date(Date.now() - 86400000).toISOString().slice(0, 10);
   const next = addSnapshot(prev, close, out);
-  await kvSet("val_hist", { ...next, last: day });
+  await kvSet("val_hist", { ...next, last: close });
   return { recorded: Object.keys(out).length, of: VAL_SYMS.length, close };
 }
 
