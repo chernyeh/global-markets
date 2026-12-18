@@ -7,14 +7,16 @@ import { basket } from "../../watchCalc.js";
 import { fmtPx, fmtPct, fmtX, fmtBig, fmtDay, fmtNcPct, netCashTip } from "./watchFormat.js";
 import { Chg, RangeBar } from "./watchUi.jsx";
 import NameDetail from "./NameDetail.jsx";
+import { PeRangeCell } from "./valHist.jsx";
+import { peRange } from "./valHistTip.js";
 import { timeAgo } from "../helpers.jsx";
 
-// Columns: name · last · 1D · 1W · 1M · 3M · 6M · YTD · vs index 1M · 1Y line · 52-week position · forward P/E · net cash · nearest level · news
+// Columns: name · last · 1D · 1W · 1M · 3M · 6M · YTD · vs index 1M · 1Y line · 52-week position · forward P/E · P/E range · net cash · nearest level · news
 // … plus a last narrow column for the remove ×.
 // Figure columns grow with the A/A/A font scale so a value never clips; the name column takes
 // what is left, down to NAME_MIN on a phone — so at the largest font LAST and 1D still sit on
 // screen without scrolling. Wider screens are unchanged: the name's 1.7fr soaks up the room.
-const FIXED = [70, 54, 54, 54, 54, 54, 56, 58, 66, 54, 52, 60, 112, 46, 20];
+const FIXED = [70, 54, 54, 54, 54, 54, 56, 58, 66, 54, 52, 54, 60, 112, 46, 20];
 const NAME_MIN = 140;
 const GAP = 6;
 function layout(k) {
@@ -38,6 +40,8 @@ const HEAD = [
   { k: "pos52", label: "52W", center: true, tip: { t: "52-week range", d: "Where the price sits between the 52-week low (left) and high (right).", r: "Green dot = at a 52-week high, red = at a low." } },
   { k: "fpe", label: "FWD P/E", right: true, tip: { t: "Forward P/E", d: "Price over the next-12-month consensus EPS Yahoo carries; hover the figure for trailing P/E, P/B, yield, market cap and the next earnings date.",
     src: "Yahoo Finance v7 quote via Gloomberg's proxy · SECONDARY-reliable" } },
+  { k: "perng", label: "P/E 3Y", center: true, tip: { t: "Trailing P/E against its own history", d: "Lowest to highest over 3 years (the last year shaded), the average as a tick, the dot = now. Rebuilt from weekly closes and the reported earnings per share in force each week, as Yahoo keeps only five quarter-ends of a stock's P/E. Hover a bar for 1Y and 3Y averages and ranges, the P/E at the 52-week price high and low, P/B and the forward P/E record.",
+    r: "Dot green = 1σ or more below its 1-year average (cheaper than usual), red = 1σ above. Click the header to sort by that z-score, cheapest first. Reported earnings: a one-off swings it; loss = no P/E.", src: "Yahoo fundamentals timeseries and weekly closes, rebuilt by this app · SECONDARY-reliable" } },
   { k: "nc", label: "NET CASH", right: true, tip: { t: "Net cash as % of market cap", d: "Cash and short-term investments less total debt (incl. leases where reported), from the latest balance sheet Yahoo has — interim when newer than the year-end — divided by market cap. Converted at the Macro tab's FX where the accounts and the listing are in different currencies.",
     r: "Shown for net-cash companies; debt = net debt (hover for its size); — = a bank, insurer or other financial, a fund, or no data. Hover for the date and the figures.", src: "Yahoo fundamentals timeseries and v7 quote · SECONDARY-reliable" } },
   { k: "level", label: "TO TARGET", tip: { t: "Upside / downside to your nearest target", d: "How far the price must move to reach the nearest of your levels — buy: Gloomberg watchlist alert price, thesis entry and Munger; sell: thesis exit, holding target; risk: thesis invalidation, holding stop.",
@@ -62,6 +66,7 @@ const sortVal = (r, k) => {
     case "rel1m": return r.rel1m;
     case "pos52": return r.q?.pos52 ?? null;
     case "fpe": return r.f?.fpe > 0 ? r.f.fpe : null;
+    case "perng": return peRange(r)?.z ?? null;
     case "nc": return r.nc?.status === "cash" || r.nc?.status === "debt" ? r.nc.pct : null;
     case "level": return r.nearest ? (r.nearest.met ? -1000 + Math.abs(r.nearest.dist) : Math.abs(r.nearest.move)) : null;
     case "news": return r.news.n24 * 1000 + r.news.n7;
@@ -115,6 +120,7 @@ function Row({ r, fs, cols, open, onToggle, onRemove, busy }) {
       </span>
       <span role="cell" style={{ display: "flex", justifyContent: "center" }}>{q ? <Tip underline={false} tip={`52-week range ${fmtPx(q.lo52)} – ${fmtPx(q.hi52)} · ${fmtPct(q.offHi)} from the high`}><RangeBar pos={q?.pos52} /></Tip> : <RangeBar pos={null} />}</span>
       <span role="cell" style={{ ...cell, color: f?.fpe > 0 ? C.ink : C.ghost }} onClick={e => e.stopPropagation()}><Tip tip={valTip} underline={false}>{fmtX(f?.fpe)}</Tip></span>
+      <span role="cell" style={{ display: "flex", justifyContent: "center" }} onClick={e => e.stopPropagation()}>{r.skipNews ? null : <PeRangeCell r={r} w={Math.round(48 * fs(100) / 100)} />}</span>
       <span role="cell" style={{ ...cell, color: r.nc?.status === "cash" ? C.ink : C.faint }} onClick={e => e.stopPropagation()}>
         {r.nc ? <Tip tip={netCashTip(r)} underline={false}>{r.nc.status === "cash" ? fmtNcPct(r.nc.pct) : r.nc.status === "debt" ? "debt" : "—"}</Tip> : null}
       </span>
@@ -153,7 +159,7 @@ function GroupRow({ label, rows, fs, cols }) {
       <span role="cell" />
       {["chg1d", "chg1w", "chg1m", "chg3m", "chg6m", "ytd"].map(k => <span key={k} role="cell" style={{ textAlign: "right" }}>{CATCH_ALL.has(label) ? null : <Chg v={b[k]} fs={fs} size={10} />}</span>)}
       <span role="cell" style={{ textAlign: "right" }}>{CATCH_ALL.has(label) ? null : <Chg v={b.rel1m} fs={fs} pp size={10} />}</span>
-      <span role="cell" /><span role="cell" /><span role="cell" /><span role="cell" /><span role="cell" /><span role="cell" /><span role="cell" />
+      <span role="cell" /><span role="cell" /><span role="cell" /><span role="cell" /><span role="cell" /><span role="cell" /><span role="cell" /><span role="cell" />
     </div>
   );
 }
@@ -195,7 +201,7 @@ export default function NamesBoard({ w, rows }) {
       .sort((a, b) => (last.has(a[0]) - last.has(b[0])) || b[1].length - a[1].length || a[0].localeCompare(b[0]));
   }, [shown, groupBy, sort]);
 
-  const headClick = k => { if (k === "spark" || k === "rm") return; setSort(s => (s.k === k ? { k, dir: -s.dir } : { k, dir: k === "name" || k === "level" ? 1 : -1 })); };
+  const headClick = k => { if (k === "spark" || k === "rm") return; setSort(s => (s.k === k ? { k, dir: -s.dir } : { k, dir: k === "name" || k === "level" || k === "perng" ? 1 : -1 })); };
 
   return (
     <div style={{ ...card, padding: "12px 14px", marginBottom: 14 }}>

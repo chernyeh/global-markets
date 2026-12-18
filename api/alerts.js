@@ -27,6 +27,7 @@ import { buildRows } from "../src/watchRows.js";
 import { seriesStats, evaluateWatchAlerts, pushable } from "../src/watchCalc.js";
 import { fetchFundamentals } from "./_watchlist.js";
 import { addSnapshot } from "../src/valuation.js";
+import { addFpe } from "../src/stockValuation.js";
 import { refreshWpr } from "./_wpr.js";
 import { COUNTRY_ETFS } from "../src/data/countryEtfs.js";
 import { ASIA_ETFS } from "../src/data/asiaEtfs.js";
@@ -66,7 +67,7 @@ async function officialAlerts(seen, signal, now, baseline) {
 async function watchCheck(now, signal) {
   const list = await loadCoverage();
   const base = buildRows(list, {}, {}, {}, []);
-  if (!base.length) return { names: 0, priced: 0, fresh: [], prefs: list.prefs };
+  if (!base.length) return { names: 0, priced: 0, fresh: [], prefs: list.prefs, tickers: [] };
   const syms = [...new Set([...base.map(r => r.ticker), ...base.map(r => r.benchSym).filter(Boolean)])];
   const quotes = {};
   for (let i = 0; i < syms.length; i += 100) {
@@ -77,7 +78,7 @@ async function watchCheck(now, signal) {
   const prev = (await kvGet("watch_alert_state"))?.value || null;
   const { state, fresh } = evaluateWatchAlerts(prev, rows, { now, prefs: list.prefs });
   await kvSet("watch_alert_state", state);
-  return { names: rows.length, priced: rows.filter(r => r.q).length, fresh, prefs: list.prefs };
+  return { names: rows.length, priced: rows.filter(r => r.q).length, fresh, prefs: list.prefs, tickers: [...new Set(base.map(r => r.ticker))] };
 }
 
 // The Countries tab's equity ETFs: Yahoo's trailing P/E (and P/B where it has one), recorded
@@ -97,6 +98,20 @@ async function valSnapshot(signal) {
   const next = addSnapshot(prev, close, out);
   await kvSet("val_hist", { ...next, last: close });
   return { recorded: Object.keys(out).length, of: VAL_SYMS.length, close };
+}
+
+// The watchlist's forward P/E, once per UTC day (Yahoo keeps no history of it; src/stockValuation.js).
+// gm_kv "watch_fpe" is private: it names the watchlist's tickers.
+async function fpeSnapshot(tickers, signal) {
+  if (!tickers?.length) return { skipped: "no names" };
+  const day = new Date().toISOString().slice(0, 10);
+  const prev = (await kvGet("watch_fpe"))?.value || null;
+  if (prev?.last === day) return { skipped: "done today" };
+  const { out, errors } = await fetchFundamentals(tickers, signal);
+  if (!Object.keys(out).length) return { error: Object.values(errors)[0] || "no data" };
+  const next = addFpe(prev, day, out);
+  await kvSet("watch_fpe", { ...next, last: day });
+  return { recorded: Object.values(out).filter(x => x.fpe > 0).length, of: tickers.length, day };
 }
 
 export default async function handler(req, res) {
@@ -168,10 +183,11 @@ export default async function handler(req, res) {
     })));
 
     // ── Watchlist (skipped if the macro half left too little time) ──
-    let watch = null;
+    let watch = null, tickers = null;
     if (Date.now() - now < 75000) {
       try {
         const w = await watchCheck(now, ctl.signal);
+        tickers = w.tickers;
         const toSend = w.fresh.filter(a => pushable(a, w.prefs));
         const sent = new Set();
         let wErr = null;
@@ -198,6 +214,11 @@ export default async function handler(req, res) {
     if (Date.now() - now < 90000) {
       try { val = await valSnapshot(ctl.signal); } catch (e) { val = { error: e.message }; }
     } else val = { skipped: "out of time" };
+    // Watchlist: forward P/E, once a day.
+    let fpe = null;
+    if (tickers && Date.now() - now < 88000) {
+      try { fpe = await fpeSnapshot(tickers, ctl.signal); } catch (e) { fpe = { error: e.message }; }
+    } else fpe = { skipped: tickers ? "out of time" : "watchlist not read" };
     // World PE Ratio's monthly P/E history (api/_wpr.js): up to 8 pages a run, each about weekly.
     let wpr = null;
     if (Date.now() - now < 85000) {
@@ -209,7 +230,7 @@ export default async function handler(req, res) {
     } else wpr = { skipped: "out of time" };
 
     const summary = {
-      at: now, ms: Date.now() - now, baseline: !prev, alerts: all.length, pushed: pushed.size, pushError, watch, val, wpr,
+      at: now, ms: Date.now() - now, baseline: !prev, alerts: all.length, pushed: pushed.size, pushError, watch, val, fpe, wpr,
       sources: Object.fromEntries(Object.entries(raw.health).map(([k, h]) => [k, `${h.ok}/${h.requested}${h.error ? ` ${h.error}` : ""}`])),
     };
     await kvSet("server_alert_state", { ...state, alerts: (state.alerts || []).slice(0, 40), lastRun: summary });

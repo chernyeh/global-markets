@@ -25,7 +25,7 @@ export const PE_MIN = 5, PE_MAX = 100;
 export const peOk = v => Number.isFinite(v) && v >= PE_MIN && v <= PE_MAX;
 
 // Window stats on [date, value] points (ascending).
-function windowStats(pts) {
+export function windowStats(pts) {
   if (pts.length < 2) return null;
   const v = pts.map(p => p[1]);
   let lo = 0, hi = 0;
@@ -81,7 +81,7 @@ export function addSnapshot(hist, isoDate, values) {
   return out;
 }
 
-function thin(pts, today) {
+export function thin(pts, today) {
   const keepFrom = today - 3 * 366 - 31, dailyFrom = today - 400;
   const weekOf = n => Math.floor((n - 4) / 7); // weeks starting Monday (day 0 was a Thursday)
   const out = [];

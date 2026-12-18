@@ -32,6 +32,8 @@ export const SK = {
   watchView:      "gm_watch_view_v1",
   watchRemoved:   "gm_watch_removed_v1",
   watchBs:        "gm_watch_bs_v1",
+  watchPh:        "gm_watch_ph_v1",   // trailing P/E and P/B history (api/_phist.js)
+  watchFh:        "gm_watch_fh_v1",   // forward P/E as recorded (gm_kv "watch_fpe")
   // Countries tab (src/components/countries/)
   countryQuotes:  "gm_country_quotes_v1",
   countryView:    "gm_country_view_v1",

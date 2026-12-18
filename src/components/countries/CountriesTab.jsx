@@ -11,6 +11,8 @@ import { US_CEFS, CEF_TYPES } from "../../data/usCefs.js";
 import { LSE_FUNDS } from "../../data/londonFunds.js";
 import { DOMS, DOM_ORDER, TIERS, ESTATE_NOTE, CEF_WHT, DOM_CHECKED } from "../../data/domicile.js";
 import { peOk, peCheck, rangeOf, PE_MIN, PE_MAX, EPS_JUMP } from "../../valuation.js";
+import { ValRangeBar as RangeBar } from "../valuationUi.jsx";
+import { zWord } from "../valuationZ.js";
 
 // 🌐 Countries tab, in two views (the same table each time):
 //  · US-listed — the Carson-style country ETF table plus regional funds, a
@@ -330,8 +332,6 @@ function valuationOf(e, q, f, disc, nav, hist) {
   if (!rng && band) rng = { ...band, now: pe, avg: null, in1: null, z: null, pct: (pe - band.lo) / (band.hi - band.lo), label: "52W", approx: true };
   return { kind: "pe", pe, raw, est, chk, bad: raw !== null && !peOk(raw) && !est, pb: ok(f?.pb) && f.pb > 0 ? f.pb : null, h, band, now: pe, rng };
 }
-const zWord = z => (z <= -1 ? "cheaper than usual" : z >= 1 ? "dearer than usual" : "within its usual band");
-const zCol = z => (!ok(z) ? C.ink : z <= -1 ? C.green : z >= 1 ? C.red : C.ink);
 
 function EtfTable({ cfg, onSg }) {
   const fs = useFs();
@@ -894,20 +894,6 @@ function Row({ r, cols, narrow, fs, scales, rel, asia, sg, showDisc, showPe, sho
 
 // Lowest to highest of the fund's record (dashed where it is the 52-week price range at
 // today's earnings); darker stretch = the last year inside three; tick = average; dot = now.
-function RangeBar({ g, w }) {
-  const H = 12, pad = 4, span = g.hi - g.lo || 1;
-  const x = v => pad + (w - 2 * pad) * Math.max(0, Math.min(1, (v - g.lo) / span));
-  const col = g.approx ? C.mute : zCol(g.z);
-  return (
-    <svg width={w} height={H} role="img" aria-label={`${g.label} range ${g.lo.toFixed(1)} to ${g.hi.toFixed(1)}, now ${g.now.toFixed(1)}`} style={{ display: "block" }}>
-      <line x1={pad} x2={w - pad} y1={H / 2} y2={H / 2} stroke={g.approx ? C.faint : C.line} strokeWidth={2} strokeDasharray={g.approx ? "2 2" : undefined} />
-      {g.in1 && <line x1={x(g.in1[0])} x2={x(g.in1[1])} y1={H / 2} y2={H / 2} stroke={C.faint} strokeWidth={2} />}
-      {ok(g.avg) && <line x1={x(g.avg)} x2={x(g.avg)} y1={2} y2={H - 2} stroke={C.sub} strokeWidth={1} />}
-      <circle cx={x(g.now)} cy={H / 2} r={3} fill={g.approx ? C.card : col} stroke={col} strokeWidth={1.3} />
-    </svg>
-  );
-}
-
 // The valuation tooltip: the figure now, its 1- and 3-year record, and the 52-week high and low.
 function valTipOf(r, val, code, discLine) {
   if (!val) return null;

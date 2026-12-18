@@ -234,7 +234,7 @@ export async function setPrefs(body) {
 // columns show "—" and the error appears in the page's source line.
 const V7_FIELDS = "symbol,currency,longName,shortName,trailingPE,forwardPE,priceToBook,marketCap,trailingAnnualDividendYield,dividendYield," +
   "earningsTimestamp,earningsTimestampStart,earningsTimestampEnd,isEarningsDateEstimate,averageDailyVolume3Month,epsForward,epsTrailingTwelveMonths,financialCurrency," +
-  "netExpenseRatio,netAssets,quoteType," + // ETFs (Countries tab)
+  "regularMarketPrice,netExpenseRatio,netAssets,quoteType," + // price: Watchlist valuation history unit check; the rest ETFs (Countries tab)
   "sector";                                  // Yahoo's sector: "Financial Services" has no meaningful net cash (Watchlist views)
 
 export async function fetchFundamentals(symbols, signal) {
@@ -274,6 +274,9 @@ export async function fetchFundamentals(symbols, signal) {
             er: q.netExpenseRatio ?? null, aum: q.netAssets ?? null, type: q.quoteType || null,
             // The Countries tab reads it as yld (older cached answers there carry only dy).
             yld: dy,
+            // Watchlist valuation history (api/_phist.js): price (quote units), trailing EPS (major units
+            // of the quote currency, per listed share — an ADR's, not the ordinary share's) and the accounts' currency.
+            px: q.regularMarketPrice ?? null, eps: q.epsTrailingTwelveMonths ?? null, fcy: q.financialCurrency || null,
           };
         }
         got = true; break;
