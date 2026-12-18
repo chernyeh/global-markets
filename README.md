@@ -9,20 +9,39 @@ and stress-layer engine; it has no feed or API route of its own.
 - **Bottom line** (`src/refiWall.js`, no model): where stress is showing (the red cells and why), whether spreads are
   widening by region (US HY, Euro HY, Asia EM corporates, EM HY; "widening" = +25bp in a month), whether it changes the
   playbook (signal 19, and whether the two counted refi rows are bearish), and the reports due in the next 75 days plus any map cell past its re-read date.
-- **What's coming · next 12–24 months** (`refiAhead` in `src/refiWall.js`, facts in `AHEAD_STATIC`): eight forward
-  red-flag tiles, each a number with its *compared to what*: US CRE due 2027 (MBA $652bn, Trepp ≈$733bn); the
-  base-rate reset on 2027's 10-year loans (live 10y Treasury vs its 2017 average, 2.33% — our computation from FRED
-  DGS10 — plus the CMBS 2027 coupon gap, 4.9% vs ≈6.7%); rate expectations (live 2y Treasury vs the Fed funds
-  midpoint and its 3-month change; the Fed's 17 Sep 2026 hike to 3.75–4.00%); CMBS delinquency, shown as
-  backward-looking; the Class A office equity gap (Trepp); Germany's 1.08% loans vs the live Bund and Euro HY;
-  private loans due within 2.5 years (PitchBook); the live neocloud basket's distance from its 1-year high (the
-  equity cushion under GPU-backed loans). CoreWeave's bond and Oracle's CDS are left off the tab: no free feed
-  (Börse Frankfurt, TradingView and Investing.com have no public API). Left bar: red flag / watch / easing.
+- **The impact · 2027–28 maturities, added up** (`refiImpact` in `src/refiWall.js`, sourced constants in `IMPACT` and
+  `ORIG` in `src/data/refiWall.js`): the wall put together rather than listed. Five verdict lines, then a coupon
+  dumbbell and one table:
+  - *How much*: US CRE mortgages due 2027 (MBA $652bn; Trepp ≈$733bn), PE-backed leveraged loans due 2027–28 ($157bn;
+    WSJ/PitchBook, 27 Oct 2026) and private loans due within 2.5 years (PitchBook ≈$117bn) — ≈$926bn, a floor (no 2028
+    CRE total is published; pools may overlap).
+  - *Fixed-rate CRE — the shock is ahead*: extra interest = due × (refinance rate − coupon), 4.9% → ≈6.7% on CMBS loans
+    due 2027 (range from CRED iQ's 5.44% → 6.58% and the live 10y vs its 2017 average); debt cover on an interest-only
+    loan written at 1.5x falls to ≈1.10x, so ≈12% must be paid down to get back to 1.25x (≈$80bn of equity if the pool
+    looked like that — typical levels, not measured); each +25bp on the 10y ≈ +$1.6bn a year.
+  - *Floating-rate PE loans and private credit — the cost is paid, access is the test*: live SOFR vs its 2021 average
+    gives the extra interest already in the bill; the 2028 test is ≈$75bn of loans rated CCC+ or below (≈25% of
+    2028–29), with BofA forecasting leveraged-loan defaults doubling to 4%.
+  - *Rates*: the Fed's moves in the last year (from FRED's target range), the live 2y vs the funds midpoint (positive =
+    hikes priced), and Europe's German CRE coupon (1.08%) vs the live Bund.
+  - *Is it a lot?* Each pool is sized against its market (CRE $652bn = 13% of the $5tn stock and 0.9x all of 2025's
+    $706bn of CRE lending; PE loans 11% of $1.49tn leveraged loans; private credit ≈7% of ≈$1.7tn), and the table says
+    who holds each pool and who pays if it breaks (owner → lender; sponsor → private credit → CLO equity; borrower PIK →
+    fund LPs). A capacity chart puts each gap against the capital that would have to fill it, on one % axis: the
+    ≈$80bn CRE equity gap is ≈3% of US bank equity (live, FDIC via FRED `QBPBSTLKTEQK`) and banks' ≈45% share ≈1.4%;
+    the ≈$75bn of CCC+ PE loans due 2028–29 is ≈100% of US CLOs' whole 7.5% CCC allowance (≈$1tn × 7.5%) — so CLOs,
+    which hold ≈65% of leveraged loans, cannot be the buyer — against 15% of direct-lending and ≈7% of PE dry powder.
+    Holder shares use MBA's 2026 split (2027's is not published); CLO holdings assumed pro rata; dry powder figures
+    are of differing dates and scopes, as labelled.
+  - Dumbbell: each pair is then (hollow) vs now (filled) on one % axis; live rows recompute. Signals line: 10y, 2y vs
+    Fed mid, Euro HY, US HY, CMBS delinquency (lagging) and the neocloud basket. Assumptions sit in the card's ⓘ.
+  CoreWeave's bond and Oracle's CDS are left off the tab: no free feed.
 - **The wall in numbers** (`WALL_CHARTS` in `src/data/refiWall.js`, drawn by `src/components/refi/RefiCharts.jsx`):
   what falls due each year — US commercial and multifamily mortgages 2024–27 (MBA; 2024 with the $659bn scheduled two
   years earlier as a dashed outline, to show how extensions grow a year's bar), European CRE loans (Colliers,
   Authority), hyperscaler bond issuance 2020–24 → 2027F (BofA, Goldman — a borrowing wall, not a maturity wall) and
-  S&P's 2025–29 rated corporate maturities by region. Annual only: free maturity schedules are published by year;
+  PE-backed leveraged loans due 2027–29 against the ≈$60bn typically due two years out in 2023–25 (WSJ/PitchBook).
+  Annual only: free maturity schedules are published by year;
   quarterly or monthly schedules exist only in paid sets (Trepp, PitchBook LCD, S&P Capital IQ). Hatched bars are
   averages we derived or forecasts.
 - **Debt outstanding, quarter by quarter** (live): the whole stock at each quarter's end from 2023 (bars from zero —
@@ -58,6 +77,7 @@ and stress-layer engine; it has no feed or API route of its own.
 | US bank CRE delinquency `DRCRELEXFACBS`; net % of banks tightening CRE standards `SUBLPDRCSN` (quarterly, `period: "Q"`) | Federal Reserve via FRED | PRIMARY |
 | Debt outstanding: US bank CRE loans `CREACBM027SBOG`, US bank loans to non-depository financial institutions `LNFACBM027SBOG` (H.8, monthly); US non-financial corporate debt securities and loans `BCNSDODNS` (Z.1, quarterly) | Federal Reserve via FRED | PRIMARY |
 | Euro-area MFI loans to non-financial corporations `BSI/M.U2.Y.U.A20.A.1.U2.2240.Z01.E` | ECB Data Portal | PRIMARY |
+| Impact card: SOFR `SOFR`, 5y Treasury `DGS5`, US bank equity capital `QBPBSTLKTEQK` (FDIC, quarterly) (plus the Macro tab's 10y, 2y, Fed target range and Bund) | FRED (NY Fed, US Treasury) | PRIMARY |
 | Baskets, equal weight in local currency: US office REITs (BXP VNO SLG), US CRE lenders (BXMT ARI STWD), KRE, European property (VNA.DE AT1.DE LEG.DE SBB-B.ST URW.PA LAND.L), European private-markets managers (ICG.L CVC.AS EQT.ST TKO.PA), Hong Kong property (0017 0012 0016 0101.HK), J-REITs (1343.T), Australian listed private credit (MXT.AX QRI.AX), data-centre landlords US (EQIX DLR) and Asia-Pacific (AJBU.SI DCRU.SI NXT.AX) | Yahoo Finance (Sina fallback for US names) | SECONDARY-reliable |
 
 No new keys: FRED uses the existing `FRED_API_KEY`. The Yahoo tickers could not be checked from the build sandbox

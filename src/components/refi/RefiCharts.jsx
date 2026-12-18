@@ -3,9 +3,8 @@ import Tip from "../macro/Tip.jsx";
 import { InfoTip } from "../macro/SeriesTable.jsx";
 import { C, MONO, SERIF, card, kickerStyle, smallMono, chipBtn, TIER_COLOR } from "../macro/macroStyles.js";
 import { TONE } from "../macro/layerTokens.js";
-import { fmtDate } from "../../macroFormat.js";
 import { WALL_CHARTS, DEBT_STOCK } from "../../data/refiWall.js";
-import { debtQuarters, refiAhead } from "../../refiWall.js";
+import { debtQuarters, refiImpact } from "../../refiWall.js";
 
 // The Refi wall in charts: what falls due each year (static, sourced) and how
 // much is owed, quarter by quarter (live). One hue (validated: #2e6a9e passes
@@ -23,12 +22,12 @@ const money = (ccy, bn) => (Math.abs(bn) >= 1000 ? `${ccy}${(bn / 1000).toFixed(
 const signedMoney = (ccy, bn) => (bn === null ? "—" : Math.round(bn) === 0 ? `${ccy}0bn` : `${bn > 0 ? "+" : "−"}${money(ccy, Math.abs(bn))}`);
 const qLabel = q => `Q${q.qn} ${q.y}`;
 
-function Refs({ refs, fs }) {
+function Refs({ refs, fs, numbered }) {
   return (
     <div style={{ ...smallMono(fs), marginTop: 4, lineHeight: 1.5 }}>
       {refs.map((r, i) => (
         <a key={i} href={r.url} target="_blank" rel="noreferrer" title={`${r.t} · ${r.tier} · ${r.date}`}
-          style={{ color: TIER_COLOR[r.tier] || C.mute, textDecoration: "none", marginRight: 8 }}>[{r.t.split(",")[0].split(":")[0]}·{TIER_SHORT[r.tier]}]</a>
+          style={{ color: TIER_COLOR[r.tier] || C.mute, textDecoration: "none", marginRight: numbered ? 4 : 8, whiteSpace: "nowrap", display: "inline-block" }}>[{numbered ? i + 1 : r.t.split(",")[0].split(":")[0]}·{TIER_SHORT[r.tier]}]</a>
       ))}
     </div>
   );
@@ -234,34 +233,161 @@ export function StockCharts({ S, fs }) {
   );
 }
 
-// ── Ahead: the forward red flags, one tile each ────────────────────────────
-// Left bar: red = a red flag now, amber = watch, green = easing. Live tiles
-// recompute from the feeds; the rest carry their source date.
-export function AheadCard({ S, indicators, fs }) {
-  const tiles = useMemo(() => refiAhead({ S, indicators }), [S, indicators]);
+// ── The impact: the wall added up ─────────────────────────────────────────
+// Not a list of facts: what falls due, the coupon it was written at against
+// what it refinances at now, the extra interest that implies, and what breaks
+// first. Verdict → table (pools, total) → coupon dumbbell → live signals.
+const toneColor = t => (TONE[t] || TONE.na).color;
+const pctAxis = v => `${v}%`;
+
+function Dumbbell({ rows, fs }) {
+  const top = Math.ceil(Math.max(...rows.flatMap(r => [r.then, r.now])) / 2) * 2;
+  const x = v => `${(v / top) * 100}%`;
+  const ticks = Array.from({ length: top / 2 + 1 }, (_, i) => i * 2);
+  return (
+    <div>
+      <div style={{ ...smallMono(fs), marginBottom: 4, display: "flex", gap: 12, flexWrap: "wrap" }}>
+        <span><span style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", border: `2px solid ${HUE}`, background: "#fff", verticalAlign: "-1px" }} /> then: coupon or origination-year average</span>
+        <span><span style={{ display: "inline-block", width: 10, height: 10, borderRadius: "50%", background: HUE, verticalAlign: "-1px" }} /> now: refinance rate or live yield</span>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0,auto) minmax(90px,1fr) auto", columnGap: 8, rowGap: 3, alignItems: "center" }}>
+        {rows.map(r => {
+          const lo = Math.min(r.then, r.now), hi = Math.max(r.then, r.now);
+          return [
+            <div key={r.label + "l"} style={{ fontFamily: SERIF, fontSize: fs(11), color: C.ink, lineHeight: 1.2 }}>
+              {r.label}{r.tier && <span style={{ ...smallMono(fs, TIER_COLOR[r.tier]), marginLeft: 4 }}>{TIER_SHORT[r.tier]}</span>}
+              {r.live && <span style={{ ...smallMono(fs, C.green), marginLeft: 4 }}>● live</span>}
+            </div>,
+            <Tip key={r.label + "t"} underline={false} style={{ position: "relative", height: 20, display: "block" }}
+              tip={{ t: r.label, d: [`${r.thenL}: ${r.then.toFixed(2)}%`, `${r.nowL}: ${r.now.toFixed(2)}%`, `gap ${sgn((r.now - r.then) * 100, 0)}bp`, ...(r.note ? [r.note] : [])] }}>
+              {ticks.map(t => <span key={t} aria-hidden style={{ position: "absolute", left: x(t), top: 0, bottom: 0, borderLeft: `1px solid ${C.line2}` }} />)}
+              <span aria-hidden style={{ position: "absolute", left: x(lo), width: `${((hi - lo) / top) * 100}%`, top: 9, height: 2, background: HUE }} />
+              <span aria-hidden style={{ position: "absolute", left: x(r.then), top: 5, width: 10, height: 10, marginLeft: -5, borderRadius: "50%", border: `2px solid ${HUE}`, background: "#fff", boxSizing: "border-box", boxShadow: "0 0 0 2px #fff" }} />
+              <span aria-hidden style={{ position: "absolute", left: x(r.now), top: 4, width: 12, height: 12, marginLeft: -6, borderRadius: "50%", background: HUE, boxShadow: "0 0 0 2px #fff" }} />
+            </Tip>,
+            <div key={r.label + "v"} style={{ fontFamily: MONO, fontSize: fs(10), color: C.ink, whiteSpace: "nowrap", textAlign: "right" }}>
+              {r.then.toFixed(2)} → {r.now.toFixed(2)} <span style={{ color: C.sub }}>{sgn((r.now - r.then) * 100, 0)}bp</span>
+            </div>,
+          ];
+        })}
+        <div />
+        <div style={{ position: "relative", height: 12 }}>
+          {ticks.map(t => <span key={t} style={{ position: "absolute", left: x(t), transform: "translateX(-50%)", ...smallMono(fs), fontSize: fs(9) }}>{pctAxis(t)}</span>)}
+        </div>
+        <div />
+      </div>
+    </div>
+  );
+}
+
+function ImpactTable({ rows, totalRow, euRow, fs }) {
+  const head = ["Pool · sources (hover)", "Due · compared to what", "Then → now", "Extra interest", "Who holds it", "What breaks first → who pays"];
+  const left = { ...td(fs), textAlign: "left", verticalAlign: "top" };
+  const serif = { ...left, fontFamily: SERIF, fontSize: fs(11.5), color: C.sub, lineHeight: 1.3 };
+  const sub = { ...smallMono(fs), whiteSpace: "normal", marginTop: 2, lineHeight: 1.35 };
+  const row = (r, ital) => (
+    <tr key={r.id}>
+      <td style={{ ...left, boxShadow: `inset 3px 0 0 ${toneColor(r.tone)}`, paddingLeft: 9, fontFamily: SERIF, fontSize: fs(11.5), fontStyle: ital ? "italic" : "normal", minWidth: 140, maxWidth: 190 }}>
+        {r.pool}{r.refs && <Refs refs={r.refs} fs={fs} numbered />}
+      </td>
+      <td style={{ ...left, minWidth: 150, maxWidth: 210 }}><div style={{ whiteSpace: "nowrap", fontWeight: 600 }}>{r.due}</div>{r.vs && <div style={sub}>{r.vs}</div>}</td>
+      <td style={{ ...left, whiteSpace: "nowrap" }}>{r.then} → <b>{r.now}</b><div style={sub}>{r.rate}</div></td>
+      <td style={{ ...left, whiteSpace: "nowrap", fontWeight: 600 }}>{r.extra}</td>
+      <td style={{ ...serif, minWidth: 150, maxWidth: 230 }}>{r.holders || "—"}</td>
+      <td style={{ ...serif, minWidth: 240 }}><span style={{ color: C.ink }}>{r.breaks}</span>{r.payer && <div style={{ marginTop: 3 }}>{r.payer}</div>}</td>
+    </tr>
+  );
+  const t = totalRow;
+  return (
+    <div style={{ overflowX: "auto" }}>
+      <table style={{ borderCollapse: "collapse", width: "100%" }}>
+        <thead><tr>{head.map(h => <th key={h} style={{ ...th(fs), textAlign: "left" }}>{h}</th>)}</tr></thead>
+        <tbody>
+          {rows.map(r => row(r))}
+          <tr style={{ background: C.cream }}>
+            <td style={{ ...left, fontFamily: SERIF, fontSize: fs(11.5), fontWeight: 700, paddingLeft: 9 }}>{t.pool}</td>
+            <td style={left}><div style={{ fontWeight: 700, whiteSpace: "nowrap" }}>{t.due} · 2027–28</div><div style={sub}>{t.vs}</div></td>
+            <td style={left}>—</td>
+            <td style={{ ...left, fontWeight: 700 }}>
+              <div style={{ whiteSpace: "nowrap" }}>+{money("$", t.extraAhead)}/yr ahead</div>
+              {t.extraPaid !== null && <div style={{ whiteSpace: "nowrap", fontWeight: 400, color: C.sub }}>+{money("$", t.extraPaid)}/yr paid</div>}
+            </td>
+            <td style={serif}>—</td>
+            <td style={{ ...serif, color: C.ink }}>≈{money("$", t.equity)} of CRE equity to find + ≈{money("$", t.ccc)} of CCC+ loans to roll — see the capacity chart</td>
+          </tr>
+          {euRow && row(euRow, true)}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// Each gap as a share of the capital that would have to fill it: one % axis,
+// so a 3% row and a 100% row read on the same scale.
+function Capacity({ rows, fs }) {
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(80px,0.8fr) auto", columnGap: 8, rowGap: 4, alignItems: "center" }}>
+      {rows.map((r, i) => [
+        <div key={i + "l"} style={{ fontFamily: SERIF, fontSize: fs(11), color: C.ink, lineHeight: 1.2 }}>
+          {r.gap} <span style={{ color: C.sub }}>÷ {r.vs}</span>
+          <span style={{ ...smallMono(fs, TIER_COLOR[r.tier]), marginLeft: 4 }}>{TIER_SHORT[r.tier]}</span>
+          {r.live && <span style={{ ...smallMono(fs, C.green), marginLeft: 4 }}>● live</span>}
+        </div>,
+        <Tip key={i + "b"} underline={false} tip={{ t: `${r.gap} ÷ ${r.vs} = ${r.pct.toFixed(1)}%`, d: r.note }}
+          style={{ position: "relative", height: 14, display: "block", background: C.line2, borderRadius: 4 }}>
+          <span aria-hidden style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${Math.min(100, Math.max(r.pct, 0.8))}%`, background: HUE, borderRadius: 4 }} />
+        </Tip>,
+        <div key={i + "v"} style={{ fontFamily: MONO, fontSize: fs(10), color: C.ink, fontWeight: r.pct >= 50 ? 700 : 400, textAlign: "right", whiteSpace: "nowrap" }}>{r.pct < 10 ? r.pct.toFixed(1) : Math.round(r.pct)}%</div>,
+      ])}
+      <div />
+      <div style={{ display: "flex", justifyContent: "space-between", ...smallMono(fs), fontSize: fs(9) }}><span>0%</span><span>50%</span><span>100%</span></div>
+      <div />
+    </div>
+  );
+}
+
+export function ImpactCard({ S, indicators, today, fs }) {
+  const d = useMemo(() => refiImpact({ S, indicators, today }), [S, indicators, today]);
   return (
     <div style={{ ...card, padding: "12px 14px", marginBottom: 14 }}>
-      <div style={{ ...kickerStyle(fs), marginBottom: 8 }}>WHAT'S COMING · NEXT 12–24 MONTHS<InfoTip tip={{ t: "Forward red flags",
-        d: ["What falls due, the rate it refinances at, and what the market expects rates to do — the readings that lead defaults, not the ones that follow them",
-          "Delinquency and non-accruals are shown for perspective: they count loans that have already failed",
-          "● live tiles recompute from the feeds (Treasury, Fed, Bundesbank, ICE BofA via FRED); the rest carry their source date"],
-        r: "Left bar: red = a red flag now, amber = watch, green = easing. The base-rate reset uses calendar-year average Treasury yields for the origination year (our computation) — the loan's spread comes on top." }} /></div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(300px,100%),1fr))", gap: 8 }}>
-        {tiles.map(t => {
-          const tone = TONE[t.tone] || TONE.na;
-          return (
-            <div key={t.id} style={{ border: `1px solid ${C.line}`, boxShadow: `inset 3px 0 0 ${tone.color}`, borderRadius: 6, padding: "7px 9px 7px 11px", minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 6, alignItems: "baseline" }}>
-                <span style={{ ...smallMono(fs, C.sub), letterSpacing: "0.04em" }}>{t.label}</span>
-                <span style={{ ...smallMono(fs, t.live ? C.green : C.faint), whiteSpace: "nowrap" }}>{t.live ? "● live" : t.asOf ? fmtDate(t.asOf) : ""}</span>
-              </div>
-              <div style={{ fontFamily: MONO, fontSize: fs(16), color: C.ink, fontWeight: 600, lineHeight: 1.2 }}>{t.value}</div>
-              <div style={{ fontFamily: SERIF, fontSize: fs(11.5), color: C.sub, lineHeight: 1.35 }}>{t.vs}</div>
-              {t.flag && <div style={{ fontFamily: SERIF, fontSize: fs(11.5), color: C.ink, lineHeight: 1.35 }}><span style={{ color: tone.color }}>▸</span> {t.flag}</div>}
-              <div style={{ marginTop: "auto" }}><Refs refs={t.refs} fs={fs} /></div>
-            </div>
-          );
-        })}
+      <div style={{ ...kickerStyle(fs), marginBottom: 6 }}>THE IMPACT · 2027–28 MATURITIES, ADDED UP<InfoTip tip={{ t: "How the impact is computed",
+        d: ["Extra interest = amount due × (refinance rate − coupon). Fixed-rate CRE pays it at refinancing; floating loans already pay it, so for them the question is access, not cost",
+          "Debt cover after refinancing = 1.5x × old coupon ÷ new rate (interest-only loan, income unchanged). Paydown = the share of the loan to repay to get back to 1.25x",
+          ...d.assume],
+        r: "Left bar: red = breaks first, amber = watch. ● live inputs recompute from the feeds (Treasury, Fed, SOFR, Bundesbank via FRED/ECB); the rest are sourced constants — hover the source tags for date and tier." }} /></div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(440px,100%),1fr))", gap: 14, alignItems: "start", marginBottom: 10 }}>
+        <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "grid", gap: 4 }}>
+          {d.verdict.map(v => (
+            <li key={v.h} style={{ fontFamily: SERIF, fontSize: fs(12), color: C.sub, lineHeight: 1.4, paddingLeft: 12, position: "relative" }}>
+              <span aria-hidden style={{ position: "absolute", left: 0, color: v.tone ? toneColor(v.tone) : C.ink }}>▸</span>
+              <b style={{ color: C.ink }}>{v.h}.</b> {v.t}
+            </li>
+          ))}
+        </ul>
+        <div style={{ ...cellBox, padding: "8px 10px" }}>
+          <div style={{ fontFamily: SERIF, fontSize: fs(13), color: C.ink, fontWeight: 600 }}>The coupon gap: written then, refinanced now</div>
+          <div style={{ ...smallMono(fs), marginBottom: 4 }}>% · each 100bp of gap = $1 a year more interest per $100 of loan</div>
+          <Dumbbell rows={d.dumbbell} fs={fs} />
+          <div style={{ fontFamily: SERIF, fontSize: fs(13), color: C.ink, fontWeight: 600, marginTop: 12 }}>Is it a lot? Each gap against the capital that has to fill it</div>
+          <div style={{ ...smallMono(fs), marginBottom: 4 }}>% of that capital · 100% = the gap uses all of it · hover for what each comparison means</div>
+          <Capacity rows={d.capacity} fs={fs} />
+        </div>
+      </div>
+
+      <div style={{ ...cellBox, padding: "8px 10px" }}>
+        <div style={{ fontFamily: SERIF, fontSize: fs(13), color: C.ink, fontWeight: 600 }}>Who refinances, at what cost</div>
+        <div style={{ ...smallMono(fs), marginBottom: 4 }}>US pools due 2027–28, then Europe for scale · each sized against its market · extra interest = amount due × (now − then), per year: fixed loans pay it at refinancing, floating loans already pay it</div>
+        <ImpactTable rows={d.rows} totalRow={d.totalRow} euRow={d.euRow} fs={fs} />
+      </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", marginTop: 8, paddingTop: 6, borderTop: `1px solid ${C.line2}`, alignItems: "baseline" }}>
+        <span style={{ ...smallMono(fs, C.sub), letterSpacing: "0.04em" }}>SIGNALS</span>
+        {d.signals.map(g => (
+          <span key={g.k} style={{ fontFamily: MONO, fontSize: fs(10), color: C.sub, whiteSpace: "nowrap" }}>
+            {g.k} <b style={{ color: g.tone ? toneColor(g.tone) : C.ink }}>{g.v}</b> <span style={{ color: C.mute }}>{g.n}</span>
+          </span>
+        ))}
       </div>
     </div>
   );
