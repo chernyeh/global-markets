@@ -21,8 +21,9 @@
 //                                     and on the days of the 52-week price high and low (Yahoo daily NAV series, 12 h)
 //   GET    ?kind=val&symbols=A,B      the ETFs' P/E history: World PE Ratio's month-ends (gm_kv "val_wpr") extended by
 //                                     the app's own daily record (gm_kv "val_hist"), both kept by /api/alerts (4 h)
-//   GET    ?kind=phist&symbols=A,B    stocks' trailing P/E and P/B over ~3–4 years, rebuilt from reported earnings and book
-//                                     per share and weekly closes (api/_phist.js, src/stockValuation.js; max 25 a call, 12 h)
+//   GET    ?kind=phist&symbols=A,B    stocks' trailing P/E, P/B, EV multiples, FCF and payout yields, tangible book and ROE over
+//                                     ~3–4 years, rebuilt from reported accounts and weekly closes (api/_phist.js,
+//                                     src/stockValuation.js; max 25 a call, 12 h; v= only steps past an older CDN copy)
 //   GET    ?kind=news&t=&n=&l=&ls=&a=&x=  Google News for one name, English + home-market language, filtered to headlines naming it (30 min)
 //   GET    ?kind=lookup&symbol=       name and currency for a ticker (add form)
 
