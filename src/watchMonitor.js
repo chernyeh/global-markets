@@ -72,7 +72,7 @@ async function fetchPriceHistories(syms) {
   for (let i = 0; i < syms.length; i += 12) {
     const chunk = syms.slice(i, i + 12);
     try {
-      const r = await fetch(`/api/watch?kind=phist&symbols=${encodeURIComponent(chunk.join(","))}`);
+      const r = await fetch(`/api/watch?kind=phist&v=2&symbols=${encodeURIComponent(chunk.join(","))}`);
       const j = await r.json();
       for (const t of chunk) out[t] = j.phist?.[t] ? { ...j.phist[t], at: Date.now() } : { err: j.errors?.[t] || j.error || "no data", at: Date.now() };
     } catch { /* tried again on the next refresh */ }
