@@ -88,7 +88,7 @@ function ChangeCell({ r, fs }) {
     <Tip tip={tip} underline={false}>
       <span style={{ display: "flex", gap: 6, overflow: "hidden", whiteSpace: "nowrap" }}>
         {shown.map((e, i) => (
-          <span key={i} style={{ fontFamily: MONO, fontSize: fs(9.5), color: dirColor(e.dir), overflow: "hidden", textOverflow: "ellipsis" }}>
+          <span key={i} style={{ fontFamily: MONO, fontSize: fs(10), color: dirColor(e.dir), overflow: "hidden", textOverflow: "ellipsis" }}>
             {arrow(e.dir)} {e.cat === "R10" ? "R10" : (CHANGE_CATS[e.cat]?.label || e.cat).split(" ")[0]} {fmtDay(e.d)}{e.conf ? " ✓" : ""}
           </span>
         ))}
@@ -105,7 +105,7 @@ function MacroCell({ r, fs }) {
     r: `${r.drvSrc === "yours" ? "Set by you." : "Default for the sector — set your own in the row."} ${DRIVER_STATUS[d.status]?.tip || ""}` };
   return (
     <Tip tip={tip} underline={false}>
-      <span style={{ fontFamily: MONO, fontSize: fs(9.5), color: statusColor(d.status), whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", display: "block" }}>
+      <span style={{ fontFamily: MONO, fontSize: fs(10), color: statusColor(d.status), whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", display: "block" }}>
         {fmtDrv(d)} {DRIVER_STATUS[d.status]?.label}{r.macro.length > 1 ? ` +${r.macro.length - 1}` : ""}
       </span>
     </Tip>
@@ -139,8 +139,8 @@ function Row({ r, fs, cols, open, onToggle, today }) {
         <span style={{ fontFamily: SERIF, fontSize: fs(12.5), color: C.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }} title={`${r.name}${r.nl && r.nl !== r.name ? ` · ${r.nl}` : ""} · ${r.sec || ""}`}>{r.name}</span>
         <span style={{ ...smallMono(fs), whiteSpace: "nowrap" }}>{r.t}</span>
         {r.m === "JP" && r.nl && r.nl !== r.name && <span style={{ ...smallMono(fs, C.sub), whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.nl}</span>}
-        {r.held && <span style={{ fontFamily: MONO, fontSize: fs(8), fontWeight: 600, color: C.green, border: `1px solid ${C.green}66`, borderRadius: 3, padding: "0 3px", lineHeight: 1.3 }}>H</span>}
-        {r.own && !r.held && <span style={{ fontFamily: MONO, fontSize: fs(8), fontWeight: 600, color: C.blue, border: `1px solid ${C.blue}66`, borderRadius: 3, padding: "0 3px", lineHeight: 1.3 }}>W</span>}
+        {r.held && <span style={{ fontFamily: MONO, fontSize: fs(10), fontWeight: 600, color: C.green, border: `1px solid ${C.green}66`, borderRadius: 3, padding: "0 3px", lineHeight: 1.3 }}>H</span>}
+        {r.own && !r.held && <span style={{ fontFamily: MONO, fontSize: fs(10), fontWeight: 600, color: C.blue, border: `1px solid ${C.blue}66`, borderRadius: 3, padding: "0 3px", lineHeight: 1.3 }}>W</span>}
         {r.trim && <Tip underline={false} tip={{ t: "Trim prompt", d: r.trim.why, r: "Near a 52-week high with a change for the worse: re-underwrite the position." }}><span style={{ ...smallMono(fs, C.amber), fontWeight: 700 }}>trim?</span></Tip>}
       </span>
       <span role="cell" style={{ fontFamily: MONO, fontSize: fs(10.5), textAlign: "right", color: C.ink }}><Tip underline={false} tip={s ? `${s.ccy || ""} ${fmtPx(s.last)} · ${s.lastDate}` : "no price"}>{s ? fmtPx(s.last) : "—"}</Tip></span>
@@ -156,15 +156,15 @@ function Row({ r, fs, cols, open, onToggle, today }) {
       <span role="cell" style={{ whiteSpace: "nowrap" }}>
         {r.removed ? (
           <Tip underline={false} tip={{ t: "Removed by you", d: `${r.hide.at ? `On ${fmtDay(r.hide.at)}` : ""}${r.hide.why ? ` — ${r.hide.why}` : ""}`, r: "It comes back by itself when a new change of materiality 2+ is dated after that day. Open the row to restore it." }}>
-            <span style={{ fontFamily: MONO, fontSize: fs(8.5), fontWeight: 700, letterSpacing: "0.06em", color: C.mute, border: `1px solid ${C.line}`, borderRadius: 3, padding: "1px 5px" }}>REMOVED</span>
+            <span style={{ fontFamily: MONO, fontSize: fs(10), fontWeight: 700, letterSpacing: "0.06em", color: C.mute, border: `1px solid ${C.line}`, borderRadius: 3, padding: "1px 5px" }}>REMOVED</span>
           </Tip>
         ) : T.label && <Tip underline={false} tip={{ t: `${T.label.toLowerCase()}${r.pin ? " — put here by you" : ""}`, d: r.missing?.length ? r.missing : r.why ? [r.why] : [T.tip],
           r: r.pin ? `You moved it here${r.pin.at ? ` on ${fmtDay(r.pin.at)}` : ""}${r.pin.why ? ` (${r.pin.why})` : ""}. The gates alone say: ${r.gate === "none" ? "not in the pool" : r.gate}.` : null }}>
-          <span style={{ fontFamily: MONO, fontSize: fs(8.5), fontWeight: 700, letterSpacing: "0.06em", color: T.color, background: T.bg, border: `1px ${r.pin ? "dashed" : "solid"} ${T.color}${r.pin ? "99" : "44"}`, borderRadius: 3, padding: "1px 5px" }}>{T.label}{r.pin ? " · YOU" : ""}</span>
+          <span style={{ fontFamily: MONO, fontSize: fs(10), fontWeight: 700, letterSpacing: "0.06em", color: T.color, background: T.bg, border: `1px ${r.pin ? "dashed" : "solid"} ${T.color}${r.pin ? "99" : "44"}`, borderRadius: 3, padding: "1px 5px" }}>{T.label}{r.pin ? " · YOU" : ""}</span>
         </Tip>}
         {r.back && <Tip underline={false} tip={`Back on the radar: a new change is dated after you removed it on ${fmtDay(r.hide.at)}.`}><span style={{ ...smallMono(fs, C.amber), fontWeight: 700, marginLeft: 4 }}>back</span></Tip>}
       </span>
-      <span role="cell" style={{ fontFamily: MONO, fontSize: fs(9.5), color: r.overdue ? C.red : r.dec ? C.sub : C.ink, fontWeight: r.overdue ? 700 : 400, whiteSpace: "nowrap" }}>
+      <span role="cell" style={{ fontFamily: MONO, fontSize: fs(10), color: r.overdue ? C.red : r.dec ? C.sub : C.ink, fontWeight: r.overdue ? 700 : 400, whiteSpace: "nowrap" }}>
         {decLabel}{r.overdue && r.due && r.due < today && !r.dec ? " !" : ""}
       </span>
     </div>
@@ -173,7 +173,7 @@ function Row({ r, fs, cols, open, onToggle, today }) {
 
 export default function RadarBoard({ R, w, m, today }) {
   const fs = useFs();
-  const { cols, minW } = useMemo(() => layout(fs(100) / 100), [fs]);
+  const { cols, minW } = useMemo(() => layout(Math.max(1, fs(100) / 100)), [fs]);
   const [view, setView] = useState("radar");
   const [mkt, setMkt] = useState("all");
   const [search, setSearch] = useState("");
@@ -224,7 +224,7 @@ export default function RadarBoard({ R, w, m, today }) {
           <div role="row" style={{ display: "grid", gridTemplateColumns: cols, gap: GAP, padding: "0 0 3px", borderBottom: `1px solid ${C.line2}` }}>
             {HEAD.map(h => (
               <span key={h.k} role="columnheader" aria-sort={sort.k === h.k ? (sort.dir > 0 ? "ascending" : "descending") : undefined} onClick={() => headClick(h.k)}
-                style={{ ...smallMono(fs, sort.k === h.k ? C.ink : C.faint), fontSize: fs(8), letterSpacing: "0.06em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0,
+                style={{ ...smallMono(fs, sort.k === h.k ? C.ink : C.faint), fontSize: fs(10), letterSpacing: "0.06em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0,
                   textAlign: h.right ? "right" : h.center ? "center" : "left", cursor: "default", fontWeight: sort.k === h.k ? 700 : 400 }}>
                 <Tip tip={h.tip} underline={false}>{h.label}{sort.k === h.k ? (sort.dir > 0 ? " ↑" : " ↓") : ""}</Tip>
               </span>

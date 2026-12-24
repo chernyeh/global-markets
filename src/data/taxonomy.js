@@ -232,12 +232,12 @@ export const TOPIC_PRESETS = [
 //   unit "bp" — the quote is a yield in percent; the move is shown in basis points.
 //   upOnly    — only a rise counts (a falling VIX is not news).
 export const MARKET_GAUGES = [
-  { sym:"BZ=F",     label:"Brent",   unit:"pct", threshold:3,   topics:["oil"] },
-  { sym:"^TNX",     label:"UST 10y", unit:"bp",  threshold:10,  topics:["rates"] },
-  { sym:"^VIX",     label:"VIX",     unit:"pct", threshold:15,  topics:["geo"], upOnly:true },
-  { sym:"JPY=X",    label:"USD/JPY", unit:"pct", threshold:1,   topics:["fx","japan"] },
-  { sym:"DX-Y.NYB", label:"DXY",     unit:"pct", threshold:0.8, topics:["fx"] },
-  { sym:"^SOX",     label:"SOX",     unit:"pct", threshold:3,   topics:["semis"] },
-  { sym:"HYG",      label:"HY credit", unit:"pct", threshold:1, topics:["credit"] },
-  { sym:"^HSCE",    label:"HSCEI",   unit:"pct", threshold:3,   topics:["china"] },
+  { id:"brent",  label:"Brent",   unit:"pct", threshold:3,   topics:["oil"] },
+  { id:"ust10y", label:"UST 10y", unit:"bp",  threshold:10,  topics:["rates"] },
+  { id:"vix",    label:"VIX",     unit:"pct", threshold:15,  topics:["geo"], upOnly:true },
+  { id:"usdjpy", label:"USD/JPY", unit:"pct", threshold:1,   topics:["fx","japan"] },
+  { id:"dxy",    label:"DXY",     unit:"pct", threshold:0.8, topics:["fx"] },
+  { id:"sox",    label:"SOX",     unit:"pct", threshold:3,   topics:["semis"] },
+  { id:"hyg",    label:"HY credit", unit:"pct", threshold:1, topics:["credit"] },
+  { id:"hscei",  label:"HSCEI",   unit:"pct", threshold:3,   topics:["china"] },
 ];

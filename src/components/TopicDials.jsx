@@ -47,16 +47,16 @@ const CSS = `
   .gm-dial-btn:focus-visible{outline:1px solid ${RED};outline-offset:1px;border-radius:2px}
   .gm-focus-row:hover{background:#fdfbf7}
   .gm-focus-chip{border:none;background:none;padding:0;cursor:pointer;display:inline-flex;align-items:center;gap:4px;font-family:${MONO};font-size:10px;white-space:nowrap}
-  .gm-dial-timer{border:none;background:none;padding:0 2px;margin:0;cursor:pointer;font-family:${MONO};font-size:9px;width:28px;text-align:right;flex-shrink:0;height:22px;border-radius:2px}
+  .gm-dial-timer{border:none;background:none;padding:0 2px;margin:0;cursor:pointer;font-family:${MONO};font-size:10px;width:28px;text-align:right;flex-shrink:0;height:22px;border-radius:2px}
   .gm-dial-timer:hover{background:#f0ebe0}
   .gm-dial-timer:focus-visible{outline:1px solid ${RED};outline-offset:1px}
-  .gm-view-seg{border:1px solid #ddd;background:#fff;color:#888;font-family:${MONO};font-size:9px;padding:2px 7px;cursor:pointer;transition:all 0.15s}
+  .gm-view-seg{border:1px solid #ddd;background:#fff;color:#888;font-family:${MONO};font-size:10px;padding:2px 7px;cursor:pointer;transition:all 0.15s}
   .gm-view-seg[aria-pressed="true"]{border-color:${RED};background:${RED};color:#fff}
-  .gm-link{border:none;background:none;padding:0;cursor:pointer;font-family:${MONO};font-size:9px;text-decoration:underline dotted;text-underline-offset:2px}
-  .gm-preset{border:1px solid #ddd;background:#fff;color:#777;font-family:${MONO};font-size:9px;padding:2px 7px;border-radius:3px;cursor:pointer;white-space:nowrap;transition:all 0.15s}
+  .gm-link{border:none;background:none;padding:0;cursor:pointer;font-family:${MONO};font-size:10px;text-decoration:underline dotted;text-underline-offset:2px}
+  .gm-preset{border:1px solid #ddd;background:#fff;color:#777;font-family:${MONO};font-size:10px;padding:2px 7px;border-radius:3px;cursor:pointer;white-space:nowrap;transition:all 0.15s}
   .gm-preset:hover{border-color:${RED};color:${RED}}
   .gm-preset[aria-pressed="true"]{border-color:${RED};background:${RED};color:#fff}
-  .gm-rm{border:none;background:none;padding:0 0 0 6px;cursor:pointer;font-family:${MONO};font-size:9px;color:#bbb;opacity:0;transition:opacity 0.15s}
+  .gm-rm{border:none;background:none;padding:0 0 0 6px;cursor:pointer;font-family:${MONO};font-size:10px;color:#bbb;opacity:0;transition:opacity 0.15s}
   .gm-focus-row:hover .gm-rm,.gm-rm:focus-visible{opacity:1}
   .gm-rm:hover{color:${RED}}
   .gm-add-input{border:none;border-bottom:1px solid #ddd5c6;background:transparent;font-family:${MONO};font-size:10px;color:#1a1a1a;padding:3px 0;flex:1;min-width:0;outline:none}
@@ -67,7 +67,7 @@ const CSS = `
 
 // Static mini meter for the collapsed strip.
 function LevelGlyph({ level }) {
-  if (level === "mute") return <span style={{ fontFamily: MONO, fontSize: 9, color: "#aaa" }}>✕</span>;
+  if (level === "mute") return <span style={{ fontFamily: MONO, fontSize: 10, color: "#aaa" }}>✕</span>;
   const n = BAR_LEVELS.findIndex(l => l.id === level) + 1;
   return (
     <span aria-hidden style={{ display: "inline-flex", alignItems: "flex-end", gap: 1, height: 9 }}>
@@ -110,7 +110,7 @@ function Dial({ topic, level, onChange }) {
             background: i < n ? FILL[shown] : TRACK }} />
         </button>
       ))}
-      <span style={{ fontFamily: MONO, fontSize: 9, width: 40, textAlign: "right",
+      <span style={{ fontFamily: MONO, fontSize: 10, width: 40, textAlign: "right",
         color: shown === "neutral" ? "#bbb" : shown === "mute" ? "#aaa" : shown === "down" ? "#6f8ea3" : RED,
         fontWeight: shown === "focus" ? 600 : 400 }}>
         {DIAL_MAP[shown].label.toLowerCase()}
@@ -143,8 +143,8 @@ const GRID_COLS = "repeat(auto-fit,minmax(min(300px,100%),1fr))";
 function GroupHead({ label, note }) {
   return (
     <div style={{ display: "flex", alignItems: "baseline", gap: 10, borderBottom: "1px solid #efe9dd", paddingBottom: 3, marginBottom: 2 }}>
-      <span style={{ fontFamily: MONO, fontSize: 9, color: "#aaa", letterSpacing: "0.1em", textTransform: "uppercase", whiteSpace: "nowrap", flexShrink: 0 }}>{label}</span>
-      {note && <span style={{ fontFamily: MONO, fontSize: 9, color: "#bbb", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>{note}</span>}
+      <span style={{ fontFamily: MONO, fontSize: 10, color: "#aaa", letterSpacing: "0.1em", textTransform: "uppercase", whiteSpace: "nowrap", flexShrink: 0 }}>{label}</span>
+      {note && <span style={{ fontFamily: MONO, fontSize: 10, color: "#bbb", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>{note}</span>}
     </div>
   );
 }
@@ -202,7 +202,7 @@ export default function TopicDials({ dials, onChange, counts, windowHours, muted
           textDecoration: l === "mute" ? "line-through" : "none", textDecorationColor: "#ccc" }}>
           {t.label}
           <span title={`${c} headline${c === 1 ? "" : "s"} in the last ${windowHours}h`}
-            style={{ fontFamily: MONO, fontSize: 9, color: c ? "#999" : "#ccc", marginLeft: 6, fontWeight: 400 }}>{c}</span>
+            style={{ fontFamily: MONO, fontSize: 10, color: c ? "#999" : "#ccc", marginLeft: 6, fontWeight: 400 }}>{c}</span>
           {live.length > 0 && (
             <span title={`Live: ${live.join(" · ")}`} aria-label={`Live: ${live.join(", ")}`}
               style={{ fontFamily: MONO, fontSize: 10, color: AMBER, marginLeft: 3, fontWeight: 600 }}>↑</span>
@@ -226,15 +226,15 @@ export default function TopicDials({ dials, onChange, counts, windowHours, muted
 
       {/* Collapsed strip */}
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", minHeight: 20 }}>
-        <span style={{ fontFamily: MONO, fontSize: 9, color: "#888", letterSpacing: "0.08em" }}>FOCUS</span>
+        <span style={{ fontFamily: MONO, fontSize: 10, color: "#888", letterSpacing: "0.08em" }}>FOCUS</span>
         {activePreset && (
           <button type="button" className="gm-focus-chip" onClick={() => setOpen(true)} title={`Preset: ${activePreset.label}`}
-            style={{ color: "#555", fontSize: 9, border: "1px solid #ddd", borderRadius: 3, padding: "1px 6px" }}>
+            style={{ color: "#555", fontSize: 10, border: "1px solid #ddd", borderRadius: 3, padding: "1px 6px" }}>
             {activePreset.short}
           </button>
         )}
         {active.length === 0 ? (
-          <span style={{ fontFamily: MONO, fontSize: 9, color: "#aaa" }}>balanced — all topics at default weight</span>
+          <span style={{ fontFamily: MONO, fontSize: 10, color: "#aaa" }}>balanced — all topics at default weight</span>
         ) : (
           <>
             {active.slice(0, MAX_CHIPS).map(t => {
@@ -248,7 +248,7 @@ export default function TopicDials({ dials, onChange, counts, windowHours, muted
                     textDecoration: l === "mute" ? "line-through" : "none", textDecorationColor: "#ccc" }}>
                   <LevelGlyph level={l} /> {t.label}
                   {left !== null && left < 24 * 3600000 && (
-                    <span style={{ color: left < 12 * 3600000 ? AMBER : "#aaa", fontWeight: 400, fontSize: 9 }}>· {fmtLeft(left)}</span>
+                    <span style={{ color: left < 12 * 3600000 ? AMBER : "#aaa", fontWeight: 400, fontSize: 10 }}>· {fmtLeft(left)}</span>
                   )}
                 </button>
               );
@@ -261,7 +261,7 @@ export default function TopicDials({ dials, onChange, counts, windowHours, muted
           </>
         )}
         {!neutralView && mutedCount > 0 && (
-          <span style={{ fontFamily: MONO, fontSize: 9, color: "#aaa", whiteSpace: "nowrap" }}>
+          <span style={{ fontFamily: MONO, fontSize: 10, color: "#aaa", whiteSpace: "nowrap" }}>
             · {mutedCount} hidden{" "}
             <button type="button" className="gm-link" onClick={() => setShowMuted(v => !v)} style={{ color: RED }}>
               {showMuted ? "hide" : "show"}
@@ -279,7 +279,7 @@ export default function TopicDials({ dials, onChange, counts, windowHours, muted
             </span>
           )}
           <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
-            style={{ fontFamily: MONO, fontSize: 9, padding: "2px 8px", borderRadius: 3, cursor: "pointer",
+            style={{ fontFamily: MONO, fontSize: 10, padding: "2px 8px", borderRadius: 3, cursor: "pointer",
               border: open ? `1px solid ${RED}` : "1px solid #ddd", background: open ? "#fdecea" : "#fff",
               color: open ? RED : "#888", transition: "all 0.15s" }}>
             {open ? "done ▴" : "tune ▾"}
@@ -290,7 +290,7 @@ export default function TopicDials({ dials, onChange, counts, windowHours, muted
       {/* Status line — only when there is something to say; kept off the strip
           so the chips don't reflow around transient notes */}
       {(neutralView || lapsedLabels.length > 0 || suggestions.length > 0) && (
-        <div style={{ display: "flex", flexWrap: "wrap", columnGap: 16, rowGap: 2, marginTop: 4, fontFamily: MONO, fontSize: 9, lineHeight: 1.6 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", columnGap: 16, rowGap: 2, marginTop: 4, fontFamily: MONO, fontSize: 10, lineHeight: 1.6 }}>
           {suggestions.length > 0 && (
             <span role="status" style={{ fontFamily: MONO, color: AMBER }}
               title="Suggested because coverage of the topic has surged against earlier headlines, or its market gauge moved sharply. Nothing changes until you click.">
@@ -337,7 +337,7 @@ export default function TopicDials({ dials, onChange, counts, windowHours, muted
           {/* Top band: presets, then today's tape */}
           <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", columnGap: 12, rowGap: 6, alignItems: "start",
             paddingBottom: 8, marginBottom: 8, borderBottom: "1px solid #efe9dd" }}>
-            <span style={{ fontFamily: MONO, fontSize: 9, color: "#aaa", letterSpacing: "0.1em", alignSelf: "start", paddingTop: 4 }}>PRESETS</span>
+            <span style={{ fontFamily: MONO, fontSize: 10, color: "#aaa", letterSpacing: "0.1em", alignSelf: "start", paddingTop: 4 }}>PRESETS</span>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 4, alignItems: "center" }}>
               {TOPIC_PRESETS.map(p => (
                 <button key={p.id} type="button" className="gm-preset" aria-pressed={activePreset?.id === p.id}
@@ -350,14 +350,14 @@ export default function TopicDials({ dials, onChange, counts, windowHours, muted
                 <button type="button" className="gm-link" onClick={onUndoPreset} style={{ color: "#888", marginLeft: 4 }}>undo preset</button>
               )}
             </div>
-            <span style={{ fontFamily: MONO, fontSize: 9, color: "#aaa", letterSpacing: "0.1em", alignSelf: "start", paddingTop: 1 }}
-              title="Latest daily move in each gauge vs the previous close. A move past its threshold suggests the topic.">TAPE</span>
-            <div style={{ display: "flex", flexWrap: "wrap", columnGap: 12, rowGap: 2, fontFamily: MONO, fontSize: 9, color: "#888" }}>
+            <span style={{ fontFamily: MONO, fontSize: 10, color: "#aaa", letterSpacing: "0.1em", alignSelf: "start", paddingTop: 1 }}
+              title="Latest daily move in each gauge vs the previous close, from the Macro page's data. A move past its threshold suggests the topic.">TAPE</span>
+            <div style={{ display: "flex", flexWrap: "wrap", columnGap: 12, rowGap: 2, fontFamily: MONO, fontSize: 10, color: "#888" }}>
               {gaugeStatus === "idle" ? <span style={{ fontFamily: MONO, color: "#bbb" }}>loading…</span>
-                : gaugeStatus === "unavailable" ? <span style={{ fontFamily: MONO, color: "#bbb" }}>market data unavailable — coverage signals still work</span>
+                : gaugeStatus === "unavailable" ? <span style={{ fontFamily: MONO, color: "#bbb" }}>prices not loaded yet — coverage signals still work</span>
                 : gauges.map(g => (
-                  <span key={g.sym} style={{ fontFamily: MONO, whiteSpace: "nowrap", color: g.result?.triggered ? AMBER : "#888", fontWeight: g.result?.triggered ? 600 : 400 }}
-                    title={g.result ? `${g.label} ${g.result.text} — threshold ${g.upOnly ? "+" : "±"}${g.threshold}${g.unit === "bp" ? "bp" : "%"} → ${g.topics.map(labelOf).join(", ")}` : `${g.label}: no data`}>
+                  <span key={g.id} style={{ fontFamily: MONO, whiteSpace: "nowrap", color: g.result?.triggered ? AMBER : "#888", fontWeight: g.result?.triggered ? 600 : 400 }}
+                    title={g.result ? `${g.label} ${g.result.text} on ${g.result.date} — threshold ${g.upOnly ? "+" : "±"}${g.threshold}${g.unit === "bp" ? "bp" : "%"} → ${g.topics.map(labelOf).join(", ")}` : `${g.label}: no data`}>
                     {g.label} <span style={{ fontFamily: MONO, color: g.result ? undefined : "#ccc" }}>{g.result ? g.result.text : "—"}</span>
                     {g.result?.triggered && <span style={{ fontFamily: MONO, fontWeight: 400 }}> → {g.topics.map(labelOf).join(", ")}</span>}
                   </span>
@@ -395,11 +395,11 @@ export default function TopicDials({ dials, onChange, counts, windowHours, muted
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 8, paddingTop: 6, borderTop: "1px solid #efe9dd" }}>
-            <span style={{ fontFamily: MONO, fontSize: 9, color: "#999", lineHeight: 1.5 }}>
+            <span style={{ fontFamily: MONO, fontSize: 10, color: "#999", lineHeight: 1.5 }}>
               Up ×1.5 · Focus ×2 and up to {MAX_PER_SOURCE_FOCUS} stories per source (vs {MAX_PER_SOURCE}) · Up/Focus fade after {DECAY_H}h — click the timer to pin ∞ · ✕ hides the topic · <span style={{ fontFamily: MONO, color: AMBER }}>↑</span> live: coverage ≥{SURGE_RATIO}× earlier headlines{!surgeReady ? " (needs more stored headlines)" : ""} or a big gauge move · also steers the briefs · counts = last {windowHours}h
             </span>
             <button type="button" disabled={!active.length} onClick={() => onChange({})}
-              style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, padding: "2px 8px", borderRadius: 3,
+              style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 10, padding: "2px 8px", borderRadius: 3,
                 border: "1px solid #ddd", background: "#fff", color: active.length ? "#555" : "#ccc",
                 cursor: active.length ? "pointer" : "not-allowed" }}>
               reset all

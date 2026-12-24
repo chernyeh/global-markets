@@ -8,7 +8,7 @@ import { arrow, dirColor, fmtDrv, statusColor } from "./radarFormat.js";
 
 const KV = ({ k, v, fs, tip, tone }) => (
   <div style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "2px 0", borderBottom: `1px solid ${C.line2}` }}>
-    <span style={{ fontFamily: MONO, fontSize: fs(9.5), color: C.sub }}>{tip ? <Tip tip={tip}>{k}</Tip> : k}</span>
+    <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.sub }}>{tip ? <Tip tip={tip}>{k}</Tip> : k}</span>
     <span style={{ fontFamily: MONO, fontSize: fs(10), color: tone || C.ink, textAlign: "right" }}>{v}</span>
   </div>
 );
@@ -62,7 +62,7 @@ function Drivers({ r, R, m, fs }) {
   const label = id => S[id]?.label || id;
   const start = () => setEdit((r.drivers.length ? r.drivers : [{ id: DRIVER_CHOICES[0], s: 1 }]).map(d => ({ ...d })));
   const save = async () => { await R.setDrivers(r.t, edit.filter(d => d.id)); setEdit(null); };
-  const sel = { ...inputStyle, fontSize: fs(9.5), padding: "2px 4px" };
+  const sel = { ...inputStyle, fontSize: fs(10), padding: "2px 4px" };
   return (
     <div>
       <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginBottom: 3 }}>
@@ -229,16 +229,16 @@ export default function RadarDetail({ r, R, w, m, today }) {
           </div>
           <div style={{ maxHeight: 280, overflowY: "auto" }}>
             {c.events.map((e, i) => (
-              <div key={i} style={{ display: "grid", gridTemplateColumns: `${fs(64)}px 14px minmax(0,1fr)`, gap: 4, padding: "3px 0", borderBottom: `1px solid ${C.line2}`, alignItems: "baseline" }}>
-                <span style={{ fontFamily: MONO, fontSize: fs(9.5), color: C.sub }}>{fmtDayY(e.d)}</span>
+              <div key={i} style={{ display: "grid", gridTemplateColumns: `${Math.max(64, fs(64))}px 14px minmax(0,1fr)`, gap: 4, padding: "3px 0", borderBottom: `1px solid ${C.line2}`, alignItems: "baseline" }}>
+                <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.sub }}>{fmtDayY(e.d)}</span>
                 <span style={{ fontFamily: MONO, fontSize: fs(10), color: dirColor(e.dir) }}>{arrow(e.dir)}</span>
                 <span style={{ minWidth: 0 }}>
                   <Tip underline={false} tip={e.score !== undefined ? { t: "How much it counts", d: [`materiality ${e.mat} × recency ${(e.base / (e.mat || 1)).toFixed(2)} = ${e.base.toFixed(2)}`,
                     `× ${e.mult} for ${CHANGE_CATS[e.cat]?.label || e.cat} ${e.dir > 0 ? "improving" : "worsening"} the outlook (${c.preset})`, e.decay < 1 ? `× ${e.decay} as a repeat of the same kind of change` : null, `= ${e.score}`].filter(Boolean) } : null}>
-                    <span style={{ fontFamily: MONO, fontSize: fs(8.5), color: C.mute, letterSpacing: "0.05em", marginRight: 5 }}>{(CHANGE_CATS[e.cat]?.label || e.cat).toUpperCase()}{e.mat >= 3 ? " · MAJOR" : ""}{e.score !== undefined ? ` · ${e.dir > 0 ? "+" : "−"}${e.score}` : ""}</span>
+                    <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.mute, letterSpacing: "0.05em", marginRight: 5 }}>{(CHANGE_CATS[e.cat]?.label || e.cat).toUpperCase()}{e.mat >= 3 ? " · MAJOR" : ""}{e.score !== undefined ? ` · ${e.dir > 0 ? "+" : "−"}${e.score}` : ""}</span>
                   </Tip>
                   <span style={{ fontFamily: SERIF, fontSize: fs(12), color: C.ink }}>{e.what}</span>
-                  {e.title && <span style={{ display: "block", ...smallMono(fs), fontSize: fs(8.5), lineHeight: 1.35 }}>
+                  {e.title && <span style={{ display: "block", ...smallMono(fs), fontSize: fs(10), lineHeight: 1.35 }}>
                     {e.link ? <a href={e.link} target="_blank" rel="noreferrer" style={{ color: C.sub }}>{e.title.length > 110 ? `${e.title.slice(0, 110)}…` : e.title}</a> : e.title}
                     {" · "}{e.outlet || "—"}{e.n > 1 ? ` + ${e.n - 1} more outlet${e.n > 2 ? "s" : ""}` : ""}{e.conf ? <b style={{ color: C.green }}> ✓</b> : " · single source"}
                   </span>}
@@ -247,7 +247,7 @@ export default function RadarDetail({ r, R, w, m, today }) {
             ))}
             {!c.events.length && <div style={{ ...smallMono(fs), padding: "4px 0" }}>{c.status === "unscanned" ? "Not scanned yet — it is in the queue (deepest resets first), or ↺ re-scan now." : r.ev?.err && !r.ev?.n ? `⚠ ${r.ev.err}` : `No change events in ${r.ev?.n || 0} headlines.`}</div>}
           </div>
-          {r.ev && <div style={{ ...smallMono(fs), marginTop: 3, fontSize: fs(8.5) }}>Scanned {fmtDayY(new Date(r.ev.at).toISOString().slice(0, 10))} · {r.ev.n} headlines · net +{c.pos} / −{c.neg} ({c.preset}){r.r10?.length ? ` · Rule 10 checked on ${r.r10.length} event${r.r10.length > 1 ? "s" : ""}` : ""}</div>}
+          {r.ev && <div style={{ ...smallMono(fs), marginTop: 3, fontSize: fs(10) }}>Scanned {fmtDayY(new Date(r.ev.at).toISOString().slice(0, 10))} · {r.ev.n} headlines · net +{c.pos} / −{c.neg} ({c.preset}){r.r10?.length ? ` · Rule 10 checked on ${r.r10.length} event${r.r10.length > 1 ? "s" : ""}` : ""}</div>}
         </div>
 
         <div>

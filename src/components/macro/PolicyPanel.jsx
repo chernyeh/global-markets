@@ -33,7 +33,7 @@ function OddsCells({ odds, fs }) {
     const p = vals[i];
     return (
       <span key={o.k} role="cell" title={`${o.tip || o.label}: ${p.toFixed(1)}%`}
-        style={{ textAlign: "right", padding: "0 3px", borderRadius: 2, fontFamily: MONO, fontSize: fs(9.5),
+        style={{ textAlign: "right", padding: "0 3px", borderRadius: 2, fontFamily: MONO, fontSize: fs(10),
           background: p >= 0.5 ? `rgba(58,96,128,${Math.min(0.55, 0.08 + p / 180)})` : "transparent",
           color: p >= 0.5 ? (p >= 45 ? "#fff" : C.ink) : C.ghost, fontWeight: p === top && p > 0 ? 700 : 400,
           outline: p === top && p > 0 ? `1px solid ${C.blue}` : "none" }}>
@@ -46,11 +46,11 @@ function OddsCells({ odds, fs }) {
 // columns saying they are TOTALS from today's rate — the part that was easy to misread.
 const oddsHeader = (first, labels, span, fs) => (
   <>
-    <div role="row" style={{ display: "grid", gridTemplateColumns: `${first} ${ODDS_COLS}`, gap: 3, ...smallMono(fs, C.sub), fontSize: fs(8), letterSpacing: "0.04em" }}>
+    <div role="row" style={{ display: "grid", gridTemplateColumns: `${first} ${ODDS_COLS}`, gap: 3, ...smallMono(fs, C.sub), fontSize: fs(10), letterSpacing: "0.04em" }}>
       <span role="columnheader" style={{ gridColumn: "1 / 3" }} />
       <span role="columnheader" style={{ gridColumn: "3 / -1", textAlign: "center", borderBottom: `1px solid ${C.line}` }}>{span}</span>
     </div>
-    <div role="row" style={{ display: "grid", gridTemplateColumns: `${first} ${ODDS_COLS}`, gap: 3, ...smallMono(fs, C.faint), fontSize: fs(8) }}>
+    <div role="row" style={{ display: "grid", gridTemplateColumns: `${first} ${ODDS_COLS}`, gap: 3, ...smallMono(fs, C.faint), fontSize: fs(10) }}>
       <span role="columnheader">{labels[0]}</span><span role="columnheader" style={{ textAlign: "right" }}>{labels[1]}</span>
       {OUTCOMES.map(o => <span key={o.k} role="columnheader" style={{ textAlign: "right" }}><Tip underline={false} tip={o.tip || `${o.label}bp from today's rate, in total`}>{o.label}</Tip></span>)}
     </div>
@@ -86,10 +86,10 @@ function OddsTable({ rows, today, fs }) {
         return (
           <div role="row" key={r.date}
             style={{ display: "grid", gridTemplateColumns: `${first} ${ODDS_COLS}`, gap: 3, alignItems: "center", padding: "1px 0", borderBottom: `1px solid ${C.line2}` }}>
-            <span role="cell" style={{ fontFamily: MONO, fontSize: fs(9.5), color: i === 0 ? C.red : C.ink, fontWeight: i === 0 ? 600 : 400 }}>
+            <span role="cell" style={{ fontFamily: MONO, fontSize: fs(10), color: i === 0 ? C.red : C.ink, fontWeight: i === 0 ? 600 : 400 }}>
               <Tip tip={{ t: `Meeting ${fmtDay(r.date)}`, d: `At this meeting: ${at.tip}.`, r: `In total from today's rate by then: ${oddsText(relOdds(r.dist, today), { max: 6 })}. Expected rate after it ≈${r.level.toFixed(2)}%.` }}>{mon(r.date)}</Tip>
             </span>
-            <span role="cell" style={{ fontFamily: MONO, fontSize: fs(9.5), textAlign: "right", color: C.ink }}>{at.text}</span>
+            <span role="cell" style={{ fontFamily: MONO, fontSize: fs(10), textAlign: "right", color: C.ink }}>{at.text}</span>
             <OddsCells odds={relOdds(r.dist, today)} fs={fs} />
           </div>
         );
@@ -125,17 +125,17 @@ function MptTable({ mpt, fs }) {
           {rows.map(w => (
             <div role="row" key={w.start}
               style={{ display: "grid", gridTemplateColumns: `44px 40px ${ODDS_COLS}`, gap: 3, alignItems: "center", padding: "1px 0", borderBottom: `1px solid ${C.line2}` }}>
-              <span role="cell" style={{ fontFamily: MONO, fontSize: fs(9.5) }}>
+              <span role="cell" style={{ fontFamily: MONO, fontSize: fs(10) }}>
                 <Tip tip={{ t: `Quarter from ${fmtDay(w.start)}`, d: `Average rate in the quarter vs today's range: ${oddsText(bandOdds(w.bands, mpt.targetRange), { max: 6 })}.` }}>{mon(w.start)}</Tip>
               </span>
-              <span role="cell" style={{ fontFamily: MONO, fontSize: fs(9.5), textAlign: "right", color: C.sub }}>{has(w.mean) ? (w.mean / 100).toFixed(2) : ""}</span>
+              <span role="cell" style={{ fontFamily: MONO, fontSize: fs(10), textAlign: "right", color: C.sub }}>{has(w.mean) ? (w.mean / 100).toFixed(2) : ""}</span>
               <OddsCells odds={bandOdds(w.bands, mpt.targetRange)} fs={fs} />
             </div>
           ))}
         </div>
       ) : (
       <div role="table" aria-label="SOFR options implied rates" style={{ marginTop: 2 }}>
-        <div role="row" style={{ display: "grid", gridTemplateColumns: cols, gap: 5, ...smallMono(fs, C.faint), fontSize: fs(8) }}>
+        <div role="row" style={{ display: "grid", gridTemplateColumns: cols, gap: 5, ...smallMono(fs, C.faint), fontSize: fs(10) }}>
           <span role="columnheader">QUARTER</span><span role="columnheader" style={{ textAlign: "right" }}>MEAN</span>
           {CHG_COLS.map(([k, l]) => <span key={k} role="columnheader" style={{ textAlign: "right" }}>Δ{l}</span>)}
           <span role="columnheader" style={{ textAlign: "right" }}>HIKE</span><span role="columnheader" style={{ textAlign: "right" }}>CUT</span>
@@ -169,7 +169,7 @@ function RateChanges({ title, tip, rows, fs }) {
     <div style={{ marginTop: 8 }}>
       <Tip tip={tip}><span style={smallMono(fs, C.sub)}>{title}</span></Tip>
       <div role="table" aria-label={title} style={{ marginTop: 2 }}>
-        <div role="row" style={{ display: "grid", gridTemplateColumns: cols, gap: 5, ...smallMono(fs, C.faint), fontSize: fs(8) }}>
+        <div role="row" style={{ display: "grid", gridTemplateColumns: cols, gap: 5, ...smallMono(fs, C.faint), fontSize: fs(10) }}>
           <span role="columnheader" /><span role="columnheader" style={{ textAlign: "right" }}>LAST</span>
           {CHG_COLS.map(([k, l]) => <span key={k} role="columnheader" style={{ textAlign: "right" }}>Δ{l}</span>)}
         </div>
@@ -226,7 +226,7 @@ function PasteBox({ bank, cbwNext, pasted, setPasted, fs, now }) {
       <Tip tip="Paste the next-meeting odds and total bp priced from your own source (e.g. CME FedWatch, a broker's OIS sheet) to compare with Central Bank Watch. Older than 3 days = shown as stale.">
         <span style={smallMono(fs, C.sub)}>YOUR READ</span></Tip>
       {p ? (
-        <span style={{ fontFamily: MONO, fontSize: fs(9.5), color: stale ? C.faint : C.ink }}>
+        <span style={{ fontFamily: MONO, fontSize: fs(10), color: stale ? C.faint : C.ink }}>
           {p.src}: {has(p.pct) ? `${p.pct}% next meeting` : ""}{has(p.pct) && has(p.bp) ? " · " : ""}{has(p.bp) ? `${sgnBp(p.bp)} priced` : ""}
           {gap !== null && <span style={{ color: Math.abs(gap) >= 5 ? C.amber : C.mute, fontWeight: Math.abs(gap) >= 5 ? 700 : 400 }}> ({gap >= 0 ? "+" : "−"}{Math.abs(gap).toFixed(0)}pp vs CBW)</span>}
           <span style={{ color: C.faint }}> · {fmtStamp(p.at)}{stale ? " · stale" : ""}</span>
@@ -276,7 +276,7 @@ function BankCard({ bank, today, now, series, path, pasted, setPasted, mpt, spee
         <span style={kickerStyle(fs)}>{B.title}</span>
         {win && (inWin || soon) && (
           <Tip tip={B.winTip} underline={false}>
-            <span style={{ fontFamily: MONO, fontSize: fs(9), fontWeight: 600, padding: "1px 6px", borderRadius: 3,
+            <span style={{ fontFamily: MONO, fontSize: fs(10), fontWeight: 600, padding: "1px 6px", borderRadius: 3,
               color: inWin ? "#fff" : C.amber, background: inWin ? C.red : C.amberBg, border: `1px solid ${inWin ? C.red : C.amber + "55"}` }}>
               {inWin ? `${B.winWord.toUpperCase()} to ${fmtDay(win.end)}` : `${B.winWord[0].toUpperCase()}${B.winWord.slice(1)}${win.approx ? " ≈" : ""} from ${fmtDay(win.start)}`}
             </span>
@@ -319,8 +319,8 @@ function BankCard({ bank, today, now, series, path, pasted, setPasted, mpt, spee
         {outlook.length ? (
           <div style={{ margin: "3px 0 3px", lineHeight: 1.4 }}>
             {outlook.slice(0, 2).map((t, i) => (
-              <div key={i} style={{ display: "grid", gridTemplateColumns: `${fs(48)}px minmax(0,1fr)`, gap: 6, alignItems: "baseline" }}>
-                <span style={{ fontFamily: MONO, fontSize: fs(9), color: C.sub }}>{t.label}</span>
+              <div key={i} style={{ display: "grid", gridTemplateColumns: `${Math.max(48, fs(48))}px minmax(0,1fr)`, gap: 6, alignItems: "baseline" }}>
+                <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.sub }}>{t.label}</span>
                 <span style={{ fontFamily: MONO, fontSize: fs(10.5), color: C.ink, fontWeight: i === 0 ? 600 : 400 }}>{t.text}</span></div>
             ))}
           </div>

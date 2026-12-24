@@ -7,12 +7,13 @@
 //   GET  ?kind=status                 which keys are configured (booleans only) + last server run
 //   GET  ?kind=settings               synced settings          POST same → save
 //   GET  ?kind=alerts                 last 7 days of alerts (server pushes and browser)
+//   GET  ?kind=signals                trigger and layer changes, last 2 years (signal scorecard)
 //   GET  ?kind=decisions              decision log             POST → add   PATCH &id= → update
 //   POST ?kind=telegram&action=link   link the chat that last messaged your bot
 //   POST ?kind=telegram&action=test   send a test message
 //   POST ?kind=telegram&action=prefs  { minSev, paused }
 
-import { kvGet, kvSet, recentAlerts, listDecisions, insertDecision, updateDecision, supabaseConfigured } from "./_supabase.js";
+import { kvGet, kvSet, recentAlerts, signalLog, listDecisions, insertDecision, updateDecision, supabaseConfigured } from "./_supabase.js";
 import { telegramConfigured, findChat, sendMessage } from "./_telegram.js";
 
 export const config = { maxDuration: 30 };
@@ -58,6 +59,8 @@ export default async function handler(req, res) {
     }
 
     if (kind === "alerts") { res.status(200).json({ alerts: await recentAlerts(7) }); return; }
+
+    if (kind === "signals") { res.status(200).json({ log: await signalLog() }); return; }
 
     if (kind === "decisions") {
       if (req.method === "POST") {

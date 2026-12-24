@@ -174,6 +174,8 @@ export const MACRO_SERIES = {
             note: "Weekly. Zero = normal financial-market stress." },
   vix:    { group: "credit", label: "VIX", unit: "x", dp: 1, chg: "pct", move: 15, upOnly: true, src: [["yahoo", "^VIX"], ["fred", "VIXCLS"]] },
   moveIx: { group: "credit", label: "MOVE (bond vol)", unit: "x", dp: 1, chg: "pct", src: [["yahoo", "^MOVE"]] },
+  hscei:  { group: "credit", label: "HSCEI", unit: "idx", dp: 0, chg: "pct", src: [["yahoo", "^HSCE"]],
+            note: "Read by the Focus dials on News → Breaking; not in a table here." },
   hyg:    { group: "credit", label: "HYG (HY ETF)", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "HYG"], ["sinaus", "HYG"]] },
 
   // ── AI credit & private credit (stress layers 1–2, monitoring spec 27 Nov) ──

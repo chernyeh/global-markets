@@ -6,30 +6,30 @@ export const NEWS_BRIEF_GROUPS = [
     market: "🌐 Global Overview",
     flag: "🌐",
     color: "#1a1a1a",
-    sources: ["reuters","bloomberg","ft","reuters_latam","mercopress","reuters_cee","emerging_europe","reuters_africa","african_business","reuters_emasia","nikkei_sea","caixin","econ_times","nikkei_asia","reuters_jp","reuters_kr","arabnews_biz","ft_alphaville","wsj_heard","guardian","reuters_breakingviews"],
-    desc: "Reuters · Bloomberg · FT · Reuters LatAm · Reuters CEE · Reuters Africa · Reuters SEA · Caixin · Nikkei Asia · FT Alphaville · WSJ Heard · The Guardian · Reuters Breakingviews — cross-regional synthesis from 21 curated tier-1 sources",
+    sources: ["reuters","bloomberg","ft","reuters_latam","reuters_cee","emerging_europe","reuters_africa","african_business","reuters_emasia","nikkei_sea","caixin","econ_times","nikkei_asia","reuters_jp","reuters_kr","arabnews_biz","ft_alphaville","wsj_heard","guardian","reuters_breakingviews"],
+    desc: "Reuters · Bloomberg · FT · Reuters LatAm · Reuters CEE · Reuters Africa · Reuters SEA · Caixin · Nikkei Asia · FT Alphaville · WSJ Heard · The Guardian · Reuters Breakingviews — cross-regional synthesis from 20 curated tier-1 sources",
     isGlobal: true,
   },
   {
     market: "Broker Calls & Analyst Actions",
     flag: "🎯",
     color: "#7b1fa2",
-    sources: ["benzinga_upgrades","benzinga_downgrades","benzinga_initiation","benzinga_pt","estimate_revisions","blockbeats_ai","sa_wsb","sa_currents","investing_ratings","openinsider"],
-    desc: "Benzinga Upgrades · Benzinga Downgrades · Benzinga Initiations · Benzinga Price Targets · Estimate & Target Revisions · BlockBeats AI (broker notes on AI infra) · SA Wall St Breakfast · SA Market Currents · Investing.com Ratings · OpenInsider Buys",
+    sources: ["benzinga_upgrades","benzinga_downgrades","benzinga_initiation","benzinga_pt","estimate_revisions","sa_wsb","sa_currents","investing_ratings","openinsider"],
+    desc: "Benzinga Upgrades · Benzinga Downgrades · Benzinga Initiations · Benzinga Price Targets · Estimate & Target Revisions · SA Wall St Breakfast · SA Market Currents · Investing.com Ratings · OpenInsider Buys",
   },
   {
     market: "Ideas & Commentary",
     flag: "💡",
     color: "#1565c0",
-    sources: ["ft_alphaville","wsj_heard","wsj_mkt","barrons","ibd","semafor","benzinga_ideas","seekalpha","analyst_roundtables","mgmt_interviews","reuters_breakingviews"],
-    desc: "FT Alphaville · WSJ Heard on the Street · WSJ Markets Features · Barron's · Investors Business Daily · Semafor · Benzinga Trade Ideas · Seeking Alpha · Analyst Roundtables · Management Interviews · Reuters Breakingviews",
+    sources: ["ft_alphaville","wsj_heard","wsj_mkt","barrons","semafor","benzinga_ideas","seekalpha","analyst_roundtables","mgmt_interviews","reuters_breakingviews"],
+    desc: "FT Alphaville · WSJ Heard on the Street · WSJ Markets Features · Barron's · Semafor · Benzinga Trade Ideas · Seeking Alpha · Analyst Roundtables · Management Interviews · Reuters Breakingviews",
   },
   {
     market: "United States",
     flag: "🇺🇸",
     color: "#b84a00",
-    sources: ["wsj_heard","wsj_mkt","wsj_global_equities","wsj_global_commodities","seekalpha","wsj","barrons","marketwatch","axios_biz","fierce_pharma","semiwiki","eetimes"],
-    desc: "WSJ Heard on the Street · WSJ Markets Features · WSJ Global Equities Roundup · WSJ Global Commodities Roundup · Seeking Alpha Earnings · Barron's · MarketWatch · Axios · Fierce Pharma · SemiWiki · EE Times",
+    sources: ["wsj_heard","wsj_mkt","wsj_global_equities","wsj_global_commodities","seekalpha","barrons","marketwatch","axios_biz","fierce_pharma","eetimes"],
+    desc: "WSJ Heard on the Street · WSJ Markets Features · WSJ Global Equities Roundup · WSJ Global Commodities Roundup · Seeking Alpha Earnings · Barron's · MarketWatch · Axios · Fierce Pharma · EE Times",
   },
   {
     market: "Canada",
@@ -42,50 +42,50 @@ export const NEWS_BRIEF_GROUPS = [
     market: "United Kingdom",
     flag: "🇬🇧",
     color: "#1a237e",
-    sources: ["investors_chron","cityam","telegraph_biz","thisismoney","guardian"],
-    desc: "Investors Chronicle · City A.M. · Telegraph Business · This is Money · The Guardian",
+    sources: ["cityam","telegraph_biz","thisismoney","guardian"],
+    desc: "City A.M. · Telegraph Business · This is Money · The Guardian",
   },
   {
     market: "Singapore",
     flag: "🇸🇬",
     color: "#c0392b",
-    sources: ["straits_times","bt_stocks_watch","edge_sg_stocks_watch","edge_sg_focus","cna_sg","zaobao","sginvestors","sgx_annc","sg_biz_review"],
-    desc: "Straits Times · BT Stocks Watch · Edge Stocks Watch · Edge In Focus · CNA Business · Lianhe Zaobao · SGinvestors · SGX Announcements",
+    sources: ["straits_times","bt_stocks_watch","edge_sg_stocks_watch","edge_sg_focus","cna_sg","zaobao","sginvestors","sg_biz_review"],
+    desc: "Straits Times · BT Stocks Watch · Edge Stocks Watch · Edge In Focus · CNA Business · Lianhe Zaobao · SGinvestors · Singapore Business Review",
   },
   {
     market: "Australia",
     flag: "🇦🇺",
     color: "#2e7d32",
-    sources: ["afr_street_talk","stockhead_top10","fnarena","market_herald","stockhead_au"],
-    desc: "AFR Street Talk · Stockhead Top 10 · FNArena Broker Research · Market Herald",
+    sources: ["afr_street_talk","fnarena","market_herald","stockhead_au"],
+    desc: "AFR Street Talk · FNArena Broker Research · Market Herald · Stockhead",
   },
   {
     market: "Hong Kong / China",
     flag: "🇭🇰",
     color: "#1565c0",
-    sources: ["scmp","scmp_markets","scmp_china","scmp_rss_biz","scmp_rss_hk","caixin","caixin_briefs","yicai","sixth_tone","hkex_news","aastocks_hk","etnet_hk"],
-    desc: "SCMP · SCMP Markets Today · SCMP China · SCMP Business/HK (RSS) · Caixin · Caixin Briefs · Yicai · Sixth Tone · HKEX News · AAStocks · ET Net",
+    sources: ["scmp","scmp_china","scmp_rss_biz","scmp_rss_hk","caixin","caixin_briefs","yicai","sixth_tone","aastocks_hk","etnet_hk"],
+    desc: "SCMP · SCMP China · SCMP Business/HK (RSS) · Caixin · Caixin Briefs · Yicai · Sixth Tone · AAStocks · ET Net",
   },
   {
     market: "Japan",
     flag: "🇯🇵",
     color: "#6a1b9a",
-    sources: ["jp_analyst_calls","nikkei_biz_spotlight","nikkei_asia","reuters_jp","xenospectrum"],
-    desc: "Japan Analyst Actions · Nikkei Biz Spotlight · Nikkei Asia · Reuters Japan · XenoSpectrum",
+    sources: ["nikkei_biz_spotlight","nikkei_asia","reuters_jp","xenospectrum"],
+    desc: "Nikkei Biz Spotlight · Nikkei Asia · Reuters Japan · XenoSpectrum",
   },
   {
     market: "Asia Broker Calls & Analyst Actions",
     flag: "🌏",
     color: "#006064",
-    sources: ["asia_broker_calls","jp_analyst_calls","kr_analyst_calls","reuters_asia","nikkei_biz_spotlight","fnarena","investing_ratings"],
-    desc: "Pan-Asia Analyst Actions · Japan Analyst Actions · Korea Analyst Actions · Reuters Asia · Nikkei Biz Spotlight · FNArena · Investing.com Ratings",
+    sources: ["reuters_asia","nikkei_biz_spotlight","fnarena","investing_ratings"],
+    desc: "Reuters Asia · Nikkei Biz Spotlight · FNArena · Investing.com Ratings",
   },
   {
     market: "Korea / Taiwan",
     flag: "🇰🇷",
     color: "#1a237e",
-    sources: ["kr_analyst_calls","ked","ktimes","kr_herald","yonhap","focus_tw","reuters_kr","bloom_kr"],
-    desc: "Korea Analyst Actions · KED Global · Korea Times · Korea Herald · Yonhap · Focus Taiwan · Reuters Korea · Bloomberg Korea",
+    sources: ["ked","ktimes","kr_herald","yonhap","focus_tw","reuters_kr","bloom_kr"],
+    desc: "KED Global · Korea Times · Korea Herald · Yonhap · Focus Taiwan · Reuters Korea · Bloomberg Korea",
   },
   // Politics & geopolitics — briefed with the world-news briefing rather than
   // the company brief (briefKind:"world"), which would drop political stories
@@ -103,8 +103,8 @@ export const NEWS_BRIEF_GROUPS = [
     flag: "🇪🇺",
     color: "#0d47a1",
     briefKind: "world",
-    sources: ["politico_eu_rss","politico_eu_politics","politico_eu","euractiv","reuters_eu","bloom_eu","spiegel_de"],
-    desc: "Politico Europe (RSS + Politics) · Euractiv · Reuters Europe · Bloomberg Europe · Der Spiegel — EU institutions, national elections, NATO, Ukraine, sanctions and trade",
+    sources: ["politico_eu_rss","politico_eu_politics","politico_eu","reuters_eu","bloom_eu","spiegel_de"],
+    desc: "Politico Europe (RSS + Politics) · Reuters Europe · Bloomberg Europe · Der Spiegel — EU institutions, national elections, NATO, Ukraine, sanctions and trade",
   },
   {
     market: "China & Cross-Strait Politics",
@@ -129,11 +129,13 @@ export const NEWS_BRIEF_GROUPS = [
 export const GN = (q,hl="en-US",gl="US",ceid="US:en") =>
   `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=${hl}&gl=${gl}&ceid=${ceid}`;
 
+// Trimmed on 24 Dec 2026 from 320 to 266: 22 feeds that had carried nothing for two
+// weeks or more (some for years), 26 of the 35 Middle East and Iran feeds, 5 of the 9
+// Israeli ones, and one listed twice under two names (WSJ Markets).
 export const SOURCES = [
   // ── United States ──────────────────────────────────────────────────────────
   {id:"reuters",tier:1,    country:"US",name:"Reuters Business",       lang:"en",flag:"🇺🇸",url:GN("site:reuters.com business finance")},
   {id:"marketwatch",tier:2,desc:"Dow Jones-owned; strong on US equities, earnings, and retail investor flow.",country:"US",name:"MarketWatch",            lang:"en",flag:"🇺🇸",url:GN("site:marketwatch.com markets stocks")},
-  {id:"wsj",tier:2,        country:"US",name:"WSJ Markets",            lang:"en",flag:"🇺🇸",url:"https://feeds.content.dowjones.io/public/rss/RSSMarketsMain",paywall:true,limit:15},
   {id:"wsj2",tier:2,       country:"US",name:"WSJ Business",           lang:"en",flag:"🇺🇸",url:"https://feeds.content.dowjones.io/public/rss/WSJcomUSBusiness",paywall:true,limit:15},
   {id:"wsj_heard",tier:2,  desc:"WSJ Heard on the Street — flagship stock analysis column; buy/sell calls, earnings analysis, company-specific deep dives. Highest-signal WSJ feed for equity investors.", country:"US",name:"WSJ Heard on the Street",lang:"en",flag:"🇺🇸",url:"https://feeds.content.dowjones.io/public/rss/RSSHEARDONTHESTREET",paywall:true,limit:15},
   {id:"wsj_mkt",tier:2,    desc:"WSJ Markets Features — longer-form WSJ market analysis, stock-specific features, and sector deep dives beyond daily news.",                                              country:"US",name:"WSJ Markets Features",   lang:"en",flag:"🇺🇸",url:"https://feeds.content.dowjones.io/public/rss/RSSMarketsMain",paywall:true,limit:15},
@@ -181,12 +183,9 @@ export const SOURCES = [
   {id:"investing_ratings",tier:2,desc:"Investing.com Analyst Ratings — aggregated analyst rating changes and price target updates across global equities; broad coverage of US, European, and Asian broker actions.",country:"US",name:"Investing.com Ratings",lang:"en",flag:"🇺🇸",url:"https://www.investing.com/rss/news_1061.rss",limit:15},
   {id:"openinsider",tier:2,desc:"OpenInsider — SEC Form 4 insider purchases; insider buying is one of the highest-conviction investment signals. Filters to purchase transactions only, excluding options exercises.",country:"US",name:"OpenInsider Buys",lang:"en",flag:"🇺🇸",url:"https://openinsider.com/rss"},
   {id:"fierce_pharma",tier:2,desc:"Fierce Pharma — leading pharma industry trade publication; covers drug approvals, clinical trial results, FDA decisions, M&A, and pipeline news for biopharma and large-cap pharma stocks.",country:"US",name:"Fierce Pharma",lang:"en",flag:"🇺🇸",url:"https://www.fiercepharma.com/rss/xml",limit:15},
-  {id:"ibd",tier:2,desc:"Investors Business Daily — IBD's flagship stock analysis using CAN SLIM methodology; IBD 50 growth stock picks, breakout alerts, sector rotation, and Big Picture market trend column. Essential for growth and momentum investors.",country:"US",name:"Investors Business Daily",lang:"en",flag:"🇺🇸",url:GN("site:investors.com stocks analysis breakout \"IBD 50\" \"CAN SLIM\" market"),limit:15},
   {id:"analyst_roundtables",tier:2,desc:"Analyst Roundtables & Strategist Views — fund manager, strategist and CIO interviews, roundtables and outlook calls; investment views and positioning ahead of consensus.",country:"US",name:"Analyst Roundtables & Strategist Views",lang:"en",flag:"🎙️",url:GN("(\"fund manager\" OR strategist OR \"portfolio manager\" OR CIO) (interview OR roundtable OR outlook) stocks market"),limit:15},
   {id:"mgmt_interviews",tier:2,desc:"Management Interviews — in-depth CEO/CFO interviews on strategy, turnarounds, capital allocation and outlook; surfaces management conviction and strategic shifts.",country:"US",name:"Management Interviews",lang:"en",flag:"🗣️",url:GN("(CEO OR CFO OR \"chief executive\") interview (strategy OR turnaround OR outlook OR growth OR priorities) company"),limit:15},
   {id:"estimate_revisions",tier:2,desc:"Estimate & Target Revisions — analyst price-target, earnings-estimate and rating revisions across global equities; tracks changes in view before they become consensus.",country:"US",name:"Estimate & Target Revisions",lang:"en",flag:"📊",url:GN("stocks (\"price target\" OR \"earnings estimate\" OR rating) (raised OR cut OR lifted OR lowered OR upgraded OR downgraded OR initiated) analyst"),limit:15},
-  {id:"blockbeats_ai",tier:3,desc:"BlockBeats AI — fast, explicitly-attributed translations of brokerage/analyst notes on AI infrastructure, semiconductors and data centers (Morgan Stanley, Goldman, JPMorgan, Citi, Bernstein, BofA, UBS). Secondary/translated, not primary reporting — corroborate before treating as gospel.",country:"CN",name:"BlockBeats AI",lang:"en",flag:"🤖",url:GN("site:theblockbeats.info (AI OR semiconductor OR chip OR \"data center\" OR datacenter) (\"Morgan Stanley\" OR \"Goldman Sachs\" OR JPMorgan OR Citi OR Bernstein OR \"Bank of America\" OR UBS OR analyst)"),limit:15},
-  {id:"semiwiki",tier:2,   desc:"SemiWiki — semiconductor industry blog with deep dives on process nodes, chip architecture, foundry dynamics, and company strategies by engineers and analysts. Strong on TSMC, Intel, AMD, and fabless players.",country:"US",name:"SemiWiki",  lang:"en",flag:"🇺🇸",url:GN("site:semiwiki.com semiconductor chip TSMC Intel AMD Qualcomm")},
   {id:"eetimes",tier:2,    desc:"EE Times — global electronics engineering publication; covers semiconductor design, chip technology, AI hardware, embedded systems, and industry business news.", country:"US",name:"EE Times",   lang:"en",flag:"🇺🇸",url:GN("site:eetimes.com")},
   // ── Opinion & Commentary — major publications ──────────────────────────────
   {id:"bloomberg_opinion",tier:1,desc:"Bloomberg Opinion — columns from Bloomberg's global opinion desk (John Authers, Matt Levine's Money Stuff, Marcus Ashworth, Andy Mukherjee, Shuli Ren) on markets, economics and business.",country:"US",name:"Bloomberg Opinion",lang:"en",flag:"🇺🇸",url:GN("\"Bloomberg Opinion\""),paywall:true,limit:15},
@@ -194,14 +193,12 @@ export const SOURCES = [
   {id:"wsj_opinion",tier:2,desc:"WSJ Opinion — editorials and columns on markets, economics and policy from the Journal's opinion pages.",country:"US",name:"WSJ Opinion",lang:"en",flag:"🇺🇸",url:"https://feeds.content.dowjones.io/public/rss/RSSOpinion",paywall:true,limit:15},
   {id:"ft_opinion",tier:2,desc:"Financial Times Opinion & Lex — FT columnists and the Lex investment column on markets, economics and corporate strategy.",country:"US",name:"FT Opinion",lang:"en",flag:"🇺🇸",url:GN("site:ft.com (opinion OR lex OR columnists) markets economy"),paywall:true,limit:15},
   {id:"wapo_opinion",tier:2,desc:"Washington Post Opinions — columns and editorials on economics, policy, trade and geopolitics.",country:"US",name:"Washington Post Opinion",lang:"en",flag:"🇺🇸",url:"https://feeds.washingtonpost.com/rss/opinions",paywall:true,limit:15},
-  {id:"marketwatch_opinion",tier:2,desc:"MarketWatch Opinion — market commentary and columns (Brett Arends, Mark Hulbert, Howard Gold, Jeff Reeves, Michael Brush) on stocks, the economy and investing.",country:"US",name:"MarketWatch Opinion",lang:"en",flag:"🇺🇸",url:GN("(\"Brett Arends\" OR \"Mark Hulbert\" OR \"Howard Gold\" OR \"Therese Poletti\" OR \"Michael Brush\" OR \"Jeff Reeves\" OR \"Jonathan Burton\" OR \"Philip van Doorn\") marketwatch"),limit:15},
   {id:"wired",tier:2,desc:"Wired — feature journalism and analysis on technology, business, AI and the culture of Silicon Valley; distinctive long-form viewpoints.",country:"US",name:"Wired",lang:"en",flag:"🇺🇸",url:"https://www.wired.com/feed/rss",limit:15},
   {id:"et_opinion",tier:2,desc:"Economic Times Opinion — editorials and columns on India's markets, economy and policy.",country:"IN",name:"Economic Times Opinion",lang:"en",flag:"🇮🇳",url:GN("site:economictimes.indiatimes.com (opinion OR editorial) markets economy","en-IN","IN","IN:en"),limit:10},
   {id:"mint_opinion",tier:2,desc:"Mint Opinion — views and columns on Indian markets, companies and the economy.",country:"IN",name:"Mint Opinion",lang:"en",flag:"🇮🇳",url:GN("site:livemint.com (opinion OR views) markets economy","en-IN","IN","IN:en"),limit:10},
   {id:"scmp_opinion",tier:2,desc:"SCMP Opinion — comment and analysis on China, Hong Kong, the economy and geopolitics, including SCMP's named columnists (Alex Lo, Yonden Lhatoo, Chow Chung-yan, Tammy Tam, Nury Vittachi, David Dodwell, Enoch Yiu, Zhang Shidong, Jing Yang, Julie Zhang, Yulu Ao, Peggy Ye, Snow Xia).",country:"HK",name:"SCMP Opinion",lang:"en",flag:"🇭🇰",url:GN("site:scmp.com (opinion OR comment OR \"Alex Lo\" OR \"Yonden Lhatoo\" OR \"Chow Chung-yan\" OR \"Tammy Tam\" OR \"Nury Vittachi\" OR \"David Dodwell\" OR \"Enoch Yiu\" OR \"Zhang Shidong\" OR \"Jing Yang\" OR \"Julie Zhang\" OR \"Yulu Ao\" OR \"Peggy Ye\" OR \"Snow Xia\") China economy markets"),paywall:true,limit:15},
   {id:"caixin_opinion",tier:2,desc:"Caixin Opinion — commentary on China's economy, markets and policy from China's leading independent financial outlet.",country:"CN",name:"Caixin Opinion",lang:"en",flag:"🇨🇳",url:GN("\"Caixin\" (commentary OR \"opinion:\" OR editorial) (China OR economy OR yuan OR markets)"),paywall:true,limit:10},
   {id:"taipei_times_opinion",tier:2,desc:"Taipei Times Opinion — editorials and columns on Taiwan's economy, cross-strait relations and politics.",country:"TW",name:"Taipei Times Opinion",lang:"en",flag:"🇹🇼",url:GN("site:taipeitimes.com (editorials OR opinion) Taiwan economy")},
-  {id:"haaretz_opinion",tier:2,desc:"Haaretz Opinion — columns and analysis on Israel's economy, politics and the region.",country:"IL",name:"Haaretz Opinion",lang:"en",flag:"🇮🇱",url:GN("site:haaretz.com opinion Israel economy business"),paywall:true},
   // ── Germany ────────────────────────────────────────────────────────────────
   {id:"handelsblatt",tier:2,  desc:"Handelsblatt — Germany's leading financial daily; required reading for DAX, German industry and European monetary policy.",               country:"DE",name:"Handelsblatt",        lang:"de",flag:"🇩🇪",url:"https://www.handelsblatt.com/contentexport/feed/schlagzeilen",paywall:true},
   {id:"handelsblatt_en",tier:2,desc:"Handelsblatt English — curated English-language coverage of German business and European economic news.",                                 country:"DE",name:"Handelsblatt (EN)",    lang:"en",flag:"🇩🇪",url:GN("site:handelsblatt.com english economy business"),paywall:true},
@@ -223,11 +220,9 @@ export const SOURCES = [
   // ── Nikkei Asia ──────────────────────────────────────────────────────────
   {id:"nikkei_asia",tier:2,   desc:"Nikkei Asia (Nikkei Asian Review) — premier English-language source for Asian corporate news; essential for Japan, Korea, SEA company-level coverage.",          country:"JP",name:"Nikkei Asia",          lang:"en",flag:"🇯🇵",url:"https://asia.nikkei.com/rss/feed/nar",paywall:true,limit:12},
   {id:"nikkei_biz_spotlight",tier:2,desc:"Nikkei Asia Business Spotlight — company-specific deep dives; earnings, management changes, and strategic pivots for Japan and Asia-listed corporates.",country:"JP",name:"Nikkei Biz Spotlight",lang:"en",flag:"🇯🇵",url:GN("site:asia.nikkei.com business companies"),paywall:true},
-  {id:"jp_analyst_calls",tier:2,desc:"Japan Analyst Actions — English-language Reuters and Bloomberg coverage of broker upgrades, downgrades, and price target changes on TSE-listed stocks.",country:"JP",name:"Japan Analyst Actions",lang:"en",flag:"🇯🇵",url:GN("Japan stocks analyst upgrade downgrade price target raises cuts initiates TSE Reuters Bloomberg"),limit:15},
-  {id:"reuters_jp",tier:1,desc:"Reuters Japan — wire coverage of TSE, Bank of Japan policy decisions, and major Japanese corporates in English.",country:"JP",name:"Reuters Japan",lang:"en",flag:"🇯🇵",url:GN("site:reuters.com Japan economy business finance TSE BOJ Nikkei"),limit:12},
+  {id:"reuters_jp",tier:1,desc:"Reuters Japan — wire coverage of TSE, Bank of Japan policy decisions, and major Japanese corporates in English.",country:"JP",name:"Reuters Japan",lang:"en",flag:"🇯🇵",url:GN("site:reuters.com Japan stocks OR BOJ OR yen when:3d"),limit:12},
   {id:"xenospectrum",tier:2,desc:"XenoSpectrum — Japanese tech and science publication; detailed analysis of semiconductor process nodes, chip benchmarks, SoC performance, and consumer electronics. Strong on TSMC, Apple, Qualcomm, Samsung silicon, and AI accelerators.",country:"JP",name:"XenoSpectrum",lang:"ja",flag:"🇯🇵",url:GN("site:xenospectrum.com","ja","JP","JP:ja")},
   // ── Pan-Asia (Analyst Actions) ────────────────────────────────────────────
-  {id:"asia_broker_calls",tier:2,desc:"Pan-Asia Analyst Actions — Reuters and Bloomberg English-language feed for analyst upgrades, downgrades, and price target changes across Asian equity markets (Japan, Korea, HK, Taiwan, Singapore, Australia).",country:"HK",name:"Asia Analyst Actions",lang:"en",flag:"🌏",url:GN("Asia stocks analyst upgrade downgrade price target raises cuts initiates HKEX TSE KOSPI ASX SGX Reuters Bloomberg"),limit:15},
   {id:"reuters_asia",tier:1,desc:"Reuters Asia Markets — pan-Asian wire covering trading activity, earnings, and macro moves across Japan, Korea, China, India, SEA, and Australia.",country:"HK",name:"Reuters Asia Markets",lang:"en",flag:"🌏",url:GN("site:reuters.com Asia markets economy business finance"),limit:12},
   // ── Singapore ──────────────────────────────────────────────────────────────
   {id:"bt_sg",tier:2,desc:"SGX's go-to daily; essential for listed companies, REITs, and MAS policy.",      country:"SG",name:"Business Times SG",      lang:"en",flag:"🇸🇬",url:GN("site:businesstimes.com.sg"),paywall:true,limit:12},
@@ -242,11 +237,9 @@ export const SOURCES = [
   {id:"edge_sg",tier:3,desc:"In-depth weekly; known for contrarian analysis on SGX stocks and property.",    country:"SG",name:"The Edge Singapore",     lang:"en",flag:"🇸🇬",url:GN("site:theedgesingapore.com"),paywall:true},
   {id:"reuters_sg",tier:1,desc:"Reuters' Singapore hub; covers regional trade flows and Southeast Asian markets.", country:"SG",name:"Reuters Singapore",       lang:"en",flag:"🇸🇬",url:GN("site:reuters.com Singapore economy business"),limit:12},
   {id:"bloom_sg",tier:1,desc:"Bloomberg Singapore; strong on central bank, tech, and broader ASEAN.",   country:"SG",name:"Bloomberg Singapore",     lang:"en",flag:"🇸🇬",url:GN("site:bloomberg.com Singapore markets economy"),paywall:true},
-  {id:"sgx_annc",tier:3,      desc:"SGX company announcements — earnings, dividends, rights issues, M&A and corporate actions from SGX-listed companies. Most actionable micro feed for SGX investors.",country:"SG",name:"SGX Announcements",    lang:"en",flag:"🇸🇬",url:GN("SGX company earnings dividend rights issue acquisition Singapore announcement")},
   {id:"sg_biz_review",tier:3, desc:"Singapore Business Review — company-specific news on SGX listings, deal flow, and corporate actions.",                                      country:"SG",name:"SG Business Review",   lang:"en",flag:"🇸🇬",url:GN("site:sbr.com.sg")},
   // ── Hong Kong ──────────────────────────────────────────────────────────────
   {id:"scmp",tier:2,desc:"Hong Kong's English paper of record; best English-language lens on China policy and HKEX.",       country:"HK",name:"South China Morning Post",lang:"en",flag:"🇭🇰",url:GN("site:scmp.com business finance"),paywall:true,limit:15},
-  {id:"scmp_markets",tier:2,desc:"SCMP Markets Today — daily column unpacking HK and China market moves, company results, and trading catalysts. Direct equivalent of BT Stocks Watch for HKEX.",country:"HK",name:"SCMP Markets Today",lang:"en",flag:"🇭🇰",url:GN("site:scmp.com markets-today OR business-briefing"),paywall:true,limit:15},
   {id:"scmp_china",tier:2,desc:"SCMP China — South China Morning Post's China-focused coverage; trade, technology, regulatory crackdowns, and geopolitics from HK's leading English paper.",country:"HK",name:"SCMP China News",lang:"en",flag:"🇭🇰",url:GN("site:scmp.com China economy trade technology policy"),paywall:true,limit:15},
   // SCMP native RSS feeds — higher-volume, more reliable than site: search. Supplement
   // (not replace) the GN feeds above so coverage is preserved if a feed path changes.
@@ -255,7 +248,6 @@ export const SOURCES = [
   {id:"mingtiandi",tier:3,desc:"Specialist in China and Asia real estate; essential for REIT and property investors.", country:"HK",name:"Mingtiandi",             lang:"en",flag:"🇭🇰",url:GN("site:mingtiandi.com")},
   {id:"hket",tier:2,desc:"Hong Kong Economic Times — HK's top Chinese financial daily, auto-translated.",       country:"HK",name:"香港經濟日報 HKET",        lang:"zh",flag:"🇭🇰",url:GN("site:hket.com 財經","zh-HK","HK","HK:zh-Hant"),limit:12},
   {id:"mingpao",tier:2,desc:"Ming Pao Finance — respected HK Chinese daily; strong on local markets and Mainland flows.",    country:"HK",name:"明報財經 Ming Pao",       lang:"zh",flag:"🇭🇰",url:GN("site:mingpao.com 財經","zh-HK","HK","HK:zh-Hant"),limit:12},
-  {id:"hkex_news",tier:2,desc:"HKEX Company Announcements — earnings, dividends, rights issues, and corporate actions from Hong Kong-listed companies; most actionable micro feed for HKEX equity investors.",country:"HK",name:"HKEX Announcements",lang:"en",flag:"🇭🇰",url:GN("HKEX company earnings dividend rights issue acquisition Hong Kong announcement"),limit:12},
   {id:"aastocks_hk",tier:3,desc:"AAStocks — Hong Kong's leading Chinese-language financial portal; broker calls, Hang Seng constituent news, and corporate events. Auto-translated.",country:"HK",name:"AAStocks HK",lang:"zh",flag:"🇭🇰",url:GN("AAStocks 港股 股票 升級 降級 目標價","zh-HK","HK","HK:zh-Hant"),limit:12},
   {id:"etnet_hk",tier:3,desc:"ET Net — major HK financial media; covers HKEX company results, analyst recommendations, and corporate actions. Auto-translated.",country:"HK",name:"ET Net HK",lang:"zh",flag:"🇭🇰",url:GN("site:etnet.com.hk 財經 股票 業績","zh-HK","HK","HK:zh-Hant"),limit:12},
   {id:"reuters_hk",tier:1,desc:"Reuters' Hong Kong desk; key for Hang Seng, IPOs, and China-HK market mechanics.", country:"HK",name:"Reuters Hong Kong",       lang:"en",flag:"🇭🇰",url:GN("site:reuters.com \"Hong Kong\" economy business finance"),limit:12},
@@ -263,7 +255,6 @@ export const SOURCES = [
   // ── Korea ──────────────────────────────────────────────────────────────────
   // NOTE: Korea per-source limits are deliberately kept low so Hong Kong and China
   // (below) carry more article volume than Korea, per the desired Asia balance.
-  {id:"kr_analyst_calls",tier:2,desc:"Korea Analyst Actions — English-language Reuters and Bloomberg broker upgrades, downgrades, and price target changes on KOSPI/KOSDAQ-listed stocks.",country:"KR",name:"Korea Analyst Actions",lang:"en",flag:"🇰🇷",url:GN("Korea stocks analyst upgrade downgrade price target raises cuts initiates KOSPI Samsung Reuters Bloomberg"),limit:8},
   {id:"ked",tier:2,desc:"Korea Economic Daily's English arm; first-mover on Samsung, SK, and Korean chaebol.",        country:"KR",name:"KED Global",             lang:"en",flag:"🇰🇷",url:GN("site:kedglobal.com"),paywall:true,limit:6},
   {id:"ktimes",tier:2,desc:"Korea Times Business — broad English coverage of Korean economy and trade policy.",      country:"KR",name:"Korea Times Business",    lang:"en",flag:"🇰🇷",url:"https://feed.koreatimes.co.kr/k/business.xml",paywall:true,limit:6},
   {id:"kr_herald",tier:2,desc:"Korea Herald Economy — accessible English daily; good for foreign investor context.",  country:"KR",name:"Korea Herald Business",  lang:"en",flag:"🇰🇷",url:"https://www.koreaherald.com/rss/kh_Business",paywall:true,limit:6},
@@ -344,10 +335,8 @@ export const SOURCES = [
   // ── Australia ──────────────────────────────────────────────────────────────
   {id:"afr",tier:2,desc:"Australia's Financial Review — the AFR; essential for ASX, RBA policy, and mining.",        country:"AU",name:"Australian Fin. Review", lang:"en",flag:"🇦🇺",url:GN("site:afr.com markets economy business"),paywall:true},
   {id:"afr_street_talk",tier:2,desc:"AFR Street Talk — Australia's most important M&A and deals column; breaks news on acquisitions, capital raisings, IPOs, and boardroom changes before they're public.",country:"AU",name:"AFR Street Talk",lang:"en",flag:"🇦🇺",url:GN("site:afr.com street-talk"),paywall:true},
-  {id:"stockhead_top10",tier:3,desc:"Stockhead Top 10 at 11 — daily briefing of the top ASX movers with company-specific context. Excellent micro signal feed for small/mid-caps.",country:"AU",name:"Stockhead Top 10",lang:"en",flag:"🇦🇺",url:GN("site:stockhead.com.au top-10")},
   {id:"fnarena",tier:3,desc:"FNArena — aggregates ASX broker research, upgrades/downgrades, target price changes, and earnings analysis from major Australian broking houses. Essential for analyst signal tracking.",country:"AU",name:"FNArena Broker Research",lang:"en",flag:"🇦🇺",url:GN("site:fnarena.com")},
   {id:"guardian_au",tier:2,desc:"The Guardian Australia Business — quality long-form; good for ESG, regulation, and macro critique.",country:"AU",name:"Guardian Australia Business",lang:"en",flag:"🇦🇺",url:"https://www.theguardian.com/australia-news/rss"},
-  {id:"the_aus",tier:2,desc:"The Australian Business — Murdoch flagship; strong on resources, infrastructure, and government.",    country:"AU",name:"The Australian Business",lang:"en",flag:"🇦🇺",url:GN("The Australian newspaper business economy finance"),paywall:true},
   {id:"abc_au",tier:2,desc:"ABC News Australia Business — public broadcaster; balanced and strong on commodities and rural economy.",     country:"AU",name:"ABC Business",           lang:"en",flag:"🇦🇺",url:"https://www.abc.net.au/news/feed/51120/rss.xml"},
   {id:"smh",tier:2,desc:"Sydney Morning Herald Business — one of Australia's oldest mastheads; good for property and finance.",        country:"AU",name:"Sydney Morning Herald",  lang:"en",flag:"🇦🇺",url:"https://www.smh.com.au/rss/feed.xml"},
   {id:"reuters_au",tier:1,desc:"Reuters Australia; covers RBA, iron ore, LNG, and major ASX corporates.", country:"AU",name:"Reuters Australia",       lang:"en",flag:"🇦🇺",url:GN("site:reuters.com Australia economy business")},
@@ -355,7 +344,6 @@ export const SOURCES = [
   {id:"stockhead_au",tier:3, desc:"Stockhead — specialist ASX small/mid-cap company news; earnings, capital raises, resource discoveries, and broker calls.",  country:"AU",name:"Stockhead ASX",        lang:"en",flag:"🇦🇺",url:GN("site:stockhead.com.au")},
   {id:"market_herald",tier:3, desc:"The Market Herald — Australia's leading ASX company news wire; covers earnings, placements, and corporate actions across all listed companies.", country:"AU",name:"The Market Herald",    lang:"en",flag:"🇦🇺",url:"https://themarketonline.com.au/feed"},
   // ── China ──────────────────────────────────────────────────────────────────
-  {id:"kr36",tier:3,desc:"36Kr — China's leading tech and startup news site, auto-translated; essential for VC deals and unicorns.",        country:"CN",name:"36Kr 快讯",              lang:"zh",flag:"🇨🇳",url:GN("36氪 融资 科技 独角兽","zh-CN","CN","CN:zh-Hans")},
   {id:"caixin",tier:2,desc:"Caixin Global — China's most credible independent financial journalism; known for breaking regulatory news.",     country:"CN",name:"Caixin Global",          lang:"en",flag:"🇨🇳",url:GN("site:caixinglobal.com economy finance"),paywall:true,limit:12},
   {id:"caixin_briefs",tier:2,desc:"Caixin News Briefs — short-form company and regulatory news items from Caixin; captures smaller announcements not in headline feeds. Equivalent of BT Stocks Watch for China.",country:"CN",name:"Caixin News Briefs",lang:"en",flag:"🇨🇳",url:GN("site:caixinglobal.com news-briefs OR brief"),paywall:true,limit:12},
   {id:"xinhua",tier:1,desc:"Xinhua — China's state wire; first with official announcements, policy signals, and economic data releases.",      country:"CN",name:"Xinhua Finance",           lang:"en",flag:"🇨🇳",url:GN("site:english.news.cn OR site:xinhuanet.com economy finance"),limit:12},
@@ -381,53 +369,21 @@ export const SOURCES = [
   {id:"nikkei_china_politics",tier:2,desc:"Nikkei Asia China politics — Nikkei's China desk on Xi, the Party, personnel and Beijing's policy direction.",country:"CN",name:"Nikkei Asia China Politics",lang:"en",flag:"🇯🇵",url:GN("site:asia.nikkei.com China (Xi OR \"Communist Party\" OR Politburo OR PLA OR Taiwan)"),paywall:true,limit:10},
   // ── Israel ─────────────────────────────────────────────────────────────────
   {id:"globes_il",tier:2,desc:"Globes — Israel's financial daily of record; essential for TASE, Israeli tech IPOs, and shekel.",  country:"IL",name:"Globes Israel",            lang:"en",flag:"🇮🇱",url:GN("site:en.globes.co.il")},
-  {id:"jpost_il",tier:2,desc:"Jerusalem Post Business — Israel's most-read English paper; covers Israeli economy, startups, and US-Israel trade.",   country:"IL",name:"Jerusalem Post Business",  lang:"en",flag:"🇮🇱",url:GN("site:jpost.com business innovation technology")},
   {id:"toi_il",tier:2,desc:"Times of Israel — well-sourced English outlet; strong on Israeli politics, tech sector, and regional conflict impact.",     country:"IL",name:"Times of Israel",          lang:"en",flag:"🇮🇱",url:GN("site:timesofisrael.com")},
-  {id:"haaretz_il",tier:2,desc:"Haaretz — Israel's liberal paper of record; strong investigative coverage of business, policy, and governance.", country:"IL",name:"Haaretz Israel",           lang:"en",flag:"🇮🇱",url:GN("site:haaretz.com Israel economy business technology"),paywall:true},
   {id:"ctech_il",tier:3,desc:"CTech (Calcalist) — Israel's top English-language tech and VC publication; best for Israeli startup ecosystem.",   country:"IL",name:"Calcalist CTech",          lang:"en",flag:"🇮🇱",url:GN("site:calcalistech.com")},
-  {id:"calcalist",tier:3,desc:"כלכליסט — Israel's dedicated Hebrew financial daily, auto-translated; first-mover on TASE and corporate news.",  country:"IL",name:"כלכליסט Calcalist",        lang:"he",flag:"🇮🇱",url:GN("site:calcalist.co.il","iw","IL","IL:he")},
   {id:"reuters_il",tier:1,desc:"Reuters Israel; covers Israeli equities, defence sector, and economic fallout from regional conflict.", country:"IL",name:"Reuters Israel",           lang:"en",flag:"🇮🇱",url:GN("site:reuters.com Israel")},
-  {id:"bloom_il",tier:1,desc:"Bloomberg Israel; strong on shekel, TASE index, and Israeli tech M&A.",   country:"IL",name:"Bloomberg Israel",         lang:"en",flag:"🇮🇱",url:GN("site:bloomberg.com Israel economy markets shekel"),paywall:true},
   // ── Middle East / Gulf ─────────────────────────────────────────────────────
-  {id:"arabnews",tier:2,desc:"Arab News — Saudi Arabia's flagship English daily; first on Vision 2030 projects and Saudi policy.",    country:"ME",name:"Arab News",               lang:"en",flag:"🌍",url:GN("site:arabnews.com")},
   {id:"arabnews_biz",tier:2,desc:"Arab News Economy — dedicated business feed; covers Gulf M&A, energy deals, and giga-projects.",country:"ME",name:"Arab News Economy",       lang:"en",flag:"🌍",url:GN("site:arabnews.com economy energy")},
   {id:"national_ae",tier:2,desc:"The National — Abu Dhabi's quality English broadsheet; best for UAE sovereign wealth and ADNOC news.", country:"ME",name:"The National UAE",        lang:"en",flag:"🌍",url:GN("site:thenationalnews.com business economy energy")},
-  {id:"gulfnews",tier:2,desc:"Gulf News — Dubai-based; wide regional coverage of UAE, Saudi, and Gulf corporate news.",    country:"ME",name:"Gulf News Business",      lang:"en",flag:"🌍",url:GN("site:gulfnews.com business economy")},
-  {id:"arabianbiz",tier:3,desc:"Arabian Business — pan-Gulf English magazine; strong on real estate, construction, and billionaire profiles.",  country:"ME",name:"Arabian Business",        lang:"en",flag:"🌍",url:"https://www.arabianbusiness.com/feed"},
   {id:"agbi",tier:3,desc:"AGBI — Gulf Business Intelligence; specialist in GCC investment, trade, and financial regulation.",        country:"ME",name:"AGBI Gulf Business",      lang:"en",flag:"🌍",url:"https://www.agbi.com/feed"},
-  {id:"tradearabia",tier:3,desc:"Asharq Al-Awsat Business — pan-Arab broadsheet's business arm; credible on Gulf macro and oil.", country:"ME",name:"Asharq Al-Awsat Business",             lang:"en",flag:"🌍",url:GN("site:english.aawsat.com business economy Gulf")},
-  {id:"gulftimes",tier:3,desc:"Gulf Times — Qatar's main English daily; essential for QIA, LNG, and Qatari economic developments.",   country:"ME",name:"Gulf Times Qatar",        lang:"en",flag:"🌍",url:GN("site:gulf-times.com business economy")},
-  {id:"khaleej",tier:3,desc:"Khaleej Times — UAE's oldest English daily; broad business coverage of Dubai and wider UAE economy.",     country:"ME",name:"Khaleej Times UAE",       lang:"en",flag:"🌍",url:GN("site:khaleejtimes.com business economy")},
-  {id:"alarabiya",tier:2,desc:"Al Arabiya Business — MBC-owned; fast English news on Gulf markets and geopolitical risk.",   country:"ME",name:"Al Arabiya Business",     lang:"en",flag:"🌍",url:GN("site:english.alarabiya.net business economy")},
-  {id:"saudigazette",tier:3,desc:"Saudi Gazette — English daily in Riyadh; covers Saudi government, Aramco, and Vision 2030 projects.",country:"ME",name:"Saudi Gazette",           lang:"en",flag:"🌍",url:"https://www.saudigazette.com.sa/feed"},
   {id:"zawya",tier:2,desc:"Zawya — LSEG-owned MENA business intelligence platform; strong on GCC corporate filings and deals.",       country:"ME",name:"Zawya MENA",              lang:"en",flag:"🌍",url:"https://www.zawya.com/sitemaps/en/rss"},
-  {id:"gulfbiz",tier:3,desc:"Gulf Business — Dubai-based English magazine; covers C-suite news, rankings, and Gulf conglomerates.",     country:"ME",name:"Gulf Business",           lang:"en",flag:"🌍",url:"https://gulfbusiness.com/feed/"},
-  {id:"menafn_sa",tier:3,desc:"MENAFN Saudi — press release wire for Saudi corporates; useful for earnings and regulatory filings.",   country:"ME",name:"MENAFN Saudi",            lang:"en",flag:"🌍",url:"https://menafn.com/Rss/RssFeeds.aspx?section=SaudiArabia"},
-  {id:"menafn_uae",tier:3,desc:"MENAFN UAE — press release wire for UAE corporates; useful for earnings and regulatory filings.",  country:"ME",name:"MENAFN UAE",              lang:"en",flag:"🌍",url:"https://menafn.com/Rss/RssFeeds.aspx?section=UAE"},
-  {id:"menafn_qa",tier:3,desc:"MENAFN Qatar — press release wire for Qatari corporates; useful for QIA-linked announcements.",   country:"ME",name:"MENAFN Qatar",            lang:"en",flag:"🌍",url:"https://menafn.com/Rss/RssFeeds.aspx?section=Qatar"},
-  {id:"menafn_kw",tier:3,desc:"MENAFN Kuwait — press release wire covering KSE-listed companies and Kuwaiti government initiatives.",   country:"ME",name:"MENAFN Kuwait",           lang:"en",flag:"🌍",url:"https://menafn.com/Rss/RssFeeds.aspx?section=Kuwait"},
-  {id:"menafn_bh",tier:3,desc:"MENAFN Bahrain — covers Bahrain Bourse and the island's financial services and fintech sector.",   country:"ME",name:"MENAFN Bahrain",          lang:"en",flag:"🌍",url:"https://menafn.com/Rss/RssFeeds.aspx?section=Bahrain"},
-  {id:"menafn_om",tier:3,desc:"MENAFN Oman — covers MSM (Muscat Stock Exchange) and Omani energy and logistics projects.",   country:"ME",name:"MENAFN Oman",             lang:"en",flag:"🌍",url:"https://menafn.com/Rss/RssFeeds.aspx?section=Oman"},
-  {id:"aljazeera",tier:1,desc:"Al Jazeera English — Qatar's global news network; authoritative Middle East conflict reporting, Gulf policy, and geopolitical analysis with broad MENA reach.",country:"ME",name:"Al Jazeera English",lang:"en",flag:"🌍",url:"https://www.aljazeera.com/xml/rss/all.xml"},
   {id:"aljazeera_biz",tier:1,desc:"Al Jazeera Business — AJ's dedicated business and economy coverage; strong on oil markets, Gulf sovereign funds, and MENA economic policy.",country:"ME",name:"Al Jazeera Business",lang:"en",flag:"🌍",url:GN("site:aljazeera.com economy business Middle East Gulf oil"),limit:15},
   {id:"reuters_me",tier:1,desc:"Reuters Gulf; covers oil prices, OPEC+ decisions, and major Gulf sovereign moves in English.",  country:"ME",name:"Reuters Gulf",            lang:"en",flag:"🌍",url:GN("site:reuters.com Saudi Arabia UAE Qatar Kuwait Oman Bahrain economy")},
-  {id:"bloom_me",tier:1,desc:"Bloomberg Gulf; strong on Saudi Aramco, UAE banks, and Gulf currency pegs.",    country:"ME",name:"Bloomberg Gulf",          lang:"en",flag:"🌍",url:GN("site:bloomberg.com Saudi Arabia UAE Qatar Kuwait Gulf economy"),paywall:true},
-  {id:"alarabiya_ar",tier:3,desc:"العربية — leading pan-Arab TV network's business feed, auto-translated; fast on Gulf market sentiment.",country:"ME",name:"العربية أعمال",           lang:"ar",flag:"🌍",url:GN("site:alarabiya.net اقتصاد أعمال","ar","SA","SA:ar")},
   // ── Iran ──────────────────────────────────────────────────────────────────
   {id:"iranintl",tier:2,desc:"Iran International — London-based, independent; most trusted external source on Iran's economy and crisis.",    country:"IR",name:"Iran International",     lang:"en",flag:"🇮🇷",url:GN("\"Iran International\" Iran politics military economy Hormuz")},
-  {id:"tehrantimes",tier:2,desc:"Tehran Times — state-adjacent English daily; reflects official Iranian government economic narrative.", country:"IR",name:"Tehran Times",           lang:"en",flag:"🇮🇷",url:GN("Tehran Times Iran economy politics")},
-  {id:"fin_trib",tier:3,desc:"Financial Tribune — Iran's only non-government English business paper; covers Iranian equities and trade.",    country:"IR",name:"Financial Tribune",      lang:"en",flag:"🇮🇷",url:GN("Financial Tribune Iran business economy markets")},
-  {id:"irna_en",tier:1,desc:"IRNA — Islamic Republic's official wire; first with government statements, sanctions responses, and data.",     country:"IR",name:"IRNA English",           lang:"en",flag:"🇮🇷",url:GN("IRNA Iran official government economy")},
-  {id:"tasnim",tier:3,desc:"Tasnim News — semi-official Iranian agency; covers IRGC-linked industries, energy, and trade.",      country:"IR",name:"Tasnim News",            lang:"en",flag:"🇮🇷",url:GN("Tasnim News Iran IRGC energy")},
-  {id:"mehrnews",tier:3,desc:"Mehr News — state-owned Iranian agency; strong on industry, infrastructure, and domestic economy.",    country:"IR",name:"Mehr News Agency",       lang:"en",flag:"🇮🇷",url:GN("Mehr News Iran industry infrastructure")},
-  {id:"ifpnews",tier:3,desc:"IFP News — aggregates and translates from leading Persian sources; useful cross-section of Iranian press.",     country:"IR",name:"IFP News",               lang:"en",flag:"🇮🇷",url:GN("IFP News Iran politics economy")},
-  {id:"entekhab",tier:3,desc:"انتخاب — one of Iran's most-read Persian news portals, auto-translated; broad economic and political coverage.",    country:"IR",name:"انتخاب Entekhab",        lang:"fa",flag:"🇮🇷",url:GN("site:entekhab.ir","fa","IR","IR:fa")},
-  {id:"tabnak",tier:3,desc:"تابناک — Persian outlet with close ties to Iranian political factions, auto-translated; useful for policy signals.",      country:"IR",name:"تابناک Tabnak",          lang:"fa",flag:"🇮🇷",url:GN("site:tabnak.ir اقتصاد","fa","IR","IR:fa")},
   {id:"reuters_ir",tier:1,desc:"Reuters Iran; independent English coverage of sanctions, nuclear talks, and Iranian economic conditions.",  country:"IR",name:"Reuters Iran",           lang:"en",flag:"🇮🇷",url:GN("site:reuters.com Iran economy nuclear sanctions")},
-  {id:"bloom_ir",tier:1,desc:"Bloomberg Iran; covers oil output, rial, and impact of sanctions and conflict on Iranian markets.",    country:"IR",name:"Bloomberg Iran",         lang:"en",flag:"🇮🇷",url:GN("site:bloomberg.com Iran economy nuclear sanctions"),paywall:true},
   // ── United Kingdom ─────────────────────────────────────────────────────────
   {id:"cityam",tier:2,desc:"City A.M. — London's dedicated free financial daily; fastest on FTSE movers, City M&A, and UK corporate news. Essential for LSE and London financial market coverage.",country:"GB",name:"City A.M.",lang:"en",flag:"🇬🇧",url:"https://www.cityam.com/feed/"},
-  {id:"investors_chron",tier:2,desc:"Investors Chronicle — the UK's premier investment magazine (FT Group); publishes explicit buy/sell/hold recommendations with valuations on FTSE and AIM stocks. Essential for UK equity ideas.",country:"GB",name:"Investors Chronicle",lang:"en",flag:"🇬🇧",url:GN("site:investorschronicle.co.uk buy sell hold recommendation"),paywall:true,limit:15},
   {id:"thisismoney",tier:3,desc:"This is Money — Daily Mail's investing section; covers FTSE movers, broker notes, and retail investor-friendly stock analysis with wide UK reach.",country:"GB",name:"This is Money",lang:"en",flag:"🇬🇧",url:"https://www.thisismoney.co.uk/money/investing/index.rss"},
   {id:"telegraph_biz",tier:2,desc:"The Telegraph Business — strong on UK corporate strategy, energy majors, and government economic policy; authoritative conservative broadsheet.",country:"GB",name:"Telegraph Business",lang:"en",flag:"🇬🇧",url:GN("site:telegraph.co.uk business economy finance"),paywall:true},
   {id:"reuters_uk",tier:1,desc:"Reuters UK — wire coverage of FTSE 100, Bank of England decisions, and British corporate and macro news.",country:"GB",name:"Reuters UK",lang:"en",flag:"🇬🇧",url:GN("site:reuters.com UK Britain economy business FTSE")},
@@ -436,7 +392,6 @@ export const SOURCES = [
   {id:"reuters_breakingviews",tier:1,desc:"Reuters Breakingviews — Reuters's flagship opinion and analysis column; incisive views on M&A, geopolitics, banking, and market structure from senior financial journalists.",country:"US",name:"Reuters Breakingviews",lang:"en",flag:"🇺🇸",url:GN("site:reuters.com breakingviews")},
   // ── France ─────────────────────────────────────────────────────────────────
   {id:"lesechos",tier:2,desc:"Les Echos — France's equivalent of the FT; the most credible French financial daily. Essential for CAC 40, French corporates (LVMH, TotalEnergies, BNP), and ECB policy.",country:"FR",name:"Les Echos",lang:"fr",flag:"🇫🇷",url:GN("site:lesechos.fr economie finance marchés","fr","FR","FR:fr"),paywall:true},
-  {id:"lesechos_en",tier:2,desc:"Les Echos (English GN) — English-language coverage of major French business and European economic news surfaced via Google News.",country:"FR",name:"Les Echos (EN)",lang:"en",flag:"🇫🇷",url:GN("site:lesechos.fr economy finance CAC40"),paywall:true},
   {id:"reuters_fr",tier:1,desc:"Reuters France — wire coverage of CAC 40, French government economic policy, and major French corporates in English.",country:"FR",name:"Reuters France",lang:"en",flag:"🇫🇷",url:GN("site:reuters.com France economy business finance CAC")},
   {id:"bloom_fr",tier:1,desc:"Bloomberg France — markets and corporate coverage with a France/CAC 40 focus.",country:"FR",name:"Bloomberg France",lang:"en",flag:"🇫🇷",url:GN("site:bloomberg.com France economy markets"),paywall:true},
   // ── Italy ──────────────────────────────────────────────────────────────────
@@ -445,14 +400,11 @@ export const SOURCES = [
   {id:"bloom_it",tier:1,desc:"Bloomberg Italy — authoritative on Italian BTP spreads, ECB transmission, and Italian banking sector.",country:"IT",name:"Bloomberg Italy",lang:"en",flag:"🇮🇹",url:GN("site:bloomberg.com Italy economy markets"),paywall:true},
   // ── Switzerland ────────────────────────────────────────────────────────────
   {id:"nzz",tier:2,desc:"Neue Zürcher Zeitung — one of Europe's most respected and rigorously edited papers; authoritative on SNB policy, CHF, and Swiss multinationals (UBS, Nestlé, Novartis, Roche). Auto-translated.",country:"CH",name:"NZZ",lang:"de",flag:"🇨🇭",url:GN("site:nzz.ch Wirtschaft Finanzen Märkte","de","CH","CH:de"),paywall:true},
-  {id:"nzz_en",tier:2,desc:"NZZ English — English-language content from Neue Zürcher Zeitung; Swiss macro, SNB policy, and European geopolitics.",country:"CH",name:"NZZ (EN)",lang:"en",flag:"🇨🇭",url:GN("site:nzz.ch english economy finance"),paywall:true},
-  {id:"reuters_ch",tier:1,desc:"Reuters Switzerland — wire coverage of SNB rate decisions, CHF moves, and Swiss banking and pharma sectors.",country:"CH",name:"Reuters Switzerland",lang:"en",flag:"🇨🇭",url:GN("site:reuters.com Switzerland SNB economy business")},
   {id:"bloom_ch",tier:1,desc:"Bloomberg Switzerland — authoritative on UBS, Credit Suisse aftermath, SNB, and Swiss franc dynamics.",country:"CH",name:"Bloomberg Switzerland",lang:"en",flag:"🇨🇭",url:GN("site:bloomberg.com Switzerland economy markets"),paywall:true},
   // ── Pan-European ───────────────────────────────────────────────────────────
   {id:"politico_eu",tier:2,desc:"Politico Europe — the definitive source on EU legislation, ECB policy, Brussels regulation, and trade; essential for European market-moving policy developments.",country:"EU",name:"Politico Europe",lang:"en",flag:"🇪🇺",url:GN("site:politico.eu economy finance ECB trade regulation eurozone")},
   {id:"politico_eu_rss",tier:2,desc:"Politico Europe (native RSS) — the full Politico Europe wire; Commission, Parliament, member-state politics, NATO, Ukraine and trade.",country:"EU",name:"Politico Europe (RSS)",lang:"en",flag:"🇪🇺",url:"https://www.politico.eu/feed/",limit:20},
   {id:"politico_eu_politics",tier:2,desc:"Politico Europe Politics — targeted search over politico.eu for EU institutions, national elections, NATO, Ukraine, sanctions and EU-US / EU-China trade.",country:"EU",name:"Politico Europe Politics",lang:"en",flag:"🇪🇺",url:GN("site:politico.eu (Commission OR Parliament OR Council OR \"von der Leyen\" OR NATO OR Ukraine OR sanctions OR tariff OR China OR election)"),limit:15},
-  {id:"euractiv",tier:2,desc:"Euractiv — specialist in EU legislative process, regulatory changes, and European policy debates; deepest coverage of Brussels decisions that move European markets.",country:"EU",name:"Euractiv",lang:"en",flag:"🇪🇺",url:GN("site:euractiv.com economy finance trade regulation energy")},
   {id:"reuters_eu",tier:1,desc:"Reuters Europe — pan-European wire; ECB decisions, eurozone macro data, and major cross-border corporate events.",country:"EU",name:"Reuters Europe",lang:"en",flag:"🇪🇺",url:GN("site:reuters.com Europe eurozone ECB economy")},
   {id:"bloom_eu",tier:1,desc:"Bloomberg Europe — authoritative on ECB, eurozone macro, and major European index constituents.",country:"EU",name:"Bloomberg Europe",lang:"en",flag:"🇪🇺",url:GN("site:bloomberg.com Europe eurozone ECB economy"),paywall:true},
 ];
@@ -463,7 +415,6 @@ export const SOURCES = [
 export const EM_SOURCES = [
   // ── Latin America ─────────────────────────────────────────────────────────
   {id:"reuters_latam",tier:1,country:"BR",name:"Reuters LatAm",       lang:"en",flag:"🌎",url:GN("site:reuters.com \"Latin America\" economy markets")},
-  {id:"mercopress",   tier:2,country:"AR",name:"MercoPress",          lang:"en",flag:"🌎",url:GN("site:mercopress.com economy business oil gas mining finance"),limit:10},
   {id:"infomoney",    tier:2,country:"BR",name:"InfoMoney",           lang:"pt",flag:"🇧🇷",url:"https://www.infomoney.com.br/feed/rss/"},
   {id:"valor_br",     tier:2,country:"BR",name:"Valor Econômico",     lang:"pt",flag:"🇧🇷",url:GN("site:valor.globo.com economia financas","pt-BR","BR","BR:pt")},
   {id:"reuters_br",   tier:1,country:"BR",name:"Reuters Brazil",      lang:"en",flag:"🇧🇷",url:GN("site:reuters.com Brazil Bovespa real currency economy")},
@@ -495,7 +446,6 @@ export const EM_SOURCES = [
   {id:"reuters_africa",tier:1,country:"ZA",name:"Reuters Africa",     lang:"en",flag:"🌍",url:GN("site:reuters.com Africa economy business markets")},
   {id:"african_business",tier:2,country:"ZA",name:"African Business", lang:"en",flag:"🌍",url:"https://african.business/feed",limit:10},
   {id:"fin24_za",     tier:2,country:"ZA",name:"Fin24",               lang:"en",flag:"🇿🇦",url:"https://www.fin24.com/rss/rss.aspx"},
-  {id:"businessday_za",tier:2,country:"ZA",name:"Business Day SA",    lang:"en",flag:"🇿🇦",url:GN("site:businesslive.co.za economy business markets JSE")},
   {id:"reuters_za",   tier:1,country:"ZA",name:"Reuters South Africa",lang:"en",flag:"🇿🇦",url:GN("site:reuters.com \"South Africa\" economy business")},
   {id:"businessday_ng",tier:2,country:"NG",name:"BusinessDay Nigeria",lang:"en",flag:"🇳🇬",url:"https://businessday.ng/feed/"},
   {id:"punch_biz_ng", tier:2,country:"NG",name:"Punch Nigeria",       lang:"en",flag:"🇳🇬",url:GN("site:punchng.com business economy finance markets Nigeria"),limit:10},
@@ -512,7 +462,6 @@ export const EM_SOURCES = [
   {id:"reuters_id",   tier:1,country:"ID",name:"Reuters Indonesia",   lang:"en",flag:"🇮🇩",url:GN("site:reuters.com Indonesia economy business")},
   {id:"bangkokpost_biz",tier:2,country:"TH",name:"Bangkok Post Business",lang:"en",flag:"🇹🇭",url:"https://www.bangkokpost.com/rss/data/business.xml"},
   {id:"reuters_th",   tier:1,country:"TH",name:"Reuters Thailand",    lang:"en",flag:"🇹🇭",url:GN("site:reuters.com Thailand economy business")},
-  {id:"edge_my",      tier:2,country:"MY",name:"The Edge Malaysia",   lang:"en",flag:"🇲🇾",url:GN("site:theedgemarkets.com economy markets bursa"),paywall:true},
   {id:"reuters_my",   tier:1,country:"MY",name:"Reuters Malaysia",    lang:"en",flag:"🇲🇾",url:GN("site:reuters.com Malaysia economy business")},
   {id:"inquirer_ph",  tier:2,country:"PH",name:"Philippine Inquirer", lang:"en",flag:"🇵🇭",url:"https://business.inquirer.net/feed"},
   {id:"reuters_ph",   tier:1,country:"PH",name:"Reuters Philippines", lang:"en",flag:"🇵🇭",url:GN("site:reuters.com Philippines economy business")},
@@ -528,6 +477,14 @@ export const ALL_MARKET_SOURCES = [...SOURCES, ...EM_SOURCES];
 
 // Tier lookup map for scoring
 export const SOURCE_TIER_MAP = Object.fromEntries(ALL_MARKET_SOURCES.map(s => [s.id, s.tier ?? 3]));
+
+// The feeds the Macro tab's RELATED HEADLINES need: the wires and financial papers
+// that carry rates, inflation, oil, credit and FX news. Macro loads only these; the
+// full list loads when a news tab (Breaking, Intel, Opinions, Markets) is opened.
+const MACRO_SOURCE_IDS = new Set(["reuters", "bloomberg", "ft", "ft_alphaville", "wsj_mkt", "wsj_heard", "wsj_global_commodities", "marketwatch", "barrons",
+  "axios_biz", "semafor", "politico_us_gn", "reuters_breakingviews", "nikkei_asia", "reuters_jp", "reuters_asia", "caixin", "scmp_china", "reuters_eu",
+  "politico_eu_politics", "reuters_uk", "guardian", "reuters_me", "reuters_ir", "straits_times", "bt_sg", "reuters_emasia"]);
+export const MACRO_SOURCES = ALL_MARKET_SOURCES.filter(s => MACRO_SOURCE_IDS.has(s.id));
 
 // Sources flagged `prominent:true` are ranked above their nominal tier in every
 // briefing — used for regional papers of record whose desk reporting is the
@@ -560,7 +517,7 @@ export function isMarqueeSource(id) {
     s === "ft" || s === "ft_alphaville" ||
     s === "nyt" || s.startsWith("wapo") || s === "semafor" || s === "semafor_politics" ||
     s.startsWith("politico") || s === "punchbowl" ||
-    s === "scmp" || s === "scmp_markets" || s === "scmp_china" ||
+    s === "scmp" || s === "scmp_china" ||
     s === "scmp_politics" || s === "scmp_diplomacy" || s === "scmp_china_politics_gn" ||
     s === "globe_mail" || s === "globe_itm" ||
     s === "guardian" || s === "guardian_au";

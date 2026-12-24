@@ -22,7 +22,7 @@ export default function MacroRead({ read, busy, onGenerate }) {
   return (
     <div style={{ borderTop: `1px solid ${C.line2}`, marginTop: 8, paddingTop: 8 }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap", marginBottom: 4 }}>
-        <span style={{ fontFamily: MONO, fontSize: fs(9), color: C.red, letterSpacing: "0.1em", fontWeight: 600 }}>AI READ</span>
+        <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.red, letterSpacing: "0.1em", fontWeight: 600 }}>AI READ</span>
         <span style={smallMono(fs)}>
           {read?.at ? `${fmtStamp(read.at)} · ${read.model || "brief model"} · from this page's data only` : "optional narrative of the whole page, written by the brief model on request"}
         </span>
@@ -47,7 +47,7 @@ export default function MacroRead({ read, busy, onGenerate }) {
               const lead = label === "BOTTOM LINE:";
               return (
                 <div key={i} style={{ margin: lead ? "0 0 4px" : "4px 0 0", fontSize: lead ? fs(14) : fs(12.5), fontWeight: lead ? 600 : 400, color: label === "BIAS CHECK:" ? C.goldDark : C.ink }}>
-                  <span style={{ fontFamily: MONO, fontSize: fs(9), letterSpacing: "0.08em", color: label === "BIAS CHECK:" ? C.goldDark : C.red, marginRight: 6 }}>{label.replace(":", "")}</span>
+                  <span style={{ fontFamily: MONO, fontSize: fs(10), letterSpacing: "0.08em", color: label === "BIAS CHECK:" ? C.goldDark : C.red, marginRight: 6 }}>{label.replace(":", "")}</span>
                   <Inline text={rest} />
                 </div>
               );

@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import Tip from "../macro/Tip.jsx";
 import { C, MONO, SERIF, card, kickerStyle, smallMono, chipBtn, inputStyle, useFs, useNarrow } from "../macro/macroStyles.js";
 import { fmtPct, fmtPp, fmtBig, fmtDayY, ok } from "../watch/watchFormat.js";
-import { timeAgo } from "../helpers.jsx";
+import { timeAgo } from "../../format.js";
 import { SK, sGet, sSet } from "../../storage.js";
 import { isStale } from "../../watchCalc.js";
 import { COUNTRY_ETFS, US_BOND_ETFS, REGIONS, TYPES, BOND_TYPES, FEE_SRC, FEES_CHECKED } from "../../data/countryEtfs.js";
@@ -500,7 +500,7 @@ function EtfTable({ cfg, onSg }) {
 
   const headClick = k => set({ sort: view.sort.k === k ? { k, dir: -view.sort.dir } : { k, dir: ["name", "region", "fee", "disc", "pe", "rng"].includes(k) ? 1 : -1 } });
 
-  const zoom = fs(100) / 100;
+  const zoom = Math.max(1, fs(100) / 100);
   const figW = Math.round((narrow ? 47 : 60) * zoom), feeW = Math.round((narrow ? 34 : 40) * zoom), regW = Math.round((showPe || showDisc ? 88 : 96) * zoom), discW = Math.round((narrow ? 40 : 46) * zoom);
   const peW = Math.round(34 * zoom), rngW = Math.round((narrow ? 48 : 52) * zoom);
   const valCols = `${showPe ? ` ${peW}px` : ""}${showDisc ? ` ${discW}px` : ""}${showRng ? ` ${rngW}px` : ""}`;
@@ -517,7 +517,7 @@ function EtfTable({ cfg, onSg }) {
 
   const head = (key, label, tip, align = "right") => (
     <span key={key} role="columnheader" aria-sort={view.sort.k === key ? (view.sort.dir > 0 ? "ascending" : "descending") : undefined} onClick={() => headClick(key)}
-      style={{ ...smallMono(fs, view.sort.k === key ? C.ink : C.faint), fontSize: fs(8), letterSpacing: "0.06em", whiteSpace: "nowrap", textAlign: align, cursor: "default",
+      style={{ ...smallMono(fs, view.sort.k === key ? C.ink : C.faint), fontSize: fs(10), letterSpacing: "0.06em", whiteSpace: "nowrap", textAlign: align, cursor: "default",
         fontWeight: view.sort.k === key ? 700 : 400, ...(key === "name" ? { position: "sticky", left: 0, background: C.card, zIndex: 1 } : {}) }}>
       <Tip tip={tip} underline={false}>{label}{view.sort.k === key ? (view.sort.dir > 0 ? " ↑" : " ↓") : ""}</Tip>
     </span>
@@ -555,7 +555,7 @@ function EtfTable({ cfg, onSg }) {
       {!sg && (
         <div style={{ ...smallMono(fs, C.sub), margin: "3px 0 0", lineHeight: 1.5 }}>
           <span style={{ color: C.amber, fontWeight: 600 }}>All US-domiciled</span> — for a Singapore investor: 30% withholding on dividends (less on some bond interest); US estate tax above US$60k of all US assets <b>combined</b>.{" "}
-          <button onClick={onSg} style={{ border: "none", background: "none", padding: 0, cursor: "pointer", fontFamily: MONO, fontSize: fs(9), color: C.blue, textDecoration: "underline dotted" }}>Irish equivalents →</button>
+          <button onClick={onSg} style={{ border: "none", background: "none", padding: 0, cursor: "pointer", fontFamily: MONO, fontSize: fs(10), color: C.blue, textDecoration: "underline dotted" }}>Irish equivalents →</button>
         </div>
       )}
 
@@ -712,7 +712,7 @@ function EtfTable({ cfg, onSg }) {
         {hidden.length > 0 && (
           <> {" · "}
             <button onClick={() => setShowHidden(x => !x)} aria-expanded={showHidden}
-              style={{ border: "none", background: "none", padding: 0, cursor: "pointer", fontFamily: MONO, fontSize: fs(9), color: C.mute, textDecoration: "underline dotted" }}>
+              style={{ border: "none", background: "none", padding: 0, cursor: "pointer", fontFamily: MONO, fontSize: fs(10), color: C.mute, textDecoration: "underline dotted" }}>
               {hidden.length} not shown
             </button>
           </>
@@ -732,7 +732,7 @@ function EtfTable({ cfg, onSg }) {
 function DomicileNote({ fs }) {
   const [open, setOpen] = useState(false);
   const txt = { fontFamily: SERIF, fontSize: fs(12), color: C.sub, lineHeight: 1.45 };
-  const code = d => <b style={{ fontFamily: MONO, fontSize: fs(9.5), color: TIER_C[DOMS[d].tier] }}>{d}</b>;
+  const code = d => <b style={{ fontFamily: MONO, fontSize: fs(10), color: TIER_C[DOMS[d].tier] }}>{d}</b>;
   const cell = { padding: "3px 8px 3px 0", borderBottom: `1px solid ${C.line2}`, verticalAlign: "top" };
   return (
     <div style={{ margin: "10px 0 2px", padding: "6px 10px", borderLeft: `3px solid ${C.amber}`, background: C.cream, borderRadius: 3 }}>
@@ -740,7 +740,7 @@ function DomicileNote({ fs }) {
         <b style={{ color: C.ink }}>Domicile, not listing, decides the tax.</b> {code("IE")} for US and global equities (Acc share classes), {code("SG")} for Singapore and ASEAN,
         {" "}{code("HK")} for China, {code("GG")}/{code("JE")} for London closed-end funds; {code("GB")} trusts only in size; avoid {code("US")} and {code("JP")}.{" "}
         <button onClick={() => setOpen(o => !o)} aria-expanded={open}
-          style={{ border: "none", background: "none", padding: 0, cursor: "pointer", fontFamily: MONO, fontSize: fs(9), color: C.blue, textDecoration: "underline dotted" }}>
+          style={{ border: "none", background: "none", padding: 0, cursor: "pointer", fontFamily: MONO, fontSize: fs(10), color: C.blue, textDecoration: "underline dotted" }}>
           tax by domicile {open ? "▴" : "▾"}
         </button>
       </div>
@@ -755,7 +755,7 @@ function DomicileNote({ fs }) {
           <table style={{ borderCollapse: "collapse", width: "100%", minWidth: 640, fontFamily: SERIF, fontSize: fs(11.5), color: C.sub }}>
             <thead>
               <tr>{["Domicile", "US dividends, inside the fund", "Paid out to Singapore", "Estate / inheritance tax", "Best used for"].map(h => (
-                <th key={h} style={{ ...smallMono(fs, C.faint), fontSize: fs(8), fontWeight: 400, letterSpacing: "0.06em", textAlign: "left", padding: "0 8px 3px 0", borderBottom: `1px solid ${C.ink}` }}>{h.toUpperCase()}</th>
+                <th key={h} style={{ ...smallMono(fs, C.faint), fontSize: fs(10), fontWeight: 400, letterSpacing: "0.06em", textAlign: "left", padding: "0 8px 3px 0", borderBottom: `1px solid ${C.ink}` }}>{h.toUpperCase()}</th>
               ))}</tr>
             </thead>
             <tbody>
@@ -847,16 +847,16 @@ function Row({ r, cols, narrow, fs, scales, rel, asia, sg, showDisc, showPe, sho
           <span style={{ fontFamily: SERIF, fontSize: fs(12.5), color: C.ink, fontWeight: bench ? 600 : 400, whiteSpace: "nowrap" }}>{r.c}</span>
         </Tip>
         <span style={{ ...smallMono(fs), whiteSpace: "nowrap" }}>{code}</span>
-        {asia && <span style={{ ...smallMono(fs, C.faint), fontSize: fs(8), whiteSpace: "nowrap" }}>{r.xc}{ccy !== HOME_CCY[r.xc] ? ` · ${ccy}` : ""}</span>}
+        {asia && <span style={{ ...smallMono(fs, C.faint), fontSize: fs(10), whiteSpace: "nowrap" }}>{r.xc}{ccy !== HOME_CCY[r.xc] ? ` · ${ccy}` : ""}</span>}
         {sg && r.dom && (
           <Tip underline={false} tip={DOMS[r.dom] ? { t: `${DOMS[r.dom].name} (${r.dom})`, d: [`US dividends inside the fund: ${DOMS[r.dom].us}`, `Paid out to Singapore: ${DOMS[r.dom].out}`, `Estate / inheritance tax: ${DOMS[r.dom].estate}`], r: DOMS[r.dom].use } : r.dom}>
-            <span style={{ fontFamily: MONO, fontSize: fs(8), fontWeight: 700, color: TIER_C[tier] || C.mute, whiteSpace: "nowrap" }}>{r.dom}</span>
+            <span style={{ fontFamily: MONO, fontSize: fs(10), fontWeight: 700, color: TIER_C[tier] || C.mute, whiteSpace: "nowrap" }}>{r.dom}</span>
           </Tip>
         )}
-        {showType && <span style={{ ...smallMono(fs, C.blue), fontSize: fs(8), whiteSpace: "nowrap" }}>{cef && mixed ? `CEF · ${typeLabel(r)}` : typeLabel(r)}</span>}
-        {r.tag && <span style={{ ...smallMono(fs, C.mute), fontSize: fs(8), whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>· {r.tag}</span>}
-        {r.ref && <span style={{ ...smallMono(fs, C.faint), fontSize: fs(8), whiteSpace: "nowrap" }}>base</span>}
-        {r.thin && <span style={{ ...smallMono(fs, C.amber), fontSize: fs(8), fontWeight: 700, whiteSpace: "nowrap" }}>thin</span>}
+        {showType && <span style={{ ...smallMono(fs, C.blue), fontSize: fs(10), whiteSpace: "nowrap" }}>{cef && mixed ? `CEF · ${typeLabel(r)}` : typeLabel(r)}</span>}
+        {r.tag && <span style={{ ...smallMono(fs, C.mute), fontSize: fs(10), whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>· {r.tag}</span>}
+        {r.ref && <span style={{ ...smallMono(fs, C.faint), fontSize: fs(10), whiteSpace: "nowrap" }}>base</span>}
+        {r.thin && <span style={{ ...smallMono(fs, C.amber), fontSize: fs(10), fontWeight: 700, whiteSpace: "nowrap" }}>thin</span>}
       </span>
       {!narrow && <span role="cell" style={{ ...smallMono(fs, C.sub), alignSelf: "center", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.r}</span>}
       {COLS.map(c => {
@@ -884,8 +884,8 @@ function Row({ r, cols, narrow, fs, scales, rel, asia, sg, showDisc, showPe, sho
           {val?.rng ? <Tip underline={false} tip={valTip}><RangeBar g={val.rng} w={rngW} /></Tip> : null}
         </span>
       )}
-      <span role="cell" style={{ fontFamily: MONO, fontSize: fs(9.5), color: isBond(r) || cef ? C.sub : C.faint, textAlign: "right", alignSelf: "center" }}>{fmtYld(r.yld)}</span>
-      <span role="cell" style={{ fontFamily: MONO, fontSize: fs(9), color: C.faint, textAlign: "right", alignSelf: "center" }}>
+      <span role="cell" style={{ fontFamily: MONO, fontSize: fs(10), color: isBond(r) || cef ? C.sub : C.faint, textAlign: "right", alignSelf: "center" }}>{fmtYld(r.yld)}</span>
+      <span role="cell" style={{ fontFamily: MONO, fontSize: fs(10), color: C.faint, textAlign: "right", alignSelf: "center" }}>
         <Tip underline={false} tip={feeTip}>{fmtFee(fee.v)}</Tip>
       </span>
     </div>

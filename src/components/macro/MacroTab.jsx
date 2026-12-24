@@ -1,10 +1,11 @@
-import { useState, useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import ArticleCard from "../ArticleCard.jsx";
 import { Dots } from "../helpers.jsx";
 import { rankMacroHeadlines } from "../../macroHeadlines.js";
 import { TABLE_PANELS, TILE_GROUPS } from "../../data/macroSeries.js";
 import SignalsBoard from "./SignalsBoard.jsx";
 import StressLayers from "./StressLayers.jsx";
+import SignalScorecard from "./SignalScorecard.jsx";
 import ScenarioStrip from "./ScenarioStrip.jsx";
 import PolicyPanel from "./PolicyPanel.jsx";
 import SeriesTable, { InfoTip } from "./SeriesTable.jsx";
@@ -14,17 +15,15 @@ import GasBaseCard from "./GasBaseCard.jsx";
 import EuroHicpCard from "./EuroHicpCard.jsx";
 import CommodityTiles from "./CommodityTiles.jsx";
 import MacroCalendar from "./MacroCalendar.jsx";
-import AlertInbox from "./AlertInbox.jsx";
-import SourceHealth from "./SourceHealth.jsx";
+import SourceHealth, { SourcesDown } from "./SourceHealth.jsx";
 import MacroRead from "./MacroRead.jsx";
 import SetupPanel from "./SetupPanel.jsx";
-import BottomLine from "./BottomLine.jsx";
 import ColourKey from "./ColourKey.jsx";
 import Tip from "./Tip.jsx";
-import { bottomLine } from "../../macroSummary.js";
 import { fedDoneSuggestion } from "../../macroSpeech.js";
 import { C, MONO, SERIF, card, kickerStyle, smallMono, useFs, chipBtn } from "./macroStyles.js";
 import { fmtDate, fmtStamp } from "../../macroFormat.js";
+import { localDay, useNow } from "../../useNow.js";
 
 // Card notes, shown behind the "i" next to each title.
 const NOTES = {
@@ -39,25 +38,18 @@ const NOTES = {
 };
 const REGIME = { t: "The regime (playbook, 20 Nov)", d: "An inflation shock with a credit-bust tail — 2022's energy-and-rates shock, 2000's concentration in AI, 2007's early credit cracks.",
   w: "In this template the equity low comes when bond yields peak, not when the Fed cuts: watch the 10-year and core services inflation, not rate-cut odds." };
-const localDay = ms => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
-// The cover page: conclusions first (scenarios and signals), then the policy
-// read, then the data behind it, then the news that explains the moves.
+// Macro → Monitor: the signals and scenarios, then the policy read, then the data behind
+// them, then the news that explains the moves. The bottom line, the alerts and what it
+// means for your holdings are on Today.
 export default function MacroTab({ m, canonical, onOpenTab }) {
   const fs = useFs();
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 60 * 1000); return () => clearInterval(id); }, []);
+  const now = useNow();
   const today = localDay(now);
 
   const S = m.series;
-  const healthList = Object.values(m.health);
-  const srcOk = healthList.filter(h => h.ok > 0 && !h.error).length;
   const yahooDown = m.health.yahoo && m.health.yahoo.ok === 0;
   const dataTo = S.ust10y?.lastDate;
-  const dueCount = m.dueDecisions(m.decisions, today).length;
-  const { series: mS, results: mR, layers: mL, paths: mP, mpt: mM, userEvents: mE, decisions: mD, dueDecisions: dueFn } = m;
-  const summary = useMemo(() => bottomLine({ S: mS, results: mR, layers: mL, paths: mP, mpt: mM, today, userEvents: mE, due: dueFn(mD, today) }),
-    [mS, mR, mL, mP, mM, today, mE, mD, dueFn]);
 
   // AI evidence reads for the signals you set: #1 from the classified Fed
   // statements; #6, #9 and #15 from their news queries.
@@ -85,9 +77,7 @@ export default function MacroTab({ m, canonical, onOpenTab }) {
               <Tip tip={REGIME}><span style={{ fontFamily: SERIF, fontSize: fs(12.5), color: C.sub }}>Regime: inflation shock with a credit-bust tail</span></Tip>
             </div>
             <div style={{ ...smallMono(fs), marginTop: 1 }}>
-              {dataTo ? `data to ${fmtDate(dataTo)}` : "no data yet"} · refreshed {fmtStamp(m.fetchedAt)} · sources {srcOk}/{healthList.length} ok
-              {m.unread > 0 && <span style={{ color: C.red }}> · {m.unread} new alert{m.unread > 1 ? "s" : ""}</span>}
-              {dueCount > 0 && <span style={{ color: C.red }}> · ⏰ {dueCount} decision{dueCount > 1 ? "s" : ""} due</span>}
+              {dataTo ? `data to ${fmtDate(dataTo)}` : "no data yet"} · refreshed {fmtStamp(m.fetchedAt)} · <SourcesDown health={m.health} />
               {" · "}<ColourKey />
             </div>
           </div>
@@ -98,31 +88,26 @@ export default function MacroTab({ m, canonical, onOpenTab }) {
             </button>
           </div>
         </div>
-        <BottomLine rows={summary} />
-        <AlertInbox m={m} today={today} />
         <MacroRead read={m.read} busy={m.readBusy} onGenerate={m.generateRead} />
       </div>
 
       {/* What to do (the board), then what is likely (the odds, whose evidence counts come from the board). */}
       <SignalsBoard results={m.results} onSetManual={m.setManual} pasted={m.pasted} setPasted={m.setPasted} now={now} today={today} suggestions={suggestions} />
       <StressLayers layers={m.layers} results={m.results} />
+      <SignalScorecard m={m} />
       <div style={{ ...card, padding: "12px 14px", marginBottom: 14 }}>
         <ScenarioStrip tally={m.tally} scen={m.scen} onSave={m.setScenWeights} flipsSinceWeights={m.flipsSinceWeights} />
       </div>
 
       <PolicyPanel today={today} now={now} mpt={m.mpt} speech={m.speech} speechBusy={m.speechBusy} onSpeechRefresh={() => m.runSpeech({ force: true })} series={S} paths={m.paths} pasted={m.pasted} setPasted={m.setPasted} />
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(340px,100%),1fr))", gap: 14, marginBottom: 14, alignItems: "start" }}>
-        {TABLE_PANELS.filter(p => p.id !== "fx").map(p => (
-          <SeriesTable key={p.id} label={p.label} ids={p.ids} more={p.more} series={S} note={NOTES[p.id]} />
+      {/* Cards of unequal height, so they flow into balanced columns (3 at 1280px and up, 2 on a
+          tablet, 1 on a phone) rather than a grid, which left a blank area under the short ones. */}
+      <div style={{ columnWidth: 398, columnGap: 14 }}>
+        {TABLE_PANELS.map(p => (
+          <div key={p.id} style={{ breakInside: "avoid", paddingBottom: 14 }}><SeriesTable label={p.label} ids={p.ids} more={p.more} series={S} note={NOTES[p.id]} /></div>
         ))}
-        {/* FX is the shortest table; euro-area HICP sits under it so the row stays level */}
-        <div style={{ display: "grid", gap: 14, minWidth: 0 }}>
-          {TABLE_PANELS.filter(p => p.id === "fx").map(p => (
-            <SeriesTable key={p.id} label={p.label} ids={p.ids} more={p.more} series={S} note={NOTES[p.id]} />
-          ))}
-          <EuroHicpCard series={S} />
-        </div>
+        <div style={{ breakInside: "avoid", paddingBottom: 14 }}><EuroHicpCard series={S} /></div>
       </div>
 
       {/* Inflation detail: the prints, the breadth behind them, and what base effects will do next */}

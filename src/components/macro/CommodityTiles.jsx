@@ -16,7 +16,7 @@ function Tile({ s, fs }) {
   return (
     <div style={{ border: `1px solid ${big ? C.amber + "66" : C.line2}`, background: big ? C.amberBg : "#fff",
       borderRadius: 6, padding: "7px 9px", minWidth: 0 }}>
-      <div style={{ ...smallMono(fs), fontSize: fs(8.5), letterSpacing: "0.05em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+      <div style={{ ...smallMono(fs), fontSize: fs(10), letterSpacing: "0.02em", lineHeight: 1.25 }}>
         <Tip underline={false} tip={sourceTitle(s)}>{s.label.toUpperCase()}</Tip>
       </div>
       {has ? <>
@@ -24,7 +24,7 @@ function Tile({ s, fs }) {
           <span style={{ fontFamily: MONO, fontSize: fs(14), fontWeight: 600, color: C.ink }}>{fmtLevel(s)}</span>
           <SourceTag s={s} fs={fs} />
         </div>
-        <div style={{ fontFamily: MONO, fontSize: fs(9.5), color: C.sub, display: "flex", gap: 8 }}>
+        <div style={{ fontFamily: MONO, fontSize: fs(10), color: C.sub, display: "flex", gap: 8 }}>
           {s.freq === "M" ? <>
             <span>1m <span style={mv(s.chg1m)}>{fmtChg(s, s.chg1m)}</span></span>
             <span>1y <span style={mv(s.chg1y)}>{fmtChg(s, s.chg1y)}</span></span>
@@ -37,7 +37,7 @@ function Tile({ s, fs }) {
           const ref = s.thr[s.thr.length - 1];
           const gap = s.last - ref.v;
           return (
-            <div title={ref.label} style={{ fontFamily: MONO, fontSize: fs(9.5), color: Math.abs(gap) >= 5 ? C.amber : C.sub, fontWeight: Math.abs(gap) >= 5 ? 700 : 400 }}>
+            <div title={ref.label} style={{ fontFamily: MONO, fontSize: fs(10), color: Math.abs(gap) >= 5 ? C.amber : C.sub, fontWeight: Math.abs(gap) >= 5 ? 700 : 400 }}>
               vs {ref.label}: {fmtLevel(s, ref.v)} ({fmtChg({ ...s, chg: "abs" }, gap)})
             </div>
           );
@@ -46,7 +46,7 @@ function Tile({ s, fs }) {
           <Spark points={s.points} thr={s.thr} fmt={v => fmtLevel(s, v)} width={132} height={24} monthly={s.freq === "M"} />
         </div>
       </> : (
-        <div style={{ fontFamily: MONO, fontSize: fs(9.5), color: C.faint, padding: "6px 0 14px" }}>
+        <div style={{ fontFamily: MONO, fontSize: fs(10), color: C.faint, padding: "6px 0 14px" }}>
           unavailable{s?.error ? ` · ${String(s.error).slice(0, 40)}` : ""}
         </div>
       )}

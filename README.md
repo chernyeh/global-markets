@@ -1,6 +1,38 @@
 # Global Markets
 
-## Refi wall (the 🧱 Refi wall tab — between Macro and Countries)
+## Finding your way round
+
+Five tabs, each with its own pages underneath. The app always opens on **Today**; the other tabs reopen at the page you
+last used there.
+
+| Tab | Pages | What it answers |
+|---|---|---|
+| ☼ Today | — | What needs a decision: the macro bottom line and alerts, alerts on your names, what the macro moves mean for your holdings, results that failed to lift the shares, filings that could matter, the next three weeks, top macro headlines |
+| ◈ Macro | Monitor · Refi wall | Playbook triggers, stress layers, rates, inflation, central banks, calendar; who has to refinance and whether it is getting done |
+| 🌐 Countries | — | Country, Asia-listed and London-listed funds |
+| ◎ Watchlist | Watchlist Names · Watchlist Screen · Filings | Your names, the 1,200-stock screen, company announcements |
+| 📰 News | Breaking · Intel · Opinions · Markets | Headlines and briefs |
+
+The tabs are listed in `src/pages.js`. A number on a tab counts alerts you haven't dealt with; a red **!** means the
+Watchlist Screen has a decision overdue. Each page's code downloads when it is first opened.
+
+**Working on the code** — `npm run dev` starts it on your machine, `npm run lint` and `npm test` check it (tests are in
+`test/`, one file per area, with invented company names), `npm run build` makes the site. The same three checks run on
+every pull request (`.github/workflows/checks.yml`); merging to `main` deploys.
+
+| Part | File |
+|---|---|
+| Shell: header, tabs, which page is open | `src/App.jsx`, `src/pages.js` |
+| News: loading, scoring, duplicates, translation, briefs | `src/useNews.js`, `src/newsFeed.js`, `src/newsEnrich.js`, `src/briefs.js` |
+| What the browser keeps between visits | `src/storage.js` |
+| Prices, alerts and schedules on the server | `api/` |
+
+**Browser storage** — settings and anything you type stay in the browser's small store (about 5 million characters);
+downloads that can be fetched again (headlines, prices, valuations, briefs) are in its database (IndexedDB), which has
+room for hundreds of megabytes. A save that fails shows a red strip under the header. *Clear cache* empties the
+downloads and keeps your settings.
+
+## Refi wall (Macro → Refi wall)
 
 Who has to refinance, where, and whether it is getting done: commercial real estate, corporate and leveraged credit,
 private credit, and AI and data-centre debt, each split US / Europe / Asia-Pacific. It reads the Macro monitor's data
@@ -92,7 +124,7 @@ show the quarter-on-quarter change and go stale after 250 days rather than being
 A registry entry can now ask for a longer history than its frequency's default with `startDays` (the four
 debt-outstanding series use 1,600 days so q/q runs from Q1 2023); it gets its own request.
 
-## Countries (the 🌐 Countries tab — between Refi wall and Watchlist)
+## Countries (the 🌐 Countries tab)
 
 Carson Investment Research's country ETF table, live: one US-listed ETF per country, **price return in USD** for
 1D / week-to-date / month-to-date / quarter-to-date / year-to-date / 1 year / 3 years, each cell tinted green or red by its size within the
@@ -224,10 +256,10 @@ Files: `src/components/countries/CountriesTab.jsx`, `src/data/countryEtfs.js` (U
 `src/data/domicile.js` (domicile tax and the estate-tax note), `src/valuation.js` (P/E and P/NAV history, the month-end check), `api/_wpr.js` (World PE Ratio); the lists go to `/api/watch` in chunks of 100 symbols; week/month/quarter-to-date are computed
 in `seriesStats` (`src/watchCalc.js`).
 
-## Watchlist (the ◎ Watchlist tab — second after Macro)
+## Watchlist (the ◎ Watchlist tab)
 
-Three views: **Watchlist Names** (your names, below), **Watchlist Screen** (TOPIX 500, S&P 500 and ASX 200 screened
-for resets with a change underway — next section) and *Themes & keywords*.
+Three pages: **Watchlist Names** (your names, below), **Watchlist Screen** (TOPIX 500, S&P 500 and ASX 200 screened
+for resets with a change underway) and **Filings** — each has its own section.
 
 **Watchlist Names** is a names board built like the Macro cover: a *Bottom line* of six questions answered from the board's own numbers
 (unusual moves, which gauges moved — with a by-country line under your groups —, anything at my buy levels, anything
@@ -238,7 +270,6 @@ equal-weighted baskets (each group's header row shows the basket's 1D / 1W / 1M 
 The board groups names **by country** by default (Gloomberg's country for the company, else the listing's market;
 names with neither go under *No country*); *group*, *why tracked*, *sector* and *none* are one click away, and the
 find box matches a country too.
-The old keyword tracker is still there as *Themes & keywords*.
 
 **Synced with Gloomberg** — the list *is* Gloomberg's: `watchlist` (read and written) plus `holdings` and the latest
 `theses` row per ticker (read only), in the same Supabase project. Adding, editing or removing a watchlist name here
@@ -264,7 +295,7 @@ local-language name, short names, custom news query, mute — live in `gm_kv` (`
 | TO TARGET (your levels) | Gloomberg watchlist `alert_price` (buy at/below); thesis entry, Munger (buy), exit (sell), invalidation (risk); holding target (sell), stop (risk). Shown as the move the price needs to reach the nearest one — *−3.0% to buy* = must fall 3%, *+12% to exit* = 12% upside; *✓ buy* / *✓ exit* / *✗ stop* once there | your records |
 | Results / ex-dividend dates | thesis `next_results_date` first, else Yahoo's earnings date (marked *est.*); Gloomberg `dividend_data` | your records / SECONDARY |
 | TSE liquidity tier | Gloomberg `digest_companies` (.T names) | your records |
-| News | Google News, English **and** the home-market language (`"full name" OR "short name"`, 7 days), plus this app's own feeds; only headlines that name the company | SECONDARY |
+| News | Google News, English **and** the home-market language (`"full name" OR "short name"`, 7 days), plus this app's own feeds once a news tab has loaded them; only headlines that name the company | SECONDARY |
 
 **Local-language news** — for Tokyo, Hong Kong, Taiwan, mainland China, Korea and Thailand listings the press writes
 in another script, so the home-language search needs the local name (e.g. トヨタ自動車 / トヨタ). The first time the tab
@@ -287,7 +318,7 @@ never called unusual. On every Bottom line row, *+N more* opens the full list.
 the tab). Optional: `GLOOMBERG_USER_ID` in Vercel; without it the server takes the single user id found on Gloomberg's
 rows and refuses to write if it finds more than one.
 
-**Not covered** — company filings from HKEXnews and SGX (no free APIs); the Filings tab remains SEC-only.
+**Filings** — what these companies have announced is on the Filings tab (next section but one).
 
 ### Watchlist Screen (Watchlist → Watchlist Screen)
 
@@ -359,6 +390,43 @@ Files: `api/watch.js` (endpoint), `api/_watchlist.js` (Gloomberg reads/writes, v
 (hook), `src/watchRows.js`, `src/watchCalc.js`, `src/watchSummary.js`, `src/data/watchMarkets.js`, UI in
 `src/components/watch/`.
 
+### Results check — Rule 10 for every name
+
+Good results that don't lift the shares are a red flag: the stock may be over-owned, or the good news already priced.
+The card under the names board applies that to every company you hold or watch, Singapore included, over the last 125
+days; a coloured **R10** marks the name in the board and Today lists the flags.
+
+| Step | How | Limits |
+|---|---|---|
+| Date and direction | Press headlines from Google News, in English and the home language, that have the company as their subject. Guidance raised or cut counts 2, a beat or miss 1.5, profit up or down on the year 1 | There is no free consensus feed for these markets, so "good" can mean *up on the year*, not *above expectations*; each row says which. SECONDARY sources: open the story before acting |
+| What the shares did | The close before the results to the close of the session after, against the home index over the same sessions (Yahoo) | An evening release is dated by its first day of coverage |
+| Verdict | *failed to lift*: 2pp or more behind the index · *didn't rise*: the shares were flat or down · *lifted* · *bad, shrugged off*: bad results, 2pp or more ahead, a bottoming marker | 2pp is the Watchlist Screen's own threshold |
+| Peers | Sectors with two or more good reports, and how many failed | Only your own names are counted |
+
+Logic: `src/resultsCheck.js`. Fetch: `GET /api/watch?kind=results&names=…` (`api/_results.js`, cached 6 hours). View:
+`src/components/watch/ResultsCheck.jsx`.
+
+## Filings (Watchlist → Filings)
+
+Two views. **Your names · all markets** (the default) lists what the companies you hold or watch have announced in the
+last 60 days; it needs the app key, since the names come from Gloomberg. **All US companies · SEC** is the market-wide
+EDGAR list with its AI briefing, as before.
+
+| Market | Where the list comes from | Shown as |
+|---|---|---|
+| US names and ADRs | SEC EDGAR's company feed; 8-K item numbers put into words; prospectus supplements, Form 4s and correspondence left out; big banks, whose prospectuses fill the feed, are asked for their 8-Ks, 10-Qs and 10-Ks by name. A foreign issuer's 6-K doesn't say what is in it, so the search below fills in the headlines. A ticker EDGAR doesn't know (most over-the-counter ADRs) falls back to the search below | filing · PRIMARY |
+| Tokyo | TDnet documents, listed through a public mirror of its index (`webapi.yanoshin.jp`); titles translated by machine, original on hover | filing · PRIMARY |
+| Hong Kong | HKEXnews title search; daily buyback notices are folded into one a week | filing · PRIMARY |
+| Singapore, London, Australia, Canada, Europe, the rest of Asia | No free per-company feed, so Google News searches (English and the home language) for results, guidance, deals, capital raisings, dividends, buybacks and management changes. Kept only where the company is the subject of the headline (so some real announcements are missed); commentary, price-target and stock-tip pieces are dropped | release (exchange site or newswire) · SECONDARY-reliable, or press · SECONDARY-unverified |
+
+Each item gets a type; *could matter* (the default) shows guidance, results, deals, capital raisings, management changes
+and dividends, and *all types* adds buybacks, stake notices and meetings. For the searched markets an empty row means
+nothing was found, not that nothing was filed: *official pages* lists every name with a link to its exchange or regulator.
+
+Fetch: `GET /api/watch?kind=filings&names=[[ticker, name, local, short, [aliases]], …]` (up to 8 names a call, public
+market data, cached 30 min; `api/_filings.js`). Parsing and wording: `src/filings.js`. View:
+`src/components/FilingsNames.jsx`; results are kept in the browser and re-read when over an hour old.
+
 ## Keeping within Vercel's Hobby usage limits
 
 The app was paused once (December 2026) for exceeding a Hobby-plan usage limit. What keeps function use down:
@@ -366,14 +434,15 @@ The app was paused once (December 2026) for exceeding a Hobby-plan usage limit. 
 | Where | What | Effect |
 |---|---|---|
 | `api/rss.js` | Successful answers cached at Vercel's CDN (`s-maxage=900, stale-while-revalidate=1800`); failures never cached | repeat loads of a feed within 15 min run no function |
-| `api/rss.js` + `src/rssBatch.js` | Batch mode `?urls=a\|b\|…` (≤12 feeds per call); the news board's feeds go out in sorted, stable batches | one page load: ≈32 calls instead of ≈345 (measured against mocks) |
+| `api/rss.js` + `src/rssBatch.js` | Batch mode `?urls=a\|b\|…` (≤12 feeds per call); the news board's feeds go out in sorted, stable batches | a full news load: ≈23 calls for 266 feeds |
+| `feedsFor` in `src/useNews.js` | Feeds load when a page needs them: Breaking, Intel, Opinions and Markets read all of them, Today and Macro only the outlets its headlines come from (`MACRO_SOURCES`), the other pages none | opening Today: 6–7 feed calls instead of ≈27 |
 | `src/rssBatch.js` `batchedText` | Calls made in the same moment (speaker tracker, evidence queries) coalesced into batches | 14 speaker feeds every 30 min → 2 calls |
 | `api/rss.js` `trimFeed` | Feeds cut to their first 60 items and stripped of `<content:encoded>` | less data transferred; article pages pass through |
-| `src/watchMonitor.js`, `CountriesTab.jsx`, gauges in `App.jsx` | Timers skip while the page is hidden and catch up on return; Watchlist list re-read every 15 min (was 5) | an idle tab or phone makes no calls |
+| `src/watchMonitor.js`, `CountriesTab.jsx` | Timers skip while the page is hidden and catch up on return; Watchlist list re-read every 15 min (was 5) | an idle tab or phone makes no calls |
 | `src/macroMonitor.js` | Settings/alerts sync every 30 min (was 10) and on return to the tab; market data still every 10 min while visible | |
-| `.github/workflows/macro-alerts.yml` + `scripts/run-alerts.mjs` | The scheduled alert check runs on the GitHub Actions runner when the `SUPABASE_URL` and `SUPABASE_SECRET_KEY` secrets are set (copy the other keys too — see the workflow header); otherwise it calls `/api/alerts` on Vercel as before | the heaviest job (all macro sources + watchlist) off Vercel; Vercel Cron still runs it once a day as a backup |
+| `supabase/alerts-schedule.sql` | The scheduled alert check runs on Vercel, called 8 times a weekday and 4 times a weekend day; measured at about 2.4 s of processor time a run on 24 Dec 2026, the rest is waiting for sources | about 8 minutes of processor time a month |
 
-## Macro monitor (the ◈ Macro tab — the cover page)
+## Macro monitor (Macro → Monitor; its bottom line and alerts are on Today)
 
 Tracks the signals from the Bear-Market Playbook (rev 54, 20 Nov 2026): a signals board with the
 playbook's thresholds, actions and "no action unless" guards; the four yield scenarios with your
@@ -469,6 +538,24 @@ rebalanced daily, 100 at the start of the window — with BIZD, BIZD ÷ S&P and 
 Claims (`IC4WSA`), average hourly earnings (`CES0500000003`) and the Fed's broad dollar (`DTWEXBGS`) come from FRED;
 airline fares, electricity and gasoline CPI from BLS. No new keys.
 
+**What it means for my holdings** — a card under the triggers board (app key needed) that maps each holding to the
+market driver it depends on: the 10-year yield and credit spreads for REITs, USD/JPY for Japanese exporters, Brent for
+energy, the SOX for chips, and so on,
+by its sector, country and asset type in Gloomberg (`src/holdingExposure.js`). For each driver it shows the 1- and
+3-month move, whether that helps or hurts the holdings under it, and the playbook triggers that move the same driver.
+*By holding* turns the same facts round. It counts holdings, not money: `/api/watch` deliberately sends no quantities.
+A holding with no sector or type in Gloomberg shows as having no clear driver. The mapping is this app's own assumption,
+not a measured beta. Card: `components/macro/HoldingsImpact.jsx`.
+
+**Signal scorecard** — a card under the stress layers that asks whether past signals turned out right. Each automatic
+signal has a target series and a direction it should lead to (`EXPECT` in `src/signalScore.js`), judged 1 week, 1 month
+and 3 months later (5 / 21 / 63 sessions; the verdict uses 1 month) against that series' usual move over the same time.
+Two sources, kept apart: **since launch** — the alerts this app actually raised (from 27 Nov 2026, `GET
+/api/store?kind=signals`) — and **past year** — today's rules re-run on each session of the 13 months of data already
+loaded. Under 5 cases it says *too few to judge*; 5–9 is only a lean. Read the past-year column with care: the
+thresholds were written in November 2026 with that year in view, and the Brent curve is rebuilt from today's far
+contract. Card: `components/macro/SignalScorecard.jsx`.
+
 **Same conventions as the Watchlist** — header order: Bottom line, then alerts (inside the header card), then the AI
 read; the triggers board follows, then the scenario odds (their evidence counts come from the board). Alerts use the
 same row on both pages (`components/macro/AlertRow.jsx`): ACT alerts ask what you did for the decision log; WATCH and
@@ -476,6 +563,12 @@ INFO close with ×. **Colours for moves** are one rule on both pages (`macroStyl
 equities, commodities, FX — green up / red down; yields, spreads, volatility and ratios grey; an unusual move bold on
 an amber tint. Explanations sit behind the ⓘ or a tap-able tip rather than in subtitles; a selected chip is black, red
 is kept for alerts and actions; a zero move reads ±.
+
+**Data-feed failures** raise no alert. The header shows them beside the refresh time ("2 of 18 feeds down: …"), and
+Source health at the foot of the page has the detail. Outage alerts stored before 24 Dec 2026 are hidden, not deleted.
+
+**Text size** — nothing on any tab is under 10px: `MIN_FS` in `macroStyles.js` holds that under the header's compact
+setting too. Tables choose their columns from the card's own width (`layoutFor` in `SeriesTable.jsx`).
 
 **Why Yahoo tiles went blank (fixed 23 Nov 2026)** — Yahoo throttles per IP *and* User-Agent. The adapter sent a stock
 Chrome User-Agent from Vercel's shared AWS IPs, one request per symbol: tested from the build sandbox, the Chrome string
@@ -515,9 +608,10 @@ Board from the BoJ's feed plus Japanese and English press.
 alert engine as the browser, adds new FOMC statements and minutes and ECB decisions from the banks' own
 feeds, and reminds you once a day of deferred decisions that fall due. It stores state in Supabase
 (Gloomberg project, tables `gm_kv`, `gm_alerts`, `gm_decisions`, row-level security on with no policies,
-so only the server's secret key can read them) and pushes to Telegram. Schedule: GitHub Actions every 3 hours on
-weekdays and every 6 hours at weekends (`.github/workflows/macro-alerts.yml`; times in UTC, listed in that file), plus Vercel Cron once a day
-at 22:17 UTC (`vercel.json`; the Hobby plan allows one a day). With the app key entered in the Macro tab's
+so only the server's secret key can read them) and pushes to Telegram. Schedule: a Supabase job calls it every 3 hours on
+weekdays and every 6 hours at weekends (`supabase/alerts-schedule.sql`: times, how the job signs in, how to check or stop
+it), plus Vercel Cron once a day at 22:17 UTC as a backup (`vercel.json`; the Hobby plan allows one a day). GitHub Actions
+did this until 24 Dec 2026 but skipped most runs; `.github/workflows/macro-alerts.yml` stays for a run by hand. With the app key entered in the Macro tab's
 Setup panel, your paste-ins, hand-set signals, scenario weights, events and release consensus sync to
 Supabase so the server check uses them (`api/store.js`, `src/macroSync.js`).
 
@@ -525,12 +619,12 @@ Supabase so the server check uses them (`api/store.js`, `src/macroSync.js`).
 |---|---|---|
 | `SUPABASE_SECRET_KEY` | Supabase → Gloomberg → Project Settings → API Keys → secret key (`sb_secret_…`) | server state, sync, decision log |
 | `TELEGRAM_BOT_TOKEN` | Telegram → @BotFather → `/newbot` → token | push alerts |
-| `CRON_SECRET` | any long random string (also a GitHub repository secret) | lets only the scheduler call `/api/alerts` |
+| `CRON_SECRET` | any long random string | lets Vercel Cron call `/api/alerts`; the Supabase job has its own token |
 | `GM_APP_KEY` | a passphrase you choose; type it once into Setup on each device | reading and writing your data |
 | `APP_URL` | optional: the production address, for the link in Telegram messages | — |
 
-GitHub repository secrets (Settings → Secrets and variables → Actions): `CRON_SECRET` (same value) and
-`MONITOR_URL` (the production address). Without them the workflow skips quietly.
+For a run by hand from GitHub (Actions → Macro alerts → Run workflow): repository secrets `CRON_SECRET` (same value) and
+`MONITOR_URL` (the production address). Without them it skips quietly.
 
 **Rule 10 on releases** — paste the consensus on the calendar's CPI / PCE / PPI / euro flash rows ("0.3" or
 "0.3 Koyfin"). After the print, the monitor compares actual vs consensus and the same-day reaction (S&P 500
@@ -547,21 +641,9 @@ Registry: `src/data/macroSeries.js` (indicators), `src/data/macroSignals.js` (si
 `src/macroAlerts.js`, `src/macroRule10.js`, `src/macroSync.js`, `src/macroMonitor.js`. Server: `api/macro.js`,
 `api/alerts.js`, `api/store.js`, `api/_supabase.js`, `api/_telegram.js`. UI: `src/components/macro/`.
 
----
+## News feeds (the 📰 News tab)
 
-# React + Vite
-
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
-
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+266 feeds in `src/data/sources.js`, down from 320 on 24 Dec 2026: 22 that had carried nothing for two weeks or more, 26 of 35 Middle East and
+Iran feeds, 5 of 9 Israeli ones and one duplicate went. The Markets page lists headlines by market; its Sectors and
+Sources views were removed the same day, as was the Watchlist's *Themes & keywords* (custom topics on Breaking do the
+same job). To add a feed back, add its line to `SOURCES`; a brief group reads it once its id is in the group's `sources`.

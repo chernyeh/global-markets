@@ -1,0 +1,82 @@
+// Macro monitor: alerts, the signal scorecard, data releases, holdings impact, BIS parser.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { updateAlerts, unreadCount } from "../src/macroAlerts.js";
+import { scoreLog, readCall, usual, summarise, EXPECT, MIN_SAMPLE } from "../src/signalScore.js";
+import { releaseOutcomes } from "../src/macroRule10.js";
+import { MACRO_EVENTS, releaseKey } from "../src/data/macroCalendar.js";
+import { SIGNAL_MAP } from "../src/data/macroSignals.js";
+import { holdingsImpact, exposureOf } from "../src/holdingExposure.js";
+import { parseBisCsv } from "../api/macro.js";
+
+const day = i => new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10);
+const series = (n, f, x = {}) => ({ points: Array.from({ length: n }, (_, i) => [day(i), f(i)]), ...x });
+
+test("alerts: the first run sets a baseline, a change fires once, a data gap is not a change", () => {
+  const id = Object.keys(SIGNAL_MAP).find(k => SIGNAL_MAP[k].auto);
+  const run = (prev, status) => updateAlerts(prev, { results: { [id]: { status, detail: "" } }, series: {}, now: Date.parse("2026-12-24T00:00:00Z") });
+  const a = run(null, "not");
+  assert.equal(a.newAlerts.length, 0);
+  const b = run(a, "met");
+  assert.equal(b.newAlerts.length, 1);
+  assert.match(b.newAlerts[0].title, /now met/);
+  assert.equal(unreadCount(b), 1);
+  assert.equal(run(b, "na").newAlerts.length, 0);
+  assert.equal(run(run(b, "na"), "met").newAlerts.length, 0);
+});
+
+test("scorecard: every trigger it scores exists, and news about a call is not a call", () => {
+  for (const id of Object.keys(EXPECT)) assert.ok(SIGNAL_MAP[id], id);
+  assert.equal(readCall({ kind: "signal", ref: "s7", title: "Signal 7 now met: x" }).status, "met");
+  assert.equal(readCall({ kind: "signal", ref: "s7", title: "Signal 7 no longer met: x" }), null);
+  assert.equal(readCall({ kind: "layer", ref: "L3", title: "Stress layer 3 (Price of money) turned green" }).dir, -1);
+});
+
+test("scorecard: a call is measured from the close known when it was raised", () => {
+  const S = { brent: series(60, i => 100 - i, { chg: "pct" }) };
+  const at = Date.parse(`${day(10)}T12:00:00Z`);             // before that day's US close
+  const [c] = scoreLog([{ kind: "signal", ref: "s7", title: "Signal 7 now met: x", at }, { kind: "signal", ref: "s7", title: "Signal 7 now met: x", at: at + 3600000 }], S);
+  assert.equal(c.start, 91);                                 // day 9's close, not day 10's
+  assert.ok(c.h[21].right);
+  assert.equal(scoreLog([], S).length, 0);
+});
+
+test("scorecard: results sit beside the usual move, with no verdict on a small sample", () => {
+  const S = { brent: series(60, i => 100 - i, { chg: "pct" }) };
+  assert.equal(usual(S.brent, 5, -1).right, 1);
+  const r = summarise("s7", scoreLog([{ kind: "signal", ref: "s7", title: "Signal 7 now met: x", at: Date.parse(`${day(10)}T12:00:00Z`) }], S), S);
+  assert.ok(r.done < MIN_SAMPLE && r.verdict === "few");
+});
+
+test("a soft inflation print that fails to lift prices is flagged", () => {
+  const e = MACRO_EVENTS.find(x => x.release?.id === "corePce" && x.release.kind === "mom");
+  const months = Array.from({ length: 14 }, (_, i) => new Date(Date.UTC(+e.release.ref.slice(0, 4), +e.release.ref.slice(5) - 14 + i, 1)).toISOString().slice(0, 10));
+  const S = { corePce: { points: months.map((d, i) => [d, 100 * 1.002 ** i]) },
+    spx: { points: [["2026-01-01", 100], [e.date, 99]] }, ust10y: { points: [["2026-01-01", 5], [e.date, 5.05]] } };
+  const out = c => releaseOutcomes(S, { [releaseKey(e)]: { v: c } }, "2027-12-31").find(o => o.event === e);
+  assert.equal(out(0.3).verdict, "good-failed");
+  assert.equal(out(0.1).verdict, "bad-hurt");
+  assert.equal(releaseOutcomes(S, {}, "2027-12-31").find(o => o.event === e).verdict, "no-consensus");
+});
+
+test("holdings: a REIT leans against rising yields, and a holding with no sector says so", () => {
+  const reit = { ticker: "MOCK1.SI", name: "Harbour Industrial REIT", assetType: "REIT", sector: "Real Estate", hold: {}, currency: "SGD" };
+  const x = exposureOf(reit);
+  assert.ok(x.drivers.some(d => d.id === "ust10y" && d.s < 0));
+  assert.match(exposureOf({ ticker: "ZZZA", name: "Orchard Devices" }).basis, /no sector/);
+  const S = { ust10y: series(200, i => 4 + i * 0.01, { chg: "bp", unit: "%", label: "UST 10y" }) };
+  const out = holdingsImpact([reit, { ...reit, ticker: "MOCK2.SI", hold: null }], S, {}, "2026-07-19");
+  const g = out.groups.find(k => k.id === "ust10y");
+  assert.equal(g.members.length, 1);                         // only names you hold
+  assert.equal(g.hurt, 1);
+  assert.equal(holdingsImpact([reit], {}, {}, "2026-07-19").holdings[0].net, "nodata");   // a feed that is down is not "steady"
+});
+
+test("BIS file: columns are found by name, with or without labels, and monthly rows are skipped", () => {
+  const a = parseBisCsv("FREQ,REF_AREA,TIME_PERIOD,OBS_VALUE\nD,CA,2026-12-01,2.25\nD,CA,2026-12-02,2.5\nM,CA,2026-12,2.5\nD,GB,2026-12-01,3.75");
+  assert.deepEqual(a.CA.points, [["2026-12-01", 2.25], ["2026-12-02", 2.5]]);
+  assert.equal(a.GB.points.length, 1);
+  const b = parseBisCsv('"FREQ:Frequency","REF_AREA:Reference area","TIME_PERIOD:Period","OBS_VALUE:Value"\n"D: Daily","CA: Canada","2026-12-01","2.25"');
+  assert.equal(b.CA.points[0][1], 2.25);
+  assert.throws(() => parseBisCsv("<html>blocked</html>"), /unexpected BIS format/);
+});

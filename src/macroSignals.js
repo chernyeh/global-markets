@@ -203,8 +203,12 @@ const EVAL = {
 };
 
 // `paths` (Central Bank Watch meeting odds) feed the stress layers' Fed row.
-export function evaluateSignals(S, { manual = {}, pasted = {}, paths = {} } = {}) {
+// `only`: one data signal's id — evaluates just that one (the scorecard's replay).
+export function evaluateSignals(S, { manual = {}, pasted = {}, paths = {}, only = null } = {}) {
   const out = {};
+  if (only) {
+    try { return { [only]: EVAL[only](S, { pasted }) }; } catch (e) { return { [only]: { status: "na", value: "evaluation error", detail: e.message } }; }
+  }
   for (const sig of SIGNALS) {
     if (LAYER_RULE_IDS.includes(sig.id)) continue;   // after the layers, below
     if (sig.auto && EVAL[sig.id]) {

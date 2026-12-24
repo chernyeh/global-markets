@@ -1,9 +1,9 @@
 /* global process */
 // Scheduled alert check for the macro monitor — the "while the app is closed"
-// half of the alerts. Runs every 3 hours on weekdays from GitHub Actions and once a day
-// from Vercel Cron (Hobby plan limit); both send Authorization: Bearer CRON_SECRET.
+// half of the alerts. A Supabase job calls it every 3 hours on weekdays and every 6 at
+// weekends (supabase/alerts-schedule.sql); Vercel Cron calls it once a day as a backup.
 //
-// GET /api/alerts  (Authorization: Bearer <CRON_SECRET>)
+// GET /api/alerts  (Authorization: Bearer <CRON_SECRET, or the Supabase job's own token>)
 // Each run: fetch every source directly, evaluate the playbook signals with the
 // settings synced from the app (hand-set signals, paste-ins, release consensus),
 // diff against the last run with the same alert engine the browser uses, add
@@ -14,6 +14,8 @@
 // (alert price, thesis Munger/entry/exit/invalidation, holding target/stop)
 // and for big daily moves — pushed as you set on the Watchlist tab.
 
+import { Buffer } from "node:buffer";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { fetchSourceDirect } from "./macro.js";
 import { kvGet, kvSet, insertAlerts, listDecisions, supabaseConfigured } from "./_supabase.js";
 import { sendMessage, formatAlert, formatDigest, telegramConfigured } from "./_telegram.js";
@@ -41,7 +43,17 @@ const OFFICIAL = [
   { bank: "BoJ", url: "https://www.boj.or.jp/en/rss/whatsnew.xml", re: /^Statement on Monetary Policy|^Change in the Guideline for Money Market Operations|Summary of Opinions at the Monetary Policy Meeting|Minutes of the Monetary Policy Meeting/i },
 ];
 
-const authorised = req => !!process.env.CRON_SECRET && (req.headers?.authorization || "") === `Bearer ${process.env.CRON_SECRET}`;
+const sha256 = s => createHash("sha256").update(s).digest();
+// Vercel Cron sends CRON_SECRET. The Supabase job sends a random 64-digit hex token that only
+// its Vault holds; gm_kv "cron_auth" has that token's SHA-256, so neither place can leak the other.
+export async function authorised(req) {
+  const sent = String(req.headers?.authorization || "").replace(/^Bearer /, "");
+  if (!sent) return false;
+  if (process.env.CRON_SECRET && timingSafeEqual(sha256(sent), sha256(process.env.CRON_SECRET))) return true;
+  if (!/^[0-9a-f]{64}$/.test(sent) || !supabaseConfigured()) return false;
+  const want = (await kvGet("cron_auth").catch(() => null))?.value?.sha256;
+  return /^[0-9a-f]{64}$/.test(want || "") && timingSafeEqual(sha256(sent), Buffer.from(want, "hex"));
+}
 const today = () => new Date().toISOString().slice(0, 10);
 
 async function officialAlerts(seen, signal, now, baseline) {
@@ -87,7 +99,7 @@ async function watchCheck(now, signal) {
 const VAL_SYMS = [...new Set([...COUNTRY_ETFS, ...ASIA_ETFS, ...LSE_FUNDS].filter(e => e.a !== "bond" && e.s !== "cef").map(e => e.t))];
 async function valSnapshot(signal) {
   // Dated by the US close it reflects: today's after 21:00 UTC (Vercel Cron, 22:17), else the
-  // previous day's (GitHub Actions, from 00:23). A weekend "close" is Friday's again: skipped.
+  // previous day's (the Supabase job, from 00:23). A weekend "close" is Friday's again: skipped.
   const at = new Date(Date.now() - (new Date().getUTCHours() >= 21 ? 0 : 86400000));
   if (at.getUTCDay() === 0 || at.getUTCDay() === 6) return { skipped: "no new close" };
   const close = at.toISOString().slice(0, 10);
@@ -115,7 +127,7 @@ async function fpeSnapshot(tickers, signal) {
 }
 
 export default async function handler(req, res) {
-  if (!authorised(req)) { res.status(401).json({ error: "unauthorised" }); return; }
+  if (!await authorised(req)) { res.status(401).json({ error: "unauthorised" }); return; }
   if (!supabaseConfigured()) { res.status(500).json({ error: "SUPABASE_SECRET_KEY is not set (Vercel env or GitHub secrets)" }); return; }
   const now = Date.now();
   const ctl = new AbortController();
@@ -132,7 +144,7 @@ export default async function handler(req, res) {
     const layers = evaluateLayers(series, results, { paths, pasted: settings.pasted || {}, now });
     // The decision log feeds the fortification check (an add rule met a week with nothing logged).
     const decisions = await listDecisions(60).catch(() => null);
-    const { newAlerts, ...state } = updateAlerts(prev, { results, series, health: raw.health, layers, decisions, now });
+    const { newAlerts, ...state } = updateAlerts(prev, { results, series, layers, decisions, now });
 
     const seen = new Set(prev?.seenOfficial || []);
     const extra = await officialAlerts(seen, ctl.signal, now, !prev);

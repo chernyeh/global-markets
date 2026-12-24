@@ -18,7 +18,7 @@ const fmtD = d => (d ? new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { 
 
 export function StatusChip({ status, fs }) {
   const s = ST[status] || ST.na;
-  return <span style={{ fontFamily: MONO, fontSize: fs(9), color: s.color, whiteSpace: "nowrap", fontWeight: status === "bearish" || status === "all_clear" ? 600 : 400 }}>{s.icon} {s.word}</span>;
+  return <span style={{ fontFamily: MONO, fontSize: fs(10), color: s.color, whiteSpace: "nowrap", fontWeight: status === "bearish" || status === "all_clear" ? 600 : 400 }}>{s.icon} {s.word}</span>;
 }
 
 function tipFor(x) {
@@ -67,7 +67,7 @@ export function IndRow({ x, fs, narrow }) {
 
 export function ManualRow({ x, fs, narrow }) {
   const i = x.ind, b = i.baseline;
-  const base = b ? <span style={{ fontFamily: MONO, fontSize: fs(9.5), color: C.sub }}>{b.v}{b.date ? ` · ${fmtD(b.date)}` : ""}
+  const base = b ? <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.sub }}>{b.v}{b.date ? ` · ${fmtD(b.date)}` : ""}
     {b.tag && <span style={{ color: TIER_COLOR[b.tag] || C.faint }}> · {b.tag}</span>}</span> : <span style={smallMono(fs, C.faint)}>no baseline</span>;
   return (
     <div style={{ display: narrow ? "block" : "grid", gridTemplateColumns: "minmax(0,1.15fr) minmax(0,1.6fr) minmax(0,1.6fr)", gap: 10, alignItems: "baseline",
@@ -89,7 +89,7 @@ function Fold({ label, n, fs, children }) {
     <>
       <button onClick={() => setOpen(o => !o)} aria-expanded={open}
         style={{ display: "block", width: "100%", textAlign: "left", background: "none", border: "none", borderBottom: `1px solid ${C.line2}`, cursor: "default",
-          fontFamily: MONO, fontSize: fs(8.5), letterSpacing: "0.06em", color: C.sub, padding: "6px 0 2px" }}>
+          fontFamily: MONO, fontSize: fs(10), letterSpacing: "0.06em", color: C.sub, padding: "6px 0 2px" }}>
         {open ? "▾" : "▸"} {label} ({n})
       </button>
       {open && children}
@@ -104,7 +104,7 @@ function LayerBody({ L, fs, narrow }) {
   return (
     <div style={{ margin: "2px 0 8px", paddingLeft: narrow ? 0 : 22 }}>
       {!narrow && (
-        <div role="row" style={{ display: "grid", gridTemplateColumns: COLS, gap: 10, fontFamily: MONO, fontSize: fs(8), letterSpacing: "0.06em", color: C.faint,
+        <div role="row" style={{ display: "grid", gridTemplateColumns: COLS, gap: 10, fontFamily: MONO, fontSize: fs(10), letterSpacing: "0.06em", color: C.faint,
           borderBottom: `1px solid ${C.line2}`, padding: "2px 0" }}>
           <span>INDICATOR</span><span>NOW</span><span>6M</span><span>STATUS</span><span style={{ color: C.red }}>▼ BEARISH WHEN</span><span style={{ color: C.green }}>▲ ALL-CLEAR WHEN</span>
         </div>
@@ -138,7 +138,7 @@ function LayerRow({ L, open, onToggle, fs, narrow }) {
         <span aria-label={t.word} title={t.word} style={{ color: t.color, fontSize: fs(12), lineHeight: 1.2 }}>●</span>
         <span style={{ minWidth: 0 }}>
           <Tip tip={L.tip} underline={false}>
-            <span style={{ fontFamily: MONO, fontSize: fs(9.5), fontWeight: 600, color: C.ink, marginRight: 6 }}>L{L.n}</span>
+            <span style={{ fontFamily: MONO, fontSize: fs(10), fontWeight: 600, color: C.ink, marginRight: 6 }}>L{L.n}</span>
             <span style={{ fontFamily: SERIF, fontSize: fs(12.5), fontWeight: 600, color: C.ink }}>{L.name}</span>
           </Tip>
           <span style={{ ...smallMono(fs), display: "block" }}>{L.lead}</span>
@@ -170,7 +170,7 @@ function RulesStrip({ results, fs }) {
         const col = r.status === "met" || r.status === "partial" ? (down ? C.red : C.green) : C.mute;
         return (
           <Tip key={R.id} underline={false} tip={{ t: `${R.code} · signal ${sig.n}: ${sig.label}`, d: sig.threshold, w: sig.action, r: r.value || null }}>
-            <span style={{ fontFamily: MONO, fontSize: fs(9.5), color: col, whiteSpace: "nowrap" }}>
+            <span style={{ fontFamily: MONO, fontSize: fs(10), color: col, whiteSpace: "nowrap" }}>
               <span style={{ fontWeight: 600 }}>{RULE_ICON[r.status] || "–"} {down ? "▼" : "▲"} {R.code}</span> <span style={{ color: C.faint }}>#{sig.n}</span> {r.short ? r.short.split(" · ")[0] : r.value || "—"}
             </span>
           </Tip>

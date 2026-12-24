@@ -178,7 +178,7 @@ export function valueAtOrBefore(points, date) {
   return null;
 }
 
-function withStats(def, points) {
+export function withStats(def, points) {
   const n = points.length;
   if (!n) return { ...def, points, last: null };
   const [lastDate, last] = points[n - 1];

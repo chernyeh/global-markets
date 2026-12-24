@@ -17,19 +17,19 @@ function Statement({ it, fs }) {
   return (
     <div style={{ borderBottom: `1px solid ${C.line2}`, padding: "4px 0" }}>
       <div style={{ display: "flex", gap: 6, alignItems: "baseline", flexWrap: "wrap" }}>
-        <span style={{ fontFamily: MONO, fontSize: fs(9.5), color: C.mute, minWidth: 40 }}>{fmtDate(it.date)}</span>
-        <Tip underline={false} tip={`stance ${sgn(it.stance)}: ${st.label}`}><span style={{ fontFamily: MONO, fontSize: fs(9.5), fontWeight: 700, color: st.color, minWidth: 18, display: "inline-block" }}>{st.short}</span></Tip>
+        <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.mute, minWidth: 40 }}>{fmtDate(it.date)}</span>
+        <Tip underline={false} tip={`stance ${sgn(it.stance)}: ${st.label}`}><span style={{ fontFamily: MONO, fontSize: fs(10), fontWeight: 700, color: st.color, minWidth: 18, display: "inline-block" }}>{st.short}</span></Tip>
         <span style={{ fontFamily: SERIF, fontSize: fs(12.5), fontWeight: 600, color: C.ink }}>{r?.full || it.speaker}</span>
         <span style={smallMono(fs)}>{r?.role || it.role || ""}</span>
-        {r?.v26 && <Tip underline={false} tip="FOMC voter in 2026"><span style={{ fontFamily: MONO, fontSize: fs(8), color: C.ink, border: `1px solid ${C.line}`, borderRadius: 3, padding: "0 3px" }}>V26</span></Tip>}
-        {r?.v27 && <Tip underline={false} tip="FOMC voter in 2027"><span style={{ fontFamily: MONO, fontSize: fs(8), color: C.blue, border: `1px solid ${C.line}`, borderRadius: 3, padding: "0 3px" }}>V27</span></Tip>}
+        {r?.v26 && <Tip underline={false} tip="FOMC voter in 2026"><span style={{ fontFamily: MONO, fontSize: fs(10), color: C.ink, border: `1px solid ${C.line}`, borderRadius: 3, padding: "0 3px" }}>V26</span></Tip>}
+        {r?.v27 && <Tip underline={false} tip="FOMC voter in 2027"><span style={{ fontFamily: MONO, fontSize: fs(10), color: C.blue, border: `1px solid ${C.line}`, borderRadius: 3, padding: "0 3px" }}>V27</span></Tip>}
         <span style={smallMono(fs)}>· {it.venue}</span>
-        {it.shift ? <span title={`previous stance ${sgn(it.prev.stance)} on ${it.prev.date}`} style={{ fontFamily: MONO, fontSize: fs(9), fontWeight: 700, color: it.shift > 0 ? C.red : C.blue }}>
+        {it.shift ? <span title={`previous stance ${sgn(it.prev.stance)} on ${it.prev.date}`} style={{ fontFamily: MONO, fontSize: fs(10), fontWeight: 700, color: it.shift > 0 ? C.red : C.blue }}>
           {it.shift > 0 ? "↗ more hawkish" : "↘ more dovish"} than {fmtDate(it.prev.date)}</span> : null}
       </div>
       <div style={{ fontFamily: SERIF, fontSize: fs(12), color: C.sub, margin: "1px 0 0 64px", lineHeight: 1.4 }}>
         {it.quote ? <i>“{it.quote}”</i> : it.title}
-        {" "}<a href={it.link} target="_blank" rel="noreferrer" style={{ fontFamily: MONO, fontSize: fs(9), color: C.blue }}>{it.outlet}</a>
+        {" "}<a href={it.link} target="_blank" rel="noreferrer" style={{ fontFamily: MONO, fontSize: fs(10), color: C.blue }}>{it.outlet}</a>
         {it.reports > 1 && <Tip underline={false} tip={`Also reported by: ${it.outlets.filter(o => o !== it.outlet).join(", ")}`}><span style={smallMono(fs)}> +{it.reports - 1} report{it.reports > 2 ? "s" : ""}</span></Tip>}
         {!counted && <span style={smallMono(fs, C.amber)}> · not counted in the index</span>}
         {it.quoteDropped && <Tip underline={false} tip="The classifier's quote was not found verbatim in the source, so it was dropped"><span style={smallMono(fs, C.amber)}> · quote not verifiable</span></Tip>}

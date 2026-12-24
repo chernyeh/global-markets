@@ -18,7 +18,7 @@ function Body({ tip, fs }) {
         : tip.d && <div>{tip.d}</div>}
       {tip.w && <div style={{ marginTop: 4 }}><b style={{ color: C.ink }}>Why it matters: </b>{tip.w}</div>}
       {tip.r && <div style={{ marginTop: 4 }}><b style={{ color: C.ink }}>How to read: </b>{tip.r}</div>}
-      {tip.src && <div style={{ fontFamily: MONO, fontSize: fs(9), color: C.mute, marginTop: 5 }}>{tip.src}</div>}
+      {tip.src && <div style={{ fontFamily: MONO, fontSize: fs(10), color: C.mute, marginTop: 5 }}>{tip.src}</div>}
     </div>
   );
 }

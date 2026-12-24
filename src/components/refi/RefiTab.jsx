@@ -58,7 +58,7 @@ function Cell({ c, fs, active, onPick }) {
         <span style={{ fontFamily: SERIF, fontSize: fs(12.5), fontWeight: 600, color: C.ink, lineHeight: 1.3 }}>{c.size}</span>
       </Tip>
       <span style={{ fontFamily: SERIF, fontSize: fs(11.5), color: C.sub, lineHeight: 1.35 }}>{c.stress}</span>
-      <span style={{ display: "flex", justifyContent: "space-between", gap: 6, flexWrap: "wrap", marginTop: "auto", paddingTop: 2, fontFamily: MONO, fontSize: fs(9) }}>
+      <span style={{ display: "flex", justifyContent: "space-between", gap: 6, flexWrap: "wrap", marginTop: "auto", paddingTop: 2, fontFamily: MONO, fontSize: fs(10) }}>
         <span title="live gauges: ▼ bearish · ▲ all-clear · ○ neutral · ◇ by hand">
           {counts.length ? counts.map(([ic, k, col]) => <span key={ic} style={{ marginRight: 7 }}><span style={{ color: col }}>{ic}</span> {k}</span>) : <span style={{ color: C.faint }}>no gauge</span>}
         </span>
@@ -79,7 +79,7 @@ function CellDetail({ c, fs }) {
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", marginTop: 4 }}>
         <span style={{ display: "inline-flex", flexWrap: "wrap", gap: "0 10px" }}>
           {c.refs.map((r, i) => (
-            <a key={i} href={r.url} target="_blank" rel="noopener noreferrer" style={{ fontFamily: MONO, fontSize: fs(9), color: TIER_COLOR[r.tier] || C.mute, textDecoration: "none" }}>
+            <a key={i} href={r.url} target="_blank" rel="noopener noreferrer" style={{ fontFamily: MONO, fontSize: fs(10), color: TIER_COLOR[r.tier] || C.mute, textDecoration: "none" }}>
               [{i + 1}·{TIER_SHORT[r.tier] || "?"}] {r.t}
             </a>
           ))}
@@ -94,7 +94,7 @@ function WallMap({ wall, pick, setPick, fs, narrow }) {
   const head = R => {
     const t = TONE[wall.regions[R.id].tone] || TONE.na, n = wall.regions[R.id].counts;
     return (
-      <span key={R.id} style={{ fontFamily: MONO, fontSize: fs(9), letterSpacing: "0.06em", color: C.ink, fontWeight: 600 }}>
+      <span key={R.id} style={{ fontFamily: MONO, fontSize: fs(10), letterSpacing: "0.06em", color: C.ink, fontWeight: 600 }}>
         <span style={{ color: t.color }}>●</span> {R.label.toUpperCase()}
         <span style={{ color: C.faint, fontWeight: 400 }}> {n.live ? `${n.bearish}/${n.live} bearish` : "no live data"}</span>
       </span>
@@ -151,7 +151,7 @@ function Gauges({ wall, pick, setPick, region, setRegion, fs, narrow }) {
         </span>
       </div>
       {!narrow && (
-        <div role="row" style={{ display: "grid", gridTemplateColumns: COLS, gap: 10, fontFamily: MONO, fontSize: fs(8), letterSpacing: "0.06em", color: C.faint,
+        <div role="row" style={{ display: "grid", gridTemplateColumns: COLS, gap: 10, fontFamily: MONO, fontSize: fs(10), letterSpacing: "0.06em", color: C.faint,
           borderBottom: `1px solid ${C.line2}`, padding: "2px 0" }}>
           <span>INDICATOR</span><span>NOW</span><span>6M</span><span>STATUS</span><span style={{ color: C.red }}>▼ BEARISH WHEN</span><span style={{ color: C.green }}>▲ ALL-CLEAR WHEN</span>
         </div>
@@ -162,7 +162,7 @@ function Gauges({ wall, pick, setPick, region, setRegion, fs, narrow }) {
         const t = TONE[c.tone] || TONE.na;
         return (
           <div key={c.key} role="rowgroup" aria-label={`${c.region.label} ${c.asset.label}`}>
-            <div style={{ fontFamily: MONO, fontSize: fs(8.5), letterSpacing: "0.06em", color: C.sub, padding: "6px 0 1px", borderBottom: `1px solid ${C.line2}` }}>
+            <div style={{ fontFamily: MONO, fontSize: fs(10), letterSpacing: "0.06em", color: C.sub, padding: "6px 0 1px", borderBottom: `1px solid ${C.line2}` }}>
               <span style={{ color: t.color }}>●</span> {c.region.label.toUpperCase()} · {c.asset.label.toUpperCase()}
               {c.counts.live > 0 && <span style={{ color: C.faint }}> · {c.counts.bearish} bearish, {c.counts.clear} all-clear, {c.counts.neutral} neutral</span>}
             </div>
@@ -179,7 +179,7 @@ function Gauges({ wall, pick, setPick, region, setRegion, fs, narrow }) {
   );
 }
 
-function Calendar({ today, fs }) {
+function Calendar({ today, fs, narrow }) {
   return (
     <div style={{ ...card, padding: "12px 14px", marginBottom: 14 }}>
       <div style={{ ...kickerStyle(fs), marginBottom: 4 }}>REPORT CALENDAR · WHEN TO RE-READ THE MAP<InfoTip tip={{ t: "Report calendar", d: "The releases that revise the static map. ≈ = estimated from last year's release pattern; check the publisher's calendar nearer the date.", r: PAID_SOURCES }} /></div>
@@ -187,10 +187,10 @@ function Calendar({ today, fs }) {
         {REFI_CALENDAR.map((e, i) => {
           const past = e.date < today;
           return (
-            <div role="row" key={i} style={{ display: "grid", gridTemplateColumns: `${fs(58)}px minmax(0,1fr) auto`, gap: 8, alignItems: "baseline", padding: "2px 0", borderBottom: `1px solid ${C.line2}`, opacity: past ? 0.45 : 1 }}>
-              <span role="cell" style={{ fontFamily: MONO, fontSize: fs(9.5), color: C.sub, whiteSpace: "nowrap" }}>{e.approx ? "≈" : ""}{fmtDate(e.date)} {e.date.slice(2, 4)}</span>
+            <div role="row" key={i} style={{ display: "grid", gridTemplateColumns: `${Math.max(58, fs(58))}px minmax(0,1fr)${narrow ? "" : " auto"}`, gap: 8, alignItems: "baseline", padding: "2px 0", borderBottom: `1px solid ${C.line2}`, opacity: past ? 0.45 : 1 }}>
+              <span role="cell" style={{ fontFamily: MONO, fontSize: fs(10), color: C.sub, whiteSpace: "nowrap" }}>{e.approx ? "≈" : ""}{fmtDate(e.date)} {e.date.slice(2, 4)}</span>
               <span role="cell" style={{ fontFamily: SERIF, fontSize: fs(12), color: C.ink, minWidth: 0 }}>{e.what}</span>
-              <span role="cell" style={{ fontFamily: MONO, fontSize: fs(8.5), color: C.faint, whiteSpace: "nowrap" }}>
+              <span role="cell" style={{ fontFamily: MONO, fontSize: fs(10), color: C.faint, ...(narrow ? { gridColumn: 2 } : { whiteSpace: "nowrap" }) }}>
                 {e.cells.map(cellName).join(", ")}
               </span>
             </div>
@@ -258,7 +258,7 @@ export default function RefiTab({ m }) {
         {PANELS.map(p => <SeriesTable key={p.id} label={p.label} ids={p.ids} more={p.more} series={S} note={p.note} />)}
       </div>
 
-      <Calendar today={today} fs={fs} />
+      <Calendar today={today} fs={fs} narrow={narrow} />
     </div>
   );
 }

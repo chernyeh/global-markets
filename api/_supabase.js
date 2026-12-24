@@ -49,6 +49,10 @@ export async function updateAlert(id, patch) {
 export const recentAlerts = (days = 7) =>
   sb(`gm_alerts?at=gte.${new Date(Date.now() - days * 86400000).toISOString()}&order=at.desc&limit=200`);
 
+// Every trigger and stress-layer change on record, for the signal scorecard.
+export const signalLog = (days = 730) =>
+  sb(`gm_alerts?kind=in.(signal,layer)&at=gte.${new Date(Date.now() - days * 86400000).toISOString()}&select=id,at,kind,ref,sev,title,detail,origin&order=at.desc&limit=1000`);
+
 export const listDecisions = (days = 180) =>
   sb(`gm_decisions?created_at=gte.${new Date(Date.now() - days * 86400000).toISOString()}&order=created_at.desc&limit=300`);
 
