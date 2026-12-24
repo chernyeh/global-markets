@@ -17,11 +17,10 @@
 // alert prefs and state) lives in gm_kv: watch_meta, watch_prefs, watch_alert_state.
 
 import { sb, kvGet, kvSet } from "./_supabase.js";
-import { get } from "./macro.js";
+import { relayJson } from "./_relay.js";
 import { DEFAULT_PREFS } from "../src/watchCalc.js";
 import { PURPOSES, majorCurrency } from "../src/data/watchMarkets.js";
 
-const DEFAULT_URL = "https://nncwxgkdwekywydvgitx.supabase.co";
 const enc = encodeURIComponent;
 const str = (v, n) => (v === null || v === undefined || String(v).trim() === "" ? null : String(v).trim().slice(0, n));
 const numOrNull = v => (v === null || v === undefined || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
@@ -227,19 +226,14 @@ export async function setPrefs(body) {
 }
 
 // ─── Valuations: Yahoo v7 quote through Gloomberg's own proxy ────────────────
-// Yahoo's v7 quote (P/E, P/B, earnings date) needs a session cookie and crumb.
-// Gloomberg's yahoo-proxy edge function (same Supabase project, deployed with
-// verify_jwt off) already handles that, so this app reuses it rather than
-// keep a second copy of the cookie logic. If it fails, the valuation
-// columns show "—" and the error appears in the page's source line.
+// See api/_relay.js. If it fails, the valuation columns show "—" and the error
+// appears in the page's source line.
 const V7_FIELDS = "symbol,currency,longName,shortName,trailingPE,forwardPE,priceToBook,marketCap,trailingAnnualDividendYield,dividendYield," +
   "earningsTimestamp,earningsTimestampStart,earningsTimestampEnd,isEarningsDateEstimate,averageDailyVolume3Month,epsForward,epsTrailingTwelveMonths,financialCurrency," +
   "regularMarketPrice,netExpenseRatio,netAssets,quoteType," + // price: Watchlist valuation history unit check; the rest ETFs (Countries tab)
   "sector";                                  // Yahoo's sector: "Financial Services" has no meaningful net cash (Watchlist views)
 
 export async function fetchFundamentals(symbols, signal) {
-  const base = process.env.SUPABASE_URL || DEFAULT_URL;
-  const proxy = u => `${base}/functions/v1/yahoo-proxy?url=${enc(u)}`;
   const out = {}, errors = {};
   for (let i = 0; i < symbols.length; i += 25) {
     const batch = symbols.slice(i, i + 25);
@@ -247,7 +241,7 @@ export async function fetchFundamentals(symbols, signal) {
     for (const host of ["query1", "query2"]) {
       try {
         const url = `https://${host}.finance.yahoo.com/v7/finance/quote?symbols=${batch.map(enc).join(",")}&fields=${V7_FIELDS}`;
-        const j = await (await get(proxy(url), { signal, timeoutMs: 12000, headers: { Accept: "application/json" } })).json();
+        const j = await relayJson(url, { signal });
         const rows = j?.quoteResponse?.result || [];
         if (!rows.length) { lastErr = j?.quoteResponse?.error?.description || j?.finance?.error?.description || "empty answer"; continue; }
         for (const q of rows) {

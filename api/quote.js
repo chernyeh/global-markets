@@ -1,17 +1,15 @@
-/* global process */
 // The day's move for the stocks named in a brief: "NVIDIA (NVDA)" gets "+1.5%".
 //
 // GET /api/quote?symbols=NVDA,0700.HK → { quotes: { NVDA: { pct, price, ccy, name }, … } }
 //
-// Asks Yahoo through the app's Supabase relay, which holds the session cookie this Yahoo
-// endpoint needs (the one the Watchlist's valuations use). If the relay fails, the moves
-// come from the Macro page's price source instead, without names. A symbol Yahoo doesn't
+// Asks Yahoo through the Supabase relay (api/_relay.js), as the Watchlist's valuations do.
+// If that fails, the moves come from the Macro page's price source instead. A symbol Yahoo doesn't
 // know is left out. The browser checks the name before showing a move, because a ticker
 // written without its exchange can belong to another company.
 
 import { fetchSourceDirect } from "./macro.js";
+import { relayJson } from "./_relay.js";
 
-const DEFAULT_URL = "https://nncwxgkdwekywydvgitx.supabase.co"; // Gloomberg project (not a secret)
 const SYMBOL_RE = /^[A-Z0-9^=.-]{1,15}$/;
 const MAX_SYMBOLS = 40;
 const FIELDS = "regularMarketChangePercent,regularMarketPrice,shortName,longName,currency";
@@ -24,7 +22,7 @@ export function movesOf(series) {
   const out = {};
   for (const [sym, s] of Object.entries(series || {})) {
     const p = (s.points || []).filter(x => x[1] > 0);
-    if (p.length > 1) out[sym] = { pct: (p[p.length - 1][1] / p[p.length - 2][1] - 1) * 100, price: p[p.length - 1][1], ccy: s.currency || null, name: null };
+    if (p.length > 1) out[sym] = { pct: (p[p.length - 1][1] / p[p.length - 2][1] - 1) * 100, price: p[p.length - 1][1], ccy: s.currency || null, name: s.name || null };
   }
   return out;
 }
@@ -36,10 +34,7 @@ export default async function handler(req, res) {
   let quotes = null, error = null;
   try {
     const u = `https://query1.finance.yahoo.com/v7/finance/quote?symbols=${symbols.map(encodeURIComponent).join(",")}&fields=${FIELDS}`;
-    const r = await fetch(`${process.env.SUPABASE_URL || DEFAULT_URL}/functions/v1/yahoo-proxy?url=${encodeURIComponent(u)}`,
-      { signal: AbortSignal.any([signal, AbortSignal.timeout(7000)]), headers: { Accept: "application/json" } });
-    if (!r.ok) throw new Error(`Yahoo HTTP ${r.status}`);
-    quotes = parseQuotes(await r.json());
+    quotes = parseQuotes(await relayJson(u, { signal, timeoutMs: 6000 }));
   } catch (e) { error = e.message; }
   if (!quotes) {
     try { quotes = movesOf((await fetchSourceDirect("yahoo", symbols, null, signal)).series); }
