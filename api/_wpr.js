@@ -33,7 +33,7 @@ export const WPR_PAGES = {
   "area/turkey": "TUR", "area/united-kingdom": "EWU", "area/vietnam": "VNM", "index/sp-500": "SPY", "index/russell-2000": "IWM",
 };
 
-const UA = "GlobalMarketsWire/1.0 (+https://github.com/chernyeh/global-markets; P/E history)";
+const UA = "GlobalMarketsWire/1.0 (P/E history)";
 
 export function parseWpr(html, expect) {
   const etf = html.match(/calculated on the\s*(?:<[^>]+>\s*)*([A-Z0-9.]+)\s*(?:<[^>]+>\s*)*Etf/)?.[1] || null;

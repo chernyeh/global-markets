@@ -25,8 +25,10 @@
 //   sinag     Sina Finance daily bars, global futures (COMEX/ICE/CBOT/LME) SECONDARY-unverified — fallback for Yahoo
 //   sinaus    Sina Finance daily bars, US shares/ETFs/indices          SECONDARY-unverified — fallback for Yahoo
 //   ecbfx     ECB euro reference rates → crosses and the DXY formula   PRIMARY (official daily fix), no key
-//   bis       BIS central bank policy rates (WS_CBPOL)                 PRIMARY, no key (weekly)
+//   bis       BIS central bank policy rates (WS_CBPOL)                 PRIMARY, no key (bulk file, rebuilt every few days)
 //   cbr       central banks' own rate feeds: BoC, BCB, Riksbank, Norges, RBA, BoE  PRIMARY, no key (same day)
+
+import { inflateRawSync } from "node:zlib";
 
 export const config = { maxDuration: 30 };
 
@@ -181,10 +183,11 @@ export function parseEcbCsv(text) {
 }
 
 async function fetchEcb(ids, { signal, start }) {
-  const res = await settleLimit(ids, 4, async id => {
+  // The ECB can take 9 s an answer on a slow day (24 Dec 2026): two rounds fit the 25 s limit.
+  const res = await settleLimit(ids, 6, async id => {
     const [flow, ...rest] = id.split("/");
     const url = `https://data-api.ecb.europa.eu/service/data/${flow}/${rest.join("/")}?format=csvdata&startPeriod=${start}`;
-    return parseEcbCsv(await (await get(url, { signal, timeoutMs: 12000 })).text());
+    return parseEcbCsv(await (await get(url, { signal, timeoutMs: 20000 })).text());
   });
   const series = {}, errors = {};
   ids.forEach((id, i) => { if (res[i].ok) series[id] = res[i].value; else errors[id] = res[i].error; });
@@ -885,7 +888,7 @@ async function fetchEcbFx(ids, { signal, start }) {
   const ccys = [...new Set(ids.flatMap(id => pairsOf(id).flat()))].filter(c => c !== "EUR" && ECB_CCY.has(c)).sort();
   try {
     const url = `https://data-api.ecb.europa.eu/service/data/EXR/D.${ccys.join("+")}.EUR.SP00.A?format=csvdata&detail=dataonly&startPeriod=${start}`;
-    return ecbCrosses(parseEcbExr(await (await get(url, { signal, timeoutMs: 15000 })).text()), ids);
+    return ecbCrosses(parseEcbExr(await (await get(url, { signal, timeoutMs: 24000 })).text()), ids);
   } catch (e) {
     return { series: {}, errors: Object.fromEntries(ids.map(id => [id, e.message])) };
   }
@@ -894,12 +897,11 @@ async function fetchEcbFx(ids, { signal, start }) {
 // ─── BIS central bank policy rates (WS_CBPOL) ───────────────────────────────
 // One request for every bank: daily policy rates compiled by the Bank for
 // International Settlements from each central bank (PRIMARY, updated weekly).
-// ids are ISO country codes (CA, NZ, AU, GB, BR, KR, NO, SE, CH). The response
-// is SDMX-CSV; columns are found by their SDMX ids (REF_AREA, TIME_PERIOD,
-// OBS_VALUE) so either API version's layout parses. Not reachable from the
-// build sandbox, so the layout is the SDMX standard's, unverified against a
-// live response: if BIS answers in another shape, every id reports an error
-// in Source health rather than a wrong number.
+// ids are ISO country codes (CA, NZ, AU, GB, BR, KR, NO, SE, CH). Two layouts: the
+// bulk file (parseBisWide, checked live 24 Dec 2026: all nine, equal to the four
+// banks' own feeds that answered) and the query service's SDMX-CSV (parseBisCsv,
+// the standard's columns; that service was down, so not checked live). An answer
+// in another shape is reported in Source health, never read as a number.
 export function parseBisCsv(text) {
   const lines = String(text).replace(/^\uFEFF/, "").trim().split(/\r?\n/);
   const head = splitCsvLine(lines[0] || "").map(h => h.trim().split(":")[0].replace(/^"|"$/g, ""));
@@ -916,18 +918,47 @@ export function parseBisCsv(text) {
   return Object.fromEntries(Object.entries(by).map(([k, pts]) => [k, asSeries(pts)]));
 }
 
+// The BIS's bulk download of the same series: one row per country, one column per day.
+export function parseBisWide(text, ids, start = "") {
+  const lines = String(text).replace(/^\uFEFF/, "").split(/\r?\n/);
+  const head = splitCsvLine(lines[0]).map(h => h.trim());
+  const fi = head.indexOf("FREQ"), ai = head.indexOf("REF_AREA");
+  const days = head.map((h, i) => [h, i]).filter(([h]) => /^\d{4}-\d{2}-\d{2}$/.test(h) && h >= start);
+  if (fi < 0 || ai < 0 || !days.length) throw new Error("unexpected BIS bulk format");
+  const out = {};
+  for (const l of lines.slice(1)) {
+    // Country and frequency sit in the first few cells; the rows not asked for aren't split.
+    const first = splitCsvLine(l.slice(0, 200));
+    if (first[fi] !== "D" || !ids.includes(first[ai])) continue;
+    const c = splitCsvLine(l);
+    out[first[ai]] = asSeries(days.map(([d, i]) => [d, num(c[i])]).filter(p => p[1] !== null));
+  }
+  return out;
+}
+// The first file in a zip archive (Node's zlib inflates, but doesn't read archives).
+export function unzipFirst(buf) {
+  const end = buf.lastIndexOf(Buffer.from([0x50, 0x4b, 5, 6]));
+  const dir = end < 0 ? -1 : buf.readUInt32LE(end + 16);
+  if (dir < 0 || buf.readUInt32LE(dir) !== 0x02014b50) throw new Error("not a zip file");
+  const method = buf.readUInt16LE(dir + 10), size = buf.readUInt32LE(dir + 20), at = buf.readUInt32LE(dir + 42);
+  const from = at + 30 + buf.readUInt16LE(at + 26) + buf.readUInt16LE(at + 28);
+  const data = buf.subarray(from, from + size);
+  if (method === 0) return data;
+  if (method === 8) return inflateRawSync(data, { maxOutputLength: 60e6 });
+  throw new Error(`zip method ${method}`);
+}
+
+// The bulk file first: the query service (stats.bis.org) was answering 503 to every request
+// on 24 Dec 2026, while the file (285 kB, rebuilt every few days) worked.
 async function fetchBis(ids, { signal, start }) {
-  const key = `D.${ids.join("+")}`;
-  const csv = "application/vnd.sdmx.data+csv;version=1.0.0";
   const tries = [
-    [`https://stats.bis.org/api/v1/data/WS_CBPOL/${key}/all?startPeriod=${start}&format=csv`, "text/csv"],
-    [`https://stats.bis.org/api/v2/data/dataflow/BIS/WS_CBPOL/1.0/${key}?startPeriod=${start}&format=csv`, "text/csv"],
-    [`https://stats.bis.org/api/v1/data/WS_CBPOL/${key}/all?startPeriod=${start}`, csv],
+    async () => parseBisWide(unzipFirst(Buffer.from(await (await get("https://data.bis.org/static/bulk/WS_CBPOL_csv_col.zip", { signal, timeoutMs: 15000 })).arrayBuffer())).toString("utf8"), ids, start),
+    async () => parseBisCsv(await (await get(`https://stats.bis.org/api/v2/data/dataflow/BIS/WS_CBPOL/1.0/D.${ids.join("+")}?startPeriod=${start}&format=csv`, { signal, timeoutMs: 10000, headers: { Accept: "text/csv" } })).text()),
   ];
   let lastErr = null;
-  for (const [url, accept] of tries) {
+  for (const one of tries) {
     try {
-      const all = parseBisCsv(await (await get(url, { signal, timeoutMs: 10000, headers: { Accept: accept } })).text());
+      const all = await one();
       const series = {}, errors = {};
       ids.forEach(id => { if (all[id]?.points?.length) series[id] = all[id]; else errors[id] = "not in BIS response"; });
       if (Object.keys(series).length) return { series, errors };

@@ -17,7 +17,7 @@
 // Each parser returns [] rather than guessing when a layout changes, and the
 // endpoint reports the error; the browser keeps its last good copy.
 
-const UA = "GlobalMarketsWire/1.0 (+https://github.com/chernyeh/global-markets; change radar)";
+const UA = "GlobalMarketsWire/1.0 (change radar)";
 
 export const UNIVERSE_SOURCES = {
   JP: { label: "TOPIX 500", url: "https://www.jpx.co.jp/automation/markets/indices/topix/files/topixweight_j.csv", src: "JPX TOPIX weight file", tier: "PRIMARY" },

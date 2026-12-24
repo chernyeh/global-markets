@@ -1,4 +1,5 @@
 // Macro monitor: alerts, the signal scorecard, data releases, holdings impact, BIS parser.
+import { Buffer } from "node:buffer";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { updateAlerts, unreadCount } from "../src/macroAlerts.js";
@@ -7,7 +8,8 @@ import { releaseOutcomes } from "../src/macroRule10.js";
 import { MACRO_EVENTS, releaseKey } from "../src/data/macroCalendar.js";
 import { SIGNAL_MAP } from "../src/data/macroSignals.js";
 import { holdingsImpact, exposureOf } from "../src/holdingExposure.js";
-import { parseBisCsv } from "../api/macro.js";
+import { deflateRawSync } from "node:zlib";
+import { parseBisCsv, parseBisWide, unzipFirst } from "../api/macro.js";
 
 const day = i => new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10);
 const series = (n, f, x = {}) => ({ points: Array.from({ length: n }, (_, i) => [day(i), f(i)]), ...x });
@@ -79,4 +81,26 @@ test("BIS file: columns are found by name, with or without labels, and monthly r
   const b = parseBisCsv('"FREQ:Frequency","REF_AREA:Reference area","TIME_PERIOD:Period","OBS_VALUE:Value"\n"D: Daily","CA: Canada","2026-12-01","2.25"');
   assert.equal(b.CA.points[0][1], 2.25);
   assert.throws(() => parseBisCsv("<html>blocked</html>"), /unexpected BIS format/);
+});
+
+const WIDE = 'FREQ,Frequency,REF_AREA,Reference area,COMPILATION,2026-11,2026-11-30,2026-12-01,2026-12-02\nD,Daily,CA,Canada,"Target, overnight",,2.25,2.25,2.5\nM,Monthly,CA,Canada,x,2.25,,,\nD,Daily,NZ,New Zealand,x,,2,2,NaN\nD,Daily,US,United States,x,,4,4,4';
+test("BIS bulk file: one row a country, one column a day; other countries and monthly columns are left out", () => {
+  const s = parseBisWide(WIDE, ["CA", "NZ"], "2026-12-01");
+  assert.deepEqual(s.CA.points, [["2026-12-01", 2.25], ["2026-12-02", 2.5]]);
+  assert.equal(s.NZ.asOf, "2026-12-01");
+  assert.equal(s.US, undefined);
+  assert.throws(() => parseBisWide("<html>", ["CA"]), /unexpected BIS bulk format/);
+});
+
+test("zip: the first file is read whether packed or stored, and anything else is refused", () => {
+  const zip = method => {
+    const name = Buffer.from("a.csv"), raw = Buffer.from(WIDE), body = method ? deflateRawSync(raw) : raw;
+    const local = Buffer.alloc(30), dir = Buffer.alloc(46), end = Buffer.alloc(22);
+    local.writeUInt32LE(0x04034b50); local.writeUInt16LE(method, 8); local.writeUInt16LE(name.length, 26);
+    dir.writeUInt32LE(0x02014b50); dir.writeUInt16LE(method, 10); dir.writeUInt32LE(body.length, 20); dir.writeUInt16LE(name.length, 28);
+    end.writeUInt32LE(0x06054b50); end.writeUInt32LE(30 + name.length + body.length, 16);
+    return Buffer.concat([local, name, body, dir, name, end]);
+  };
+  for (const m of [0, 8]) assert.equal(unzipFirst(zip(m)).toString("utf8"), WIDE);
+  assert.throws(() => unzipFirst(Buffer.from("<html>blocked</html>")), /not a zip/);
 });
