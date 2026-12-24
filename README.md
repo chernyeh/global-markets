@@ -366,10 +366,10 @@ EDGAR list with its AI briefing, as before.
 
 | Market | Where the list comes from | Shown as |
 |---|---|---|
-| US names and ADRs | SEC EDGAR's company feed; 8-K item numbers put into words; prospectus supplements, Form 4s and correspondence left out. A ticker EDGAR doesn't know (most over-the-counter ADRs) falls back to the search below | filing · PRIMARY |
+| US names and ADRs | SEC EDGAR's company feed; 8-K item numbers put into words; prospectus supplements, Form 4s and correspondence left out; big banks, whose prospectuses fill the feed, are asked for their 8-Ks, 10-Qs and 10-Ks by name. A foreign issuer's 6-K doesn't say what is in it, so the search below fills in the headlines. A ticker EDGAR doesn't know (most over-the-counter ADRs) falls back to the search below | filing · PRIMARY |
 | Tokyo | TDnet documents, listed through a public mirror of its index (`webapi.yanoshin.jp`); titles translated by machine, original on hover | filing · PRIMARY |
-| Hong Kong | HKEXnews title search | filing · PRIMARY |
-| Singapore, London, Australia, Canada, Europe, the rest of Asia | No free per-company feed, so Google News searches (English and the home language) for results, guidance, deals, capital raisings, dividends, buybacks and management changes. Kept only where the company is the subject of the headline; commentary, price-target and stock-tip pieces are dropped | release (exchange site or newswire) · SECONDARY-reliable, or press · SECONDARY-unverified |
+| Hong Kong | HKEXnews title search; daily buyback notices are folded into one a week | filing · PRIMARY |
+| Singapore, London, Australia, Canada, Europe, the rest of Asia | No free per-company feed, so Google News searches (English and the home language) for results, guidance, deals, capital raisings, dividends, buybacks and management changes. Kept only where the company is the subject of the headline (so some real announcements are missed); commentary, price-target and stock-tip pieces are dropped | release (exchange site or newswire) · SECONDARY-reliable, or press · SECONDARY-unverified |
 
 Each item gets a type; *could matter* (the default) shows guidance, results, deals, capital raisings, management changes
 and dividends, and *all types* adds buybacks, stake notices and meetings. For the searched markets an empty row means

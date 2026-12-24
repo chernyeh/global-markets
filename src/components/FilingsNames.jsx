@@ -119,7 +119,7 @@ export default function FilingsNames({ w, setAppKey }) {
     const who = <span style={{ fontFamily: SERIF, fontSize: fs(12), fontWeight: 600, color: C.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
       {x.r.hold && <span title="You hold this" style={{ color: C.gold, marginRight: 4 }}>●</span>}{short(x.r)} <span style={{ ...smallMono(fs), fontWeight: 400 }}>{x.r.ticker}</span></span>;
     const src = <Tip underline={false} tip={{ t: x.src, d: tier.tip }}><span style={{ fontFamily: MONO, fontSize: fs(10), color: tier.c, whiteSpace: "nowrap" }}>{tier.t}</span></Tip>;
-    const title = <a href={x.link} target="_blank" rel="noreferrer" title={tr ? x.title : undefined} style={{ fontFamily: SERIF, fontSize: fs(12.5), color: C.ink, textDecoration: "none", lineHeight: 1.4 }}>{tr || x.title}</a>;
+    const title = <a href={x.link} target="_blank" rel="noreferrer" title={tr ? x.title : undefined} style={{ fontFamily: SERIF, fontSize: fs(12.5), color: C.ink, textDecoration: "none", lineHeight: 1.4 }}>{tr || x.title}{x.more > 0 && <span style={smallMono(fs)}> +{x.more} like it that week</span>}</a>;
     const day = <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.ink, whiteSpace: "nowrap" }}>{fmtDay(x.d)}</span>;
     return narrow ? (
       <div key={`${x.r.ticker}|${x.link}|${x.ts}`} style={{ display: "grid", gap: 1, padding: "5px 0", borderBottom: `1px solid ${C.line2}`, lineHeight: 1.4 }}>

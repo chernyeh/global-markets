@@ -60,7 +60,11 @@ export function searchesFor({ t, n, l, ls, a = [] }) {
   const m = MARKETS[suffixOf(t)] || MARKETS[""];
   const quote = xs => { const u = [...new Set(xs.filter(Boolean))].slice(0, 3).map(x => `"${x.replace(/"/g, "")}"`); return u.length > 1 ? `(${u.join(" OR ")})` : u[0]; };
   const en = m.hl.startsWith("en");
-  const out = [{ q: `${quote([coreName(n), ...a])} (${WORDS.en}) when:${FILING_DAYS}d`, m: en ? m : MARKETS[""], lang: "en" }];
+  // Initials (CLAR, MLT) are other companies' tickers too, and in one search with the full
+  // name they crowd it out, so they are searched on their own.
+  const initials = a.filter(x => /^[A-Z0-9&]{2,5}$/.test(x)), names = a.filter(x => !initials.includes(x));
+  const english = [quote([coreName(n), ...names]), initials.length ? quote(initials) : null].filter(Boolean);
+  const out = english.map(q => ({ q: `${q} (${WORDS.en}) when:${FILING_DAYS}d`, m: en ? m : MARKETS[""], lang: "en" }));
   const local = m.script ? [l, ls] : [coreName(n), ...a];
   if (!en && local.some(Boolean)) out.push({ q: `${quote(local)} (${WORDS[m.hl] || WORDS.en}) when:${FILING_DAYS}d`, m, lang: m.hl });
   return out;
@@ -71,9 +75,9 @@ export function searchesFor({ t, n, l, ls, a = [] }) {
 export const TYPES = [
   { id: "guidance", label: "Guidance", key: true, re: /profit warning|guidance|outlook|trading update|business update|forecast|prelim|業績予想|予想.{0,8}修正|修正.{0,6}予想|上方修正|下方修正|盈利警告|盈警|盈喜|正面盈利|业绩预告|잠정실적|prognose|gewinnwarnung|prévisions|previsiones/i },
   { id: "results", label: "Results", key: true, re: /\b(results?|earnings|revenue|net profit|first[- ]half|half[- ]year(ly)?|full[- ]year|interim report|quarterly report|annual report|10-[QK]|20-F|40-F|Q[1-4]|DPU)\b|決算|四半期報告|有価証券報告|業績|业绩|營收|营收|財報|财报|실적|งบการเงิน|quartalszahlen|ergebnis|geschäftsbericht|résultats|chiffre d'affaires|resultados|risultati|resultaten|laba bersih|laporan keuangan/i },
-  { id: "deal", label: "Deal", key: true, re: /\b(acqui\w*|merger|divest\w*|disposal|sale of|takeover|tender offer|scheme of arrangement|joint venture|privati[sz]ation|spin[- ]?off|\boffer for)\b|公開買付|買収|株式取得|子会社|事業譲渡|資本業務提携|経営統合|合併|收購|收购|出售|私有化|인수|합병|übernahme|offre publique|adquisici|acquisizion|overname|akuisisi/i },
+  { id: "deal", label: "Deal", key: true, re: /\b(acqui\w*|merger|divest\w*|disposal|sale of|takeover|tender offer|scheme of arrangement|(stake|interest) in|joint venture|privati[sz]ation|spin[- ]?off|\boffer for)\b|公開買付|買収|株式取得|子会社|事業譲渡|資本業務提携|経営統合|合併|收購|收购|出售|私有化|인수|합병|übernahme|offre publique|adquisici|acquisizion|overname|akuisisi/i },
   { id: "capital", label: "Capital raising", key: true, re: /\b(placing|placement|rights issue|preferential offering|public offering|equity (raise|offering|fund raising)|new units|convertible|notes due|bond issue|perpetual|medium term note|S-[13]\b|424B)|新株|第三者割当|社債|転換社債|供股|配售|定增|유상증자|kapitalerhöhung|augmentation de capital|ampliación de capital/i },
-  { id: "people", label: "Management", key: true, re: /\b(chief executive|CEO|CFO|chief financial|chair(man|woman|person)?|president|managing director|board changes?|director(ate)? change|resign\w*|appoint\w*|steps? down)\b|代表取締役|役員の異動|社長|辞任|人事異動|董事.{0,6}(辭任|委任|辞任)|대표이사|vorstand|directeur général|consejero delegado/i },
+  { id: "people", label: "Management", key: true, re: /\b(chief executive|CEO|CFO|chief financial|chair(man|woman|person)?|president|managing director|board changes?|director(ate)? change|resign\w*|appoint\w*|steps? down)\b|代表取締役|役員の異動|役員.{0,8}人事|社長|辞任|人事異動|董事.{0,6}(辭任|委任|辞任)|대표이사|vorstand|directeur général|consejero delegado/i },
   { id: "buyback", label: "Buyback", re: /buy-?backs?|repurchas\w*|own shares|自己株式|自社株|回購|回购|庫藏股|자사주|aktienrückkauf|rachat d'actions|recompra|aandeleninkoop/i },
   { id: "dividend", label: "Dividend", key: true, re: /dividend|distribution|record date|books closure|配当|股息|派息|股利|分红|배당|ปันผล|dividende|dividendo|dividen/i },
   { id: "stake", label: "Stake", re: /\b13[DG]\b|substantial (share|unit)holder|holding\(s\)|major shareholding|大量保有|主要株主|PDMR|director dealing|股權披露/i },
@@ -81,7 +85,14 @@ export const TYPES = [
   { id: "other", label: "Other", re: /./ },
 ];
 const BY_ID = Object.fromEntries(TYPES.map(t => [t.id, t]));
-export const typeOf = title => TYPES.find(t => t.re.test(title || "")).id;
+// Japanese buyback titles carry the words for a tender offer or a share acquisition, so they are read first.
+const OWN_SHARES = /自己株式|自社株/;
+const INSIDER = /\b(CEO|CFO|chair\w*|director|founder)\b.{0,40}\b(sells?|sold|buys?|bought)\b.{0,40}\bshares\b/i;
+export const typeOf = title => {
+  if (INSIDER.test(title)) return "stake";
+  const id = TYPES.find(t => t.re.test(title || "")).id;
+  return id === "deal" && OWN_SHARES.test(title) ? "buyback" : id;
+};
 export const typeInfo = id => BY_ID[id] || BY_ID.other;
 
 // SEC 8-K item numbers in plain words → [type, wording].
@@ -94,8 +105,8 @@ const ITEMS = {
 };
 const ITEM_ORDER = ["4.02", "1.03", "2.04", "2.06", "2.02", "5.01", "2.01", "5.02", "1.01", "2.05", "3.01", "3.02", "2.03", "1.02", "4.01", "1.05", "5.07", "8.01", "7.01", "5.03"];
 const FORMS = { "10-Q": ["results", "Quarterly report"], "10-K": ["results", "Annual report"], "20-F": ["results", "Annual report (foreign issuer)"], "40-F": ["results", "Annual report (Canadian issuer)"],
-  "6-K": ["other", "Foreign issuer's report"], "DEF 14A": ["meeting", "Proxy statement"], "SCHEDULE 13D": ["stake", "Stake above 5%, active holder"], "SC 13D": ["stake", "Stake above 5%, active holder"],
-  "SCHEDULE 13G": ["stake", "Stake above 5%, passive holder"], "SC 13G": ["stake", "Stake above 5%, passive holder"], "S-4": ["deal", "Shares registered for a merger"], "425": ["deal", "Merger communication"],
+  "6-K": ["other", "Foreign issuer's report (open it to see what it covers)"], "DEF 14A": ["meeting", "Proxy statement"], "SCHEDULE 13D": ["stake", "5%+ stake notice, active holder"], "SC 13D": ["stake", "5%+ stake notice, active holder"],
+  "SCHEDULE 13G": ["stake", "5%+ stake notice, passive holder"], "SC 13G": ["stake", "5%+ stake notice, passive holder"], "S-4": ["deal", "Shares registered for a merger"], "425": ["deal", "Merger communication"],
   "S-3": ["capital", "Shelf registration"], "S-3ASR": ["capital", "Shelf registration"], "S-1": ["capital", "Share offering registration"], "SC TO-T": ["deal", "Tender offer"], "SC TO-I": ["buyback", "Issuer tender offer"],
   "NT 10-Q": ["guidance", "Late quarterly report"], "NT 10-K": ["guidance", "Late annual report"], "SD": ["other", "Conflict-minerals report"], "ARS": ["results", "Annual report to shareholders"] };
 // Prospectus supplements, correspondence and the like: many a day at a bank, none of them news.
@@ -143,11 +154,12 @@ export function parseHkex(json) {
 // Search results: company releases carried by an exchange or a newswire against press reports.
 const RELEASE = /london stock exchange|singapore exchange|\bsgx\b|australian securities exchange|\basx\b|globe ?newswire|pr ?newswire|business ?wire|^newswire|cision|accesswire|eqs[- ]?news|dgap|investegate|listcorp|actusnews|marketscreener.*(release|announce)|hkexnews|tdnet|適時開示/i;
 // Commentary about the shares, brokers' notes and lists are news, not announcements…
-const COMMENTARY = /\?|price target|target price|\banalysts?\b|\bupgrades?\b|\bdowngrades?\b|\brating\b|outperform|overweight|[‘'“"](buy|hold|sell|add)[’'”"]|fair value|undervalued|overvalued|(dividend|stocks?) to (buy|watch)|dividend (stocks|history|yield)|should you|here['’]?s why|\bwhy\b|\bhow\b|(shares|stock|aktie|saham) (rise|rose|fall|fell|jump|slip|slide|surge|drop|hit|climb|gain|price|today)|portfolio|call transcript|options chain|what to expect|estimates?\b|目標株価|レーティング|投資判断|株価|銘柄|目標價|大行|評級|kursziel|analysten|\baktie\b|fakten zur|rumou?r/i;
+const COMMENTARY = /\?|price target|target price|\banalysts?\b|\bupgrades?\b|\bdowngrades?\b|\brating\b|outperform|overweight|[‘'“"](buy|hold|sell|add)[’'”"]|fair value|undervalued|overvalued|(dividend|stocks?) to (buy|watch)|dividend (stocks|history|yield)|should you|here['’]?s why|\bwhy\b|\bhow\b|(shares|stock|aktie|saham) (rise|rose|fall|fell|jump|slip|slide|surge|drop|hit|climb|gain|price|today)|portfolio|call transcript|options chain|what to expect|date, time|and more$|estimates?\b|目標株価|レーティング|投資判断|株価|銘柄|目標價|大行|評級|kursziel|analysten|\baktie\b|fakten zur|rumou?r/i;
 // …and neither is anything from these outlets, which rewrite or rate shares for a living.
 const FARMS = /motley fool|simply wall|kalkine|traders union|aktiencheck|aktionär|extraetf|zacks|marketbeat|smart investor|beansprout|dollarsandsense|ad hoc news|gurufocus|tracxn|insider monkey|benzinga|stockstory|tipranks|seeking alpha|investorplace|finanznachrichten|wallstreet[- ]online|boerse-online|zonebourse|moomoo|futu|stocktwits|defense world|etf daily/i;
 // What a company does in an announcement: the words that follow its name when it is the subject.
-const ACTION = /^(announc|report|post(s|ed)?\b|declar|complet|clos(es|ed)|agree|acquir|buy(s|ing)?\b|bought|sell|sold|divest|appoint|names?\b|named|replac|rais|cuts?\b|lower|lift|hike|slash|reaffirm|warn|flags|forecasts|guid|propos|launch|issu|pric(es|ed)|redeem|repurchas|start|begin|resum|delay|withdraw|wins?\b|won\b|secur|sign|enter|to\b|in talks|swing|return|book|record|logs|earn|beats?\b|miss|sets?\b|doubl|seek|plan|mull|offer|suspend|halt|q[1-4]\b|[1-4]q|h[12]\b|[12]h|9m|fy|first|second|third|fourth|full|half|nine|net\b|profit|loss|revenue|results|dividend|dpu|distribution|interim|final|special|annual|quarterly|ceo|cfo|chair|board|director|shareholders|unitholders|manager|business update|trading update|notice|update)/i;
+const ACTION = /^(announc|report|post(s|ed)?\b|declar|complet|clos(es|ed)|agree|acquir|buy(s|ing)?\b|bought|sell|sold|divest|appoint|names?\b|named|replac|rais|cuts?\b|lower|lift|hike|slash|reaffirm|warn|flags|forecasts|guid|propos|launch|issu|increas|nearly|weigh|pric(es|ed)|redeem|repurchas|start|begin|resum|delay|withdraw|wins?\b|won\b|secur|sign|enter|to\b|in talks|swing|return|book|record|logs|earn|beats?\b|miss|sets?\b|doubl|seek|plan|mull|offer|suspend|halt|q[1-4]\b|[1-4]q|h[12]\b|[12]h|9m|fy|first|second|third|fourth|full|half|nine|net\b|profit|loss|revenue|results|dividend|dpu|distribution|interim|final|special|annual|quarterly|ceo|cfo|chair|board|director|shareholders|unitholders|manager|business update|trading update|notice|update)/i;
+const SENIOR = /\b(chief|CEO|CFO|COO|CIO|chair\w*|president|director|board|head of)\b|社長|代表|董事|vorstand|directeur|consejer|direktur/i;
 const LEGAL_TAIL = /^(['’]s?|\s+|,|:|\||–|-|\([^)]*\)|\b(incorporated|inc|corporation|corp|company|co|limited|ltd|plc|ag|sa|se|nv|spa|holdings?|group|tbk|berhad|bhd|reit|trust)\b\.?)+/i;
 // Is the company the subject of the headline (at its start, or after a short "Source:" lead-in)?
 function subject(title, re, latin) {
@@ -157,12 +169,16 @@ function subject(title, re, latin) {
   if (lead && !/^[^:|]{0,24}[:|]\s*$|^(PT|Pt)\s+$/.test(lead)) return false;
   return !latin || ACTION.test(title.slice(m.index + m[0].length).replace(LEGAL_TAIL, ""));
 }
+// "Nestlé" and "Nestle" are one name. Only Latin accents go; Japanese voicing marks stay.
+export const plain = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC");
+// `re` comes from termRegex over plain() names.
 export function fromSearch(it, re, lang) {
-  const title = it.title || "", outlet = it.outlet || "";
+  const title = plain(it.title), outlet = it.outlet || "";
   if (!re.test(title) || COMMENTARY.test(title) || FARMS.test(outlet)) return null;
   const release = RELEASE.test(outlet);
   const type = typeOf(title);
   if (type === "other" && !release) return null;
+  if (type === "people" && !release && !SENIOR.test(title)) return null;
   if (!subject(title, re, lang === "en")) return null;
-  return { d: new Date(it.ts).toISOString().slice(0, 10), ts: it.ts, type, title, link: it.link, lang: lang === "en" ? undefined : lang, src: outlet || "Google News", tier: release ? "RELEASE" : "PRESS" };
+  return { d: new Date(it.ts).toISOString().slice(0, 10), ts: it.ts, type, title: it.title, link: it.link, lang: lang === "en" ? undefined : lang, src: outlet || "Google News", tier: release ? "RELEASE" : "PRESS" };
 }
