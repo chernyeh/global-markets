@@ -19,7 +19,7 @@ function ContribBars({ rows, fs }) {
   const r = hi !== null ? rows[hi] : null;
   return (
     <div>
-      <div style={{ fontFamily: MONO, fontSize: fs(9.5), color: C.sub, minHeight: 14 }}>
+      <div style={{ fontFamily: MONO, fontSize: fs(10), color: C.sub, minHeight: 14 }}>
         {r ? <><b style={{ color: C.ink }}>{mlab(r.month)}</b>: gasoline y/y {r.yoy === null ? "n/a" : `${r.yoy.toFixed(1)}%`} vs ${r.base?.toFixed(2) ?? "n/a"} a year earlier → {pp(r.contrib)} to headline</>
           : "hover a bar for the month"}
       </div>
@@ -37,7 +37,7 @@ function ContribBars({ rows, fs }) {
                   top: down ? base : base - h, borderRadius: down ? "0 0 4px 4px" : "4px 4px 0 0",
                   background: down ? (hi === i ? C.blue : C.slate) : (hi === i ? C.red : C.amber) }} />}
               </div>
-              <span style={{ fontFamily: MONO, fontSize: fs(8), color: hi === i ? C.ink : C.mute, marginTop: 2 }}>{MON[Number(x.month.slice(5, 7)) - 1]}</span>
+              <span style={{ fontFamily: MONO, fontSize: fs(10), color: hi === i ? C.ink : C.mute, marginTop: 2 }}>{MON[Number(x.month.slice(5, 7)) - 1]}</span>
             </div>
           );
         })}
@@ -90,7 +90,7 @@ export default function GasBaseCard({ series: S, assume, setAssume }) {
         )}
         <ContribBars rows={g.rows} fs={fs} />
         <div role="table" aria-label="Gasoline base effects" style={{ marginTop: 6 }}>
-          <div role="row" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 56px 54px 60px 60px", gap: 4, ...smallMono(fs, C.faint), fontSize: fs(8), borderBottom: `1px solid ${C.line2}`, paddingBottom: 2 }}>
+          <div role="row" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 56px 54px 60px 60px", gap: 4, ...smallMono(fs, C.faint), fontSize: fs(10), borderBottom: `1px solid ${C.line2}`, paddingBottom: 2 }}>
             <span role="columnheader">MONTH</span><span role="columnheader" style={{ textAlign: "right" }}>YR-AGO $</span>
             <span role="columnheader" style={{ textAlign: "right" }}>GAS Y/Y</span><span role="columnheader" style={{ textAlign: "right" }}>TO HEADLINE</span>
             <span role="columnheader" style={{ textAlign: "right" }}>VS {g.refMonth ? MON[Number(g.refMonth.slice(5, 7)) - 1].toUpperCase() : "LATEST"}</span>

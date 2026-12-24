@@ -56,8 +56,8 @@ export default function SetupPanel({ m }) {
             <div style={smallMono(fs, C.sub)}>VERCEL ENVIRONMENT VARIABLES</div>
             {ENV.map(([k, short, what]) => (
               <div key={k} style={{ display: "grid", gridTemplateColumns: "12px 74px minmax(0,1fr)", gap: 6, alignItems: "baseline", padding: "2px 0", borderBottom: `1px solid ${C.line2}` }}>
-                <span style={{ fontFamily: MONO, fontSize: fs(9), color: !st ? C.ghost : env[k] ? C.green : C.goldDark }}>{env[k] ? "●" : "○"}</span>
-                <span style={{ fontFamily: MONO, fontSize: fs(9), color: C.ink }} title={k}>{short}</span>
+                <span style={{ fontFamily: MONO, fontSize: fs(10), color: !st ? C.ghost : env[k] ? C.green : C.goldDark }}>{env[k] ? "●" : "○"}</span>
+                <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.ink }} title={k}>{short}</span>
                 <span style={{ fontFamily: SERIF, fontSize: fs(11), color: C.sub }}>{what}</span>
               </div>
             ))}
@@ -97,7 +97,7 @@ export default function SetupPanel({ m }) {
                 style={{ ...chipBtn(false, C.ink), opacity: tg?.linked ? 1 : 0.5 }}>{busy === "test" ? "sending…" : "send test"}</button>
               {tg?.linked && <>
                 <select value={tg.minSev || "watch"} onChange={e => act("prefs", () => m.telegram("prefs", { minSev: e.target.value, paused: !!tg.paused }))}
-                  style={{ ...inputStyle, fontSize: 9 }} aria-label="Push which alerts">
+                  style={{ ...inputStyle, fontSize: 10 }} aria-label="Push which alerts">
                   {SEV_OPTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
                 <button onClick={() => act("prefs", () => m.telegram("prefs", { minSev: tg.minSev || "watch", paused: !tg.paused }))} style={chipBtn(!!tg.paused, C.ink)}>

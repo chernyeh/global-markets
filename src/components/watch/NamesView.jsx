@@ -15,12 +15,12 @@ import { fmtDay, LANG_TAG } from "./watchFormat.js";
 
 const localDay = ms => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
-function KeyPrompt({ state, setAppKey }) {
+export function KeyPrompt({ state, setAppKey, title = "WATCHLIST · CONNECT TO GLOOMBERG" }) {
   const fs = useFs();
   const [key, setKey] = useState("");
   return (
     <div style={{ ...card, padding: "16px 18px", marginBottom: 14, borderLeft: `3px solid ${C.red}` }}>
-      <div style={{ ...kickerStyle(fs), marginBottom: 4 }}>WATCHLIST · CONNECT TO GLOOMBERG</div>
+      <div style={{ ...kickerStyle(fs), marginBottom: 4 }}>{title}</div>
       <div style={{ fontFamily: SERIF, fontSize: fs(13), color: C.ink, lineHeight: 1.5, marginBottom: 8 }}>
         Your watchlist lives in Gloomberg's database, so this page needs the app key (the <code>GM_APP_KEY</code> passphrase set in Vercel) to read and change it.
         {state === "bad-key" && <b style={{ color: C.red }}> The key saved in this browser was not accepted.</b>}
@@ -52,7 +52,7 @@ function Alerts({ w }) {
           <button onClick={() => w.setPrefs({ tgLevels: !p.tgLevels })} style={chipBtn(p.tgLevels, C.ink)} title="Push level crossings to Telegram">levels</button>
           <button onClick={() => w.setPrefs({ tgMoves: !p.tgMoves })} style={chipBtn(p.tgMoves, C.ink)} title="Push big daily moves to Telegram">big moves</button>
           <select value={p.sigma} onChange={e => w.setPrefs({ sigma: Number(e.target.value) })} aria-label="Big-move threshold"
-            style={{ ...inputStyle, fontSize: 9, padding: "1px 3px" }} title="How unusual a daily move must be to alert">
+            style={{ ...inputStyle, fontSize: 10, padding: "1px 3px" }} title="How unusual a daily move must be to alert">
             {[2.5, 3, 3.5, 4].map(s => <option key={s} value={s}>{s}σ</option>)}
           </select>
           {w.alerts.length > 0 && <button onClick={() => w.dismiss(w.alerts.map(a => a.id))} style={chipBtn(false, C.ink)}>dismiss all</button>}
@@ -115,8 +115,8 @@ function Headlines({ rows, now }) {
       <div style={{ maxHeight: 420, overflowY: "auto" }}>
         {items.map((n, i) => (
           <div key={i} style={{ padding: "3px 0", borderBottom: `1px solid ${C.line2}` }}>
-            <span style={{ fontFamily: MONO, fontSize: fs(9), color: C.red, fontWeight: 600, marginRight: 6 }}>{n.r.ticker}</span>
-            {n.lang !== "en" && <span style={{ fontFamily: MONO, fontSize: fs(8.5), color: C.blue, fontWeight: 700, marginRight: 4 }}>{LANG_TAG[n.r.market.hl] || "LOCAL"}</span>}
+            <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.red, fontWeight: 600, marginRight: 6 }}>{n.r.ticker}</span>
+            {n.lang !== "en" && <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.blue, fontWeight: 700, marginRight: 4 }}>{LANG_TAG[n.r.market.hl] || "LOCAL"}</span>}
             <a href={n.link} target="_blank" rel="noreferrer" style={{ fontFamily: SERIF, fontSize: fs(12.5), color: C.ink, textDecoration: "none" }}>{n.title}</a>
             <span style={{ ...smallMono(fs), marginLeft: 6 }}>{n.outlet || ""} · {timeAgo(n.ts)}</span>
           </div>

@@ -21,7 +21,7 @@ function ConsInput({ rec, onSave, label, fs }) {
   return (
     <input value={txt} onChange={e => setTxt(e.target.value)} onBlur={commit} onKeyDown={e => e.key === "Enter" && e.currentTarget.blur()}
       placeholder="cons %" title={`Consensus for ${label} — e.g. "0.3" or "0.3 Koyfin". Used for the Rule-10 check after the print.`}
-      aria-label={`Consensus for ${label}`} style={{ ...inputStyle, width: 74, padding: "1px 4px", fontSize: fs(9) }} />
+      aria-label={`Consensus for ${label}`} style={{ ...inputStyle, width: 74, padding: "1px 4px", fontSize: fs(10) }} />
   );
 }
 
@@ -32,14 +32,14 @@ function Row({ e, today, fs, onRemove, cons, onCons }) {
   return (
     <div style={{ display: "grid", gridTemplateColumns: "50px 38px minmax(0,1fr) auto", gap: 6, alignItems: "baseline", padding: "3px 0", borderBottom: `1px solid ${C.line2}`, opacity: e.minor ? 0.75 : 1 }}>
       <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.ink, fontWeight: e.minor ? 400 : 600 }}>{e.approx ? "≈" : ""}{fmtDay(e.date)}</span>
-      <span style={{ fontFamily: MONO, fontSize: fs(8), fontWeight: 700, color: t.color, letterSpacing: "0.05em" }}>{t.label}</span>
+      <span style={{ fontFamily: MONO, fontSize: fs(10), fontWeight: 700, color: t.color, letterSpacing: "0.05em" }}>{t.label}</span>
       <span style={{ fontFamily: SERIF, fontSize: fs(e.minor ? 11.5 : 12.5), color: e.minor ? C.sub : C.ink, minWidth: 0 }} title={e.note || ""}>
         {e.label}{e.end ? ` (to ${fmtDay(e.end)})` : ""}{e.note ? <span style={{ ...smallMono(fs), marginLeft: 4 }}>· {e.note}</span> : null}
         {e.release && onCons && <span style={{ marginLeft: 6, whiteSpace: "nowrap" }}>
           <span style={smallMono(fs)}>{e.release.label} </span>
           <ConsInput key={cons ? `${cons.v}${cons.src}` : "none"} rec={cons} label={e.release.label} fs={fs} onSave={v => onCons(releaseKey(e), v)} /></span>}
       </span>
-      <span style={{ fontFamily: MONO, fontSize: fs(9), color: d <= 7 || live ? C.red : C.mute, whiteSpace: "nowrap" }}>
+      <span style={{ fontFamily: MONO, fontSize: fs(10), color: d <= 7 || live ? C.red : C.mute, whiteSpace: "nowrap" }}>
         {live ? "now" : d === 0 ? "today" : `${d}d`}
         {e.mine && <button onClick={() => onRemove(e.id)} aria-label="Remove event" style={{ ...chipBtn(false), marginLeft: 4, padding: "0 4px" }}>✕</button>}
       </span>

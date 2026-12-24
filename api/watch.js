@@ -25,6 +25,8 @@
 //                                     ~3–4 years, rebuilt from reported accounts and weekly closes (api/_phist.js,
 //                                     src/stockValuation.js; max 25 a call, 12 h; v= only steps past an older CDN copy)
 //   GET    ?kind=news&t=&n=&l=&ls=&a=&x=  Google News for one name, English + home-market language, filtered to headlines naming it (30 min)
+//   GET    ?kind=filings&names=[...]  company announcements for up to 8 names, [[ticker, name, local, short, [aliases]], …]
+//                                     (api/_filings.js: SEC EDGAR, TDnet, HKEXnews, else Google News; 30 min)
 //   GET    ?kind=lookup&symbol=       name and currency for a ticker (add form)
 
 import { fetchSourceDirect, fetchYahooHistory, yahooJson, get } from "./macro.js";
@@ -37,6 +39,7 @@ import { discHistory, peHistory } from "../src/valuation.js";
 import { US_CEFS } from "../src/data/usCefs.js";
 import { stockHistories } from "./_phist.js";
 import { fpeHistory } from "../src/stockValuation.js";
+import { filingsFor, MAX_NAMES } from "./_filings.js";
 
 export const config = { maxDuration: 30 };
 
@@ -218,6 +221,18 @@ export default async function handler(req, res) {
       const out = await news({ t, n: s80(req.query.n), l: s80(req.query.l), ls: s80(req.query.ls), a: String(req.query.a || "").slice(0, 300), x: String(req.query.x || "").slice(0, 160) }, ctl.signal);
       res.setHeader("Cache-Control", out.errors.length ? "s-maxage=120" : "s-maxage=1800, stale-while-revalidate=3600");
       res.status(200).json(out);
+      return;
+    }
+    if (kind === "filings") {
+      let raw = null;
+      try { raw = JSON.parse(String(req.query.names || "")); } catch { /* answered below */ }
+      const names = (Array.isArray(raw) ? raw : []).slice(0, MAX_NAMES).map(x => Array.isArray(x) ? { t: String(x[0] || "").toUpperCase(), n: s80(x[1]), l: s80(x[2]), ls: s80(x[3]),
+        a: (Array.isArray(x[4]) ? x[4] : []).slice(0, 2).map(s80).filter(Boolean) } : {}).filter(p => TICKER_RE.test(p.t) && p.n);
+      if (!names.length) { res.status(400).json({ error: "names must be a JSON list of [ticker, name, …]" }); return; }
+      const filings = await filingsFor(names, ctl.signal);
+      const bad = Object.values(filings).filter(f => f.error || (f.note && f.note !== "not an SEC filer")).length;
+      res.setHeader("Cache-Control", bad ? "s-maxage=180" : "s-maxage=1800, stale-while-revalidate=3600");
+      res.status(200).json({ filings, at: Date.now() });
       return;
     }
     if (kind === "lookup") {

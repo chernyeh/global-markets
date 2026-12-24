@@ -2,8 +2,7 @@ export const SK = {
   articles:  "gm_arts_v4",
   summaries: "gm_briefs_v4",
   lastFetch: "gm_fetch_v4",
-  watchlist: "gm_watch_v4",
-  watchHits: "gm_watchhits_v4",
+  watchlist: "gm_watch_v4",   // keywords of the Themes view (removed Dec 2026); kept until "Clear cache"
   fontScale: "gm_fontscale_v1",
   synthModel: "gm_synthmodel_v1",
   topicDials: "gm_topicdials_v1",
@@ -29,6 +28,8 @@ export const SK = {
   watchAlerts:    "gm_watch_alerts_v1",
   watchDismissed: "gm_watch_dismissed_v1",
   watchLocalTried:"gm_watch_localtried_v1",
+  filings: "gm_filings_v1",      // announcements for your names, by ticker
+  filingsView: "gm_filings_view_v1",
   watchView:      "gm_watch_view_v1",
   watchRemoved:   "gm_watch_removed_v1",
   watchBs:        "gm_watch_bs_v1",

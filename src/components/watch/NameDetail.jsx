@@ -11,7 +11,7 @@ import { ValHistTable } from "./valHist.jsx";
 
 const KV = ({ k, v, fs, tip, tone }) => (
   <div style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "2px 0", borderBottom: `1px solid ${C.line2}` }}>
-    <span style={{ fontFamily: MONO, fontSize: fs(9.5), color: C.sub }}>{tip ? <Tip tip={tip}>{k}</Tip> : k}</span>
+    <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.sub }}>{tip ? <Tip tip={tip}>{k}</Tip> : k}</span>
     <span style={{ fontFamily: MONO, fontSize: fs(10), color: tone || C.ink, textAlign: "right" }}>{v}</span>
   </div>
 );
@@ -48,7 +48,7 @@ function Edit({ r, w, onDone }) {
   const [err, setErr] = useState(null);
   const set = (k, v) => setF(p => ({ ...p, [k]: v }));
   const groups = [...new Set(w.rows.map(x => x.group).filter(Boolean))].sort();
-  const lbl = { fontFamily: MONO, fontSize: fs(9), color: C.sub, display: "block", marginBottom: 2 };
+  const lbl = { fontFamily: MONO, fontSize: fs(10), color: C.sub, display: "block", marginBottom: 2 };
   const inp = { ...inputStyle, width: "100%", fontSize: fs(10.5), padding: "4px 6px" };
 
   const save = async () => {
@@ -101,7 +101,7 @@ function Edit({ r, w, onDone }) {
             </div>
             <label><span style={lbl}>Short names headlines use (comma-separated){m.aliasSrc === "ai" && m.aliases?.length ? " (AI-suggested — check)" : ""}</span><input value={f.aliases} onChange={e => set("aliases", e.target.value)} placeholder="e.g. Hynix, SKH" style={inp} /></label>
             <label><span style={lbl}>Custom news query (replaces the English search; Google News syntax)</span><input value={f.q} onChange={e => set("q", e.target.value)} placeholder={`"${r.name}" when:7d`} style={inp} /></label>
-            <label style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: MONO, fontSize: fs(9.5), color: C.sub }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: MONO, fontSize: fs(10), color: C.sub }}>
               <input type="checkbox" checked={f.mute} onChange={e => set("mute", e.target.checked)} /> mute alerts for this name
             </label>
           </div>
@@ -175,7 +175,7 @@ export default function NameDetail({ r, w, onRemove }) {
             v={`${r.liquidity.tier || "—"}${r.liquidity.days_to_exit_100m !== undefined ? ` · ${r.liquidity.days_to_exit_100m}d for ¥100m` : ""}`}
             tone={/thin/.test(r.liquidity.tier || "") ? C.amber : undefined} />}
           {q?.z1d !== null && q?.z1d !== undefined && <KV fs={fs} k="Today's move in σ" tip="Latest daily move ÷ the spread of the previous 60 daily moves" v={`${q.z1d.toFixed(1)}σ`} tone={Math.abs(q.z1d) >= 2.5 ? C.amber : undefined} />}
-          <div style={{ ...smallMono(fs), marginTop: 3, fontSize: fs(8) }}>Prices: Yahoo (SECONDARY-reliable). Valuation: Yahoo v7 via Gloomberg's proxy (SECONDARY-reliable).</div>
+          <div style={{ ...smallMono(fs), marginTop: 3, fontSize: fs(10) }}>Prices: Yahoo (SECONDARY-reliable). Valuation: Yahoo v7 via Gloomberg's proxy (SECONDARY-reliable).</div>
         </div>
 
         <div>
@@ -217,7 +217,7 @@ export default function NameDetail({ r, w, onRemove }) {
             {r.newsItems.slice(0, 12).map((n, i) => (
               <div key={i} style={{ padding: "3px 0", borderBottom: `1px solid ${C.line2}` }}>
                 <a href={n.link} target="_blank" rel="noreferrer" style={{ fontFamily: SERIF, fontSize: fs(12), color: C.ink, textDecoration: "none", lineHeight: 1.35 }}>{n.title}</a>
-                <div style={{ ...smallMono(fs), fontSize: fs(8.5) }}>
+                <div style={{ ...smallMono(fs), fontSize: fs(10) }}>
                   {n.lang !== "en" && <span style={{ color: C.blue, fontWeight: 700, marginRight: 4 }}>{localTag}</span>}
                   {n.outlet || "—"} · {timeAgo(n.ts)}{n.feed ? " · app feed" : ""}
                 </div>

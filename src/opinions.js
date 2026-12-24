@@ -11,8 +11,8 @@ import { MARKET_CONCERN_NOTE } from "./prompts.js";
 export const OPINION_SOURCE_IDS = new Set([
   // Dedicated markets commentary / ideas / columns
   "ft_alphaville","wsj_heard","wsj_mkt","barrons","benzinga_ideas","semafor",
-  "seekalpha","sa_wsb","ibd","stockchase","investors_chron","reuters_breakingviews",
-  "analyst_roundtables","mgmt_interviews","globe_itm","scmp_markets",
+  "seekalpha","sa_wsb","stockchase","reuters_breakingviews",
+  "analyst_roundtables","mgmt_interviews","globe_itm",
   // Dedicated opinion desks of major publications
   "bloomberg_opinion","nyt_opinion","wsj_opinion","ft_opinion","wapo_opinion",
   "marketwatch_opinion","wired",
@@ -134,7 +134,7 @@ export function resolveOpinion(art) {
 // Publications the reader has a paid subscription to — never treat as a blocked
 // paywall, and prefer them when sourcing a readable version of a paywalled story.
 export const ACCESSIBLE_SOURCE_IDS = new Set([
-  "wsj","wsj2","wsj_heard","wsj_mkt","wsj_global_equities","wsj_global_commodities","wsj_opinion", // WSJ
+  "wsj2","wsj_heard","wsj_mkt","wsj_global_equities","wsj_global_commodities","wsj_opinion", // WSJ
   "nyt","nyt_opinion",                                                               // NY Times
   "barrons",                                                                         // Barron's
   "ft","ft_alphaville","ft_opinion",                                                 // Financial Times
@@ -159,7 +159,7 @@ export const MAJOR_SOURCE_IDS = new Set([
   "bloom_kr","bloom_tw","bloom_in","bloom_au","bloom_cn","bloom_uk","bloom_it","bloom_ch",
   "bloom_fr","bloom_eu",
   // Global majors (US/UK) + their opinion desks
-  "wsj","wsj2","wsj_heard","wsj_mkt","wsj_global_equities","wsj_global_commodities","wsj_opinion",
+  "wsj2","wsj_heard","wsj_mkt","wsj_global_equities","wsj_global_commodities","wsj_opinion",
   "nyt","nyt_opinion","barrons","ft","ft_alphaville","ft_opinion","marketwatch","marketwatch_opinion",
   "wapo","wapo_politics","wapo_opinion","semafor","guardian","wired",
   "wapo_politics_rss","wapo_natsec","wapo_world","semafor_politics",
@@ -169,7 +169,7 @@ export const MAJOR_SOURCE_IDS = new Set([
   // Canada
   "globe_mail","globe_itm",
   // Asia Pacific
-  "nikkei_asia","nikkei_biz_spotlight","scmp","scmp_markets","scmp_china","scmp_opinion","bt_sg",
+  "nikkei_asia","nikkei_biz_spotlight","scmp","scmp_china","scmp_opinion","bt_sg",
   "scmp_politics","scmp_diplomacy","scmp_china_politics_gn","nikkei_china_politics",
   "zaobao_china","zaobao_china_us","ltn_politics","udn_cross_strait",
   "afr","afr_street_talk","smh","the_aus","edge_sg","edge_sg_focus","edge_sg_stocks_watch",

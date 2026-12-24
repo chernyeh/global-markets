@@ -76,7 +76,7 @@ function AiChip({ sug, fs }) {
   const st = STATUS[sug.suggest];
   return (
     <Tip underline={false} tip={{ t: "AI read of the news (not applied)", d: sug.reason, r: "Click the row to see the sources and accept it as your call." }}>
-      <span style={{ fontFamily: MONO, fontSize: fs(8.5), color: C.goldDark, border: `1px solid ${C.gold}55`, borderRadius: 3, padding: "0 4px", marginLeft: 5, whiteSpace: "nowrap" }}>
+      <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.goldDark, border: `1px solid ${C.gold}55`, borderRadius: 3, padding: "0 4px", marginLeft: 5, whiteSpace: "nowrap" }}>
         AI: {st ? `${st.icon} ${st.word}` : "unclear"}
       </span>
     </Tip>
@@ -88,7 +88,7 @@ function Suggestion({ sig, sug, result, onSetManual, fs }) {
   const st = STATUS[sug.suggest];
   const same = result.status === sug.suggest;
   return (
-    <div style={{ marginTop: 3, fontFamily: MONO, fontSize: fs(9.5), color: C.sub, lineHeight: 1.45 }}>
+    <div style={{ marginTop: 3, fontFamily: MONO, fontSize: fs(10), color: C.sub, lineHeight: 1.45 }}>
       <span style={{ color: C.goldDark, fontWeight: 600 }}>AI READ</span>{" "}
       {st ? <span style={{ color: C.ink }}>{st.icon} {st.word}</span> : <span>unclear</span>}
       {" — "}<span style={{ fontFamily: SERIF, fontSize: fs(11.5) }}>{sug.reason}</span>
@@ -136,7 +136,7 @@ function SignalLine({ id, results, color, open, onToggle, ctx }) {
   const col = statusColor(r.status, color);
   const reading = readingOf(sig, r, today);
   const lapsed = r.status === "unset" && reading.startsWith("was due");
-  const readStyle = { fontFamily: MONO, fontSize: fs(9.5), color: lapsed ? C.red : r.status === "met" ? col : C.mute, lineHeight: 1.45 };
+  const readStyle = { fontFamily: MONO, fontSize: fs(10), color: lapsed ? C.red : r.status === "met" ? col : C.mute, lineHeight: 1.45 };
   return (
     <div style={{ borderBottom: `1px solid ${C.line2}`, padding: "3px 0" }}>
       <button onClick={onToggle} aria-expanded={open}
@@ -160,7 +160,7 @@ function Side({ side, kind, results, open, toggle, ctx }) {
   const color = kind === "up" ? C.green : C.red;
   return (
     <div style={{ marginTop: 6, borderLeft: `3px solid ${color}`, paddingLeft: 8 }}>
-      <div style={{ fontFamily: MONO, fontSize: fs(9.5), fontWeight: 600, letterSpacing: "0.04em", color }}>
+      <div style={{ fontFamily: MONO, fontSize: fs(10), fontWeight: 600, letterSpacing: "0.04em", color }}>
         {kind === "up" ? "▲" : "▼"} {side.head} <span style={{ fontWeight: 400 }}>· {side.when}</span>
       </div>
       <Then text={side.then} fs={fs} />
@@ -174,8 +174,8 @@ function Side({ side, kind, results, open, toggle, ctx }) {
 function VerdictChip({ v, fs }) {
   const t = TONE[v.tone] || TONE.wait;
   return (
-    <span style={{ fontFamily: MONO, fontSize: fs(9), fontWeight: 600, letterSpacing: "0.05em", color: t.color, background: t.bg, border: `1px solid ${t.border}`,
-      borderRadius: 3, padding: "1px 6px", whiteSpace: "nowrap" }}>
+    <span style={{ fontFamily: MONO, fontSize: fs(10), fontWeight: 600, letterSpacing: "0.05em", color: t.color, background: t.bg, border: `1px solid ${t.border}`,
+      borderRadius: 3, padding: "1px 6px", lineHeight: 1.5 }}>
       {v.text}<span style={{ fontWeight: 400 }}> · {v.why}</span>
     </span>
   );
@@ -196,7 +196,7 @@ function DecisionBlock({ dec, results, open, toggle, ctx }) {
       <Side side={dec.up} kind="up" results={results} open={open} toggle={toggle} ctx={ctx} />
       <Side side={dec.down} kind="down" results={results} open={open} toggle={toggle} ctx={ctx} />
       {dec.id === "equity" && both("s13") && both("s16") && (
-        <div style={{ ...smallMono(fs), fontSize: fs(9.5), marginTop: 4, lineHeight: 1.45 }}>
+        <div style={{ ...smallMono(fs), fontSize: fs(10), marginTop: 4, lineHeight: 1.45 }}>
           Credit stress and capitulation read the same high-yield widening: ▼ says spreads have widened; ▲ waits for them to come off the peak with breadth improving.
         </div>
       )}
@@ -213,8 +213,8 @@ function RangeGauge({ range, v, fs }) {
       <div style={{ position: "absolute", top: 10, left: 0, right: 0, height: 3, background: C.line2, borderRadius: 2 }} />
       <div style={{ position: "absolute", top: 10, left: 0, width: pos(range.lo), height: 3, background: `${C.green}66`, borderRadius: 2 }} />
       <div style={{ position: "absolute", top: 10, left: pos(range.hi), right: 0, height: 3, background: `${C.red}66`, borderRadius: 2 }} />
-      <span style={{ position: "absolute", top: 0, left: pos(range.lo), transform: "translateX(-50%)", fontFamily: MONO, fontSize: fs(8), color: C.green }}>{range.lo}</span>
-      <span style={{ position: "absolute", top: 0, left: pos(range.hi), transform: "translateX(-50%)", fontFamily: MONO, fontSize: fs(8), color: C.red }}>{range.hi}</span>
+      <span style={{ position: "absolute", top: 0, left: pos(range.lo), transform: "translateX(-50%)", fontFamily: MONO, fontSize: fs(10), color: C.green }}>{range.lo}</span>
+      <span style={{ position: "absolute", top: 0, left: pos(range.hi), transform: "translateX(-50%)", fontFamily: MONO, fontSize: fs(10), color: C.red }}>{range.hi}</span>
       <div style={{ position: "absolute", top: 6, left: pos(v), transform: "translateX(-50%)", width: 10, height: 10, borderRadius: "50%", background: C.ink, border: "2px solid #fff" }} />
     </div>
   );
@@ -222,7 +222,7 @@ function RangeGauge({ range, v, fs }) {
 
 // One cell of a trade: the condition and what to do, with its signal's status.
 function TradeSide({ side, kind, results, fs, narrow }) {
-  if (!side) return narrow ? null : <span style={{ fontFamily: MONO, fontSize: fs(9.5), color: C.ghost }}>—</span>;
+  if (!side) return narrow ? null : <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.ghost }}>—</span>;
   const color = kind === "up" ? C.green : C.red;
   const status = sideStatus(side, results);
   const st = STATUS[status] || STATUS.na;
@@ -230,7 +230,7 @@ function TradeSide({ side, kind, results, fs, narrow }) {
   return (
     <div style={{ fontFamily: SERIF, fontSize: fs(12), color: C.ink, lineHeight: 1.4, minWidth: 0,
       ...(hit ? { background: kind === "up" ? C.greenBg : C.redBg, borderRadius: 3, padding: "0 4px" } : {}) }}>
-      {narrow && <span style={{ fontFamily: MONO, fontSize: fs(9), color, fontWeight: 600 }}>{kind === "up" ? "▲ ADD " : "▼ CUT "}</span>}
+      {narrow && <span style={{ fontFamily: MONO, fontSize: fs(10), color, fontWeight: 600 }}>{kind === "up" ? "▲ ADD " : "▼ CUT "}</span>}
       <span style={{ color: statusColor(status, color), marginRight: 3 }} title={st.word}>{st.icon}</span>
       <span style={{ color: C.sub }}>{side.when}</span> → <span style={{ fontWeight: hit ? 700 : 500 }}>{side.then}</span>
     </div>
@@ -248,7 +248,7 @@ function TradeRow({ t, results, open, onToggle, ctx }) {
   const sigs = [...new Set([t.up?.sig, t.down?.sig].filter(Boolean))];
   const now = (
     <div style={{ minWidth: 0 }}>
-      <span style={{ fontFamily: MONO, fontSize: fs(9.5), color: reading.startsWith("was due") ? C.red : C.mute }}>
+      <span style={{ fontFamily: MONO, fontSize: fs(10), color: reading.startsWith("was due") ? C.red : C.mute }}>
         {t.range && Number.isFinite(r.num) ? `${Math.round(r.num)}${t.range.unit} (${r.src})` : reading}
       </span>
       {sig.auto === false && <AiChip sug={suggestions[main]} fs={fs} />}
@@ -276,8 +276,8 @@ function TradeRow({ t, results, open, onToggle, ctx }) {
 
 function Item({ label, color = C.sub, fs, children }) {
   return (
-    <span style={{ display: "grid", gridTemplateColumns: `${fs(62)}px minmax(0,1fr)`, gap: 6, alignItems: "baseline", lineHeight: 1.45 }}>
-      <span style={{ fontFamily: MONO, fontSize: fs(9), color, whiteSpace: "nowrap" }}>{label}</span>
+    <span style={{ display: "grid", gridTemplateColumns: `${Math.max(62, fs(62))}px minmax(0,1fr)`, gap: 6, alignItems: "baseline", lineHeight: 1.45 }}>
+      <span style={{ fontFamily: MONO, fontSize: fs(10), color, whiteSpace: "nowrap" }}>{label}</span>
       <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.ink, minWidth: 0 }}>{children}</span>
     </span>
   );
@@ -287,7 +287,7 @@ function Item({ label, color = C.sub, fs, children }) {
 function Verdict({ results, today, fs }) {
   const { fired, closest, due } = boardSummary(results, today);
   // One entry per line, a label column on the left (as in the Bottom line's dates).
-  const head = { display: "block", fontFamily: MONO, fontSize: fs(9), fontWeight: 600, letterSpacing: "0.06em", color: C.sub, marginTop: 3 };
+  const head = { display: "block", fontFamily: MONO, fontSize: fs(10), fontWeight: 600, letterSpacing: "0.06em", color: C.sub, marginTop: 3 };
   return (
     <div style={{ border: `1px solid ${C.line}`, background: "#fcfbf8", borderRadius: 6, padding: "5px 10px 6px", margin: "2px 0 10px" }}>
       <div style={{ fontFamily: SERIF, fontSize: fs(13.5), fontWeight: 600,
@@ -342,7 +342,7 @@ export default function SignalsBoard({ results, onSetManual, pasted, setPasted, 
         {!narrow && (
           <div style={{ display: "grid", gridTemplateColumns: TRADE_COLS, gap: 10, borderBottom: `2px solid ${C.ink}`, padding: "4px 0 2px", marginTop: 2 }}>
             {[["POSITION", C.sub], ["NOW", C.sub], ["▲ ADD WHEN", C.green], ["▼ CUT WHEN", C.red]].map(([h, c]) => (
-              <span key={h} style={{ fontFamily: MONO, fontSize: fs(9), fontWeight: 600, letterSpacing: "0.06em", color: c }}>{h}</span>
+              <span key={h} style={{ fontFamily: MONO, fontSize: fs(10), fontWeight: 600, letterSpacing: "0.06em", color: c }}>{h}</span>
             ))}
           </div>
         )}

@@ -218,12 +218,12 @@ export default function BriefRenderer({text, articles=[]}) {
                       title={`${rawName}${isPaywall?" (paywalled)":""}`}
                       style={{display:"inline-flex",alignItems:"center",gap:3,marginLeft:6,
                         padding:"2px 7px",background:bg,color:"#fff",borderRadius:3,
-                        fontSize:9,fontFamily:"'DM Mono',monospace",fontWeight:600,
+                        fontSize:10,fontFamily:"'DM Mono',monospace",fontWeight:600,
                         textDecoration:"none",letterSpacing:"0.03em",verticalAlign:"middle",
                         transition:"background 0.15s"}}
                       onMouseOver={e=>e.currentTarget.style.background=bgHover}
                       onMouseOut={e=>e.currentTarget.style.background=bg}>
-                      {isPaywall && <span style={{fontSize:8,opacity:0.85}}>🔒</span>}
+                      {isPaywall && <span style={{fontSize:10,opacity:0.85}}>🔒</span>}
                       {shortName}
                     </a>
                   );

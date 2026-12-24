@@ -16,7 +16,7 @@ export default function MonthTable({ S, rows, months, pivotFor, label }) {
   const cols = `minmax(0,1fr) repeat(${months.length},50px)`;
   return (
     <div role="table" aria-label={label}>
-      <div role="row" style={{ display: "grid", gridTemplateColumns: cols, gap: 4, ...smallMono(fs, C.faint), fontSize: fs(8), borderBottom: `1px solid ${C.line2}`, paddingBottom: 3 }}>
+      <div role="row" style={{ display: "grid", gridTemplateColumns: cols, gap: 4, ...smallMono(fs, C.faint), fontSize: fs(10), borderBottom: `1px solid ${C.line2}`, paddingBottom: 3 }}>
         <span role="columnheader" />
         {months.map(m => <span role="columnheader" key={m} style={{ textAlign: "right" }}>{mlabel(m)}</span>)}
       </div>
@@ -25,7 +25,7 @@ export default function MonthTable({ S, rows, months, pivotFor, label }) {
       ) : (
         <div role="row" key={`${r.id}-${r.kind}-${i}`}
           style={{ display: "grid", gridTemplateColumns: cols, gap: 4, padding: "1px 0", borderBottom: `1px solid ${C.line2}`, alignItems: "center" }}>
-          <span role="cell" style={{ fontFamily: SERIF, fontSize: fs(11.5), color: S[r.id]?.points?.length ? C.ink : C.faint, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <span role="cell" style={{ fontFamily: SERIF, fontSize: fs(11.5), color: S[r.id]?.points?.length ? C.ink : C.faint, minWidth: 0, lineHeight: 1.25 }}>
             <Tip tip={GLOSSARY[r.id] || r.note ? { ...(GLOSSARY[r.id] || { t: r.label }), ...(r.note ? { r: r.note } : {}) } : null}>{r.label}</Tip>
           </span>
           {months.map(m => {

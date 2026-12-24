@@ -31,7 +31,7 @@ export default function BriefBox({label, icon, briefKey, briefs, setBriefs, arti
         <div style={{display:"flex",alignItems:"center",gap:9}}>
           <span style={{fontSize:16}}>{icon}</span>
           <div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:"#c0392b",letterSpacing:"0.12em"}}>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:"#c0392b",letterSpacing:"0.12em"}}>
               AI INVESTMENT BRIEF · {articles.length} articles analysed{generatedAt ? ` · generated ${formatTime(generatedAt)}` : ""}
             </div>
             <div style={{fontFamily:"'Spectral',serif",fontSize:15,color:"#1a1a1a",fontWeight:700}}>

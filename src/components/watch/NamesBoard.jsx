@@ -102,9 +102,9 @@ function Row({ r, fs, cols, open, onToggle, onRemove, busy }) {
       <span role="cell" style={{ minWidth: 0, display: "flex", alignItems: "baseline", gap: 5, overflow: "hidden" }}>
         <span style={{ fontFamily: SERIF, fontSize: fs(12.5), color: C.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }} title={r.name}>{r.name}</span>
         <span style={{ ...smallMono(fs), whiteSpace: "nowrap" }}>{r.ticker}</span>
-        {r.hold && <Tip underline={false} tip="Held in Gloomberg"><span style={{ fontFamily: MONO, fontSize: fs(8), fontWeight: 600, color: C.green, border: `1px solid ${C.green}66`, borderRadius: 3, padding: "0 3px", lineHeight: 1.3 }}>H</span></Tip>}
+        {r.hold && <Tip underline={false} tip="Held in Gloomberg"><span style={{ fontFamily: MONO, fontSize: fs(10), fontWeight: 600, color: C.green, border: `1px solid ${C.green}66`, borderRadius: 3, padding: "0 3px", lineHeight: 1.3 }}>H</span></Tip>}
         {r.thesis && <Tip underline={false} tip={`Thesis ${r.thesis.date_completed || ""}${r.thesis.conviction_score ? ` · conviction ${r.thesis.conviction_score}/10` : ""}`}><span style={{ ...smallMono(fs, C.blue), whiteSpace: "nowrap" }}>◆{r.thesis.conviction_score || ""}</span></Tip>}
-        {r.mute && <Tip underline={false} tip="Alerts muted for this name"><span style={{ fontSize: fs(9) }}>🔕</span></Tip>}
+        {r.mute && <Tip underline={false} tip="Alerts muted for this name"><span style={{ fontSize: fs(10) }}>🔕</span></Tip>}
         {r.stale && <Tip underline={false} tip={`Last price ${q?.lastDate} — Yahoo has not updated this ticker for over 5 days`}><span style={{ ...smallMono(fs, C.amber), fontWeight: 700 }}>stale</span></Tip>}
       </span>
       <span role="cell" style={{ ...cell, fontWeight: 500 }}><Tip underline={false} tip={q ? `${q.currency || ""} ${fmtPx(q.last)} · last price ${q.lastDate}` : "no price"}>{q ? fmtPx(q.last) : "—"}</Tip></span>
@@ -120,7 +120,7 @@ function Row({ r, fs, cols, open, onToggle, onRemove, busy }) {
       </span>
       <span role="cell" style={{ display: "flex", justifyContent: "center" }}>{q ? <Tip underline={false} tip={`52-week range ${fmtPx(q.lo52)} – ${fmtPx(q.hi52)} · ${fmtPct(q.offHi)} from the high`}><RangeBar pos={q?.pos52} /></Tip> : <RangeBar pos={null} />}</span>
       <span role="cell" style={{ ...cell, color: f?.fpe > 0 ? C.ink : C.ghost }} onClick={e => e.stopPropagation()}><Tip tip={valTip} underline={false}>{fmtX(f?.fpe)}</Tip></span>
-      <span role="cell" style={{ display: "flex", justifyContent: "center" }} onClick={e => e.stopPropagation()}>{r.skipNews ? null : <PeRangeCell r={r} w={Math.round(48 * fs(100) / 100)} />}</span>
+      <span role="cell" style={{ display: "flex", justifyContent: "center" }} onClick={e => e.stopPropagation()}>{r.skipNews ? null : <PeRangeCell r={r} w={Math.round(48 * Math.max(1, fs(100) / 100))} />}</span>
       <span role="cell" style={{ ...cell, color: r.nc?.status === "cash" ? C.ink : C.faint }} onClick={e => e.stopPropagation()}>
         {r.nc ? <Tip tip={netCashTip(r)} underline={false}>{r.nc.status === "cash" ? fmtNcPct(r.nc.pct) : r.nc.status === "debt" ? "debt" : "—"}</Tip> : null}
       </span>
@@ -166,7 +166,7 @@ function GroupRow({ label, rows, fs, cols }) {
 
 export default function NamesBoard({ w, rows }) {
   const fs = useFs();
-  const { cols, minW } = useMemo(() => layout(fs(100) / 100), [fs]);
+  const { cols, minW } = useMemo(() => layout(Math.max(1, fs(100) / 100)), [fs]);
   const [groupBy, setGroupBy] = useState("country");
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
@@ -245,7 +245,7 @@ export default function NamesBoard({ w, rows }) {
             {HEAD.map(h => (
               <span key={h.k} role="columnheader" aria-sort={sort.k === h.k ? (sort.dir > 0 ? "ascending" : "descending") : undefined}
                 onClick={() => headClick(h.k)}
-                style={{ ...smallMono(fs, sort.k === h.k ? C.ink : C.faint), fontSize: fs(8), letterSpacing: "0.06em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0,
+                style={{ ...smallMono(fs, sort.k === h.k ? C.ink : C.faint), fontSize: fs(10), letterSpacing: "0.06em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0,
                   textAlign: h.right ? "right" : h.center ? "center" : "left", paddingLeft: h.k === "level" ? 12 : 0, cursor: "default", fontWeight: sort.k === h.k ? 700 : 400 }}>
                 <Tip tip={h.tip} underline={false}>{h.label}{sort.k === h.k ? (sort.dir > 0 ? " ↑" : " ↓") : ""}</Tip>
               </span>

@@ -29,10 +29,12 @@ export const TIER_COLOR = { PRIMARY: C.green, "SECONDARY-reliable": C.blue, "SEC
 
 export const card = { background: C.card, border: `1px solid ${C.line}`, borderRadius: 10, padding: "14px 16px" };
 
-// Font sizes follow the header's A/A/A font-scale setting.
+// Font sizes follow the header's A/A/A font-scale setting, and never go under 10px
+// (the app-wide minimum, which the compact setting would otherwise break).
+export const MIN_FS = 10;
 export function useFs() {
   const k = useContext(FontScaleCtx) || 1;
-  return n => Math.round(n * k * 10) / 10;
+  return n => Math.max(MIN_FS, Math.round(n * k * 10) / 10);
 }
 
 // True below `px` wide (phones): lets a layout stack or fold for small screens.
@@ -48,11 +50,11 @@ export function useNarrow(px = 640) {
   return narrow;
 }
 
-export const kickerStyle = fs => ({ fontFamily: MONO, fontSize: fs(9), color: C.red, letterSpacing: "0.1em", fontWeight: 600 });
+export const kickerStyle = fs => ({ fontFamily: MONO, fontSize: fs(10), color: C.red, letterSpacing: "0.1em", fontWeight: 600 });
 export const titleStyle = fs => ({ fontFamily: SERIF, fontSize: fs(14), color: C.ink, fontWeight: 600 });
-export const smallMono = (fs, color = C.mute) => ({ fontFamily: MONO, fontSize: fs(9), color });
+export const smallMono = (fs, color = C.mute) => ({ fontFamily: MONO, fontSize: fs(10), color });
 export const chipBtn = (active, color = C.red) => ({
-  fontFamily: MONO, fontSize: 9, padding: "2px 7px", borderRadius: 3, cursor: "pointer",
+  fontFamily: MONO, fontSize: 10, padding: "2px 7px", borderRadius: 3, cursor: "pointer",
   border: `1px solid ${active ? color : "#ddd"}`, background: active ? color : "#fff", color: active ? "#fff" : C.mute,
 });
 export const inputStyle = { fontFamily: MONO, fontSize: 10, padding: "3px 6px", border: "1px solid #ddd", borderRadius: 3, background: "#fff", color: C.ink, outline: "none" };

@@ -48,7 +48,7 @@ export default function OverflowMenu({allArticles, enrichedCount, dupeCount, sho
 
           {/* Text size */}
           <div style={{padding:"8px 14px 8px",borderBottom:"1px solid #f0ece4"}}>
-            <div style={{...mono,fontSize:9,color:"#aaa",letterSpacing:"0.1em",marginBottom:6}}>TEXT SIZE</div>
+            <div style={{...mono,fontSize:10,color:"#aaa",letterSpacing:"0.1em",marginBottom:6}}>TEXT SIZE</div>
             <div style={{display:"flex",gap:4}}>
               {FONT_SCALES.map(({id,label,scale})=>(
                 <button key={id} onClick={()=>{setFontScale(scale);sSet(SK.fontScale,scale);}}
@@ -63,7 +63,7 @@ export default function OverflowMenu({allArticles, enrichedCount, dupeCount, sho
           </div>
 
           {/* Stats */}
-          <div style={{padding:"8px 16px",borderBottom:"1px solid #f0ece4",...mono,fontSize:9,color:"#888",display:"flex",gap:14}}>
+          <div style={{padding:"8px 16px",borderBottom:"1px solid #f0ece4",...mono,fontSize:10,color:"#888",display:"flex",gap:14}}>
             <span style={{color:"#2a4a6a"}}>{allArticles.length} fetched</span>
             <span style={{color:"#1a3a2a"}}>−{dupeCount} dupes</span>
             <span style={{color:"#2a3a1a"}}>{enrichedCount} enriched</span>

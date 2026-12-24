@@ -15,7 +15,7 @@ export default function AddName({ w, onClose }) {
   const [err, setErr] = useState(null);
   const set = (k, v) => setF(p => ({ ...p, [k]: v }));
   const groups = [...new Set(w.rows.map(x => x.group).filter(Boolean))].sort();
-  const lbl = { fontFamily: MONO, fontSize: fs(9), color: C.sub, display: "block", marginBottom: 2 };
+  const lbl = { fontFamily: MONO, fontSize: fs(10), color: C.sub, display: "block", marginBottom: 2 };
   const inp = { ...inputStyle, width: "100%", fontSize: fs(10.5), padding: "4px 6px" };
 
   const lookup = async () => {

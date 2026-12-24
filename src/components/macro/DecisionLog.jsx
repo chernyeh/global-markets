@@ -52,7 +52,7 @@ export default function DecisionLog({ decisions, logDecision, resolveDecision, r
     return (
       <div key={d.id} style={{ display: "grid", gridTemplateColumns: "44px 62px minmax(0,1fr) auto", gap: 6, alignItems: "baseline", padding: "3px 0", borderTop: `1px solid ${C.line2}`, opacity: d.resolved ? 0.6 : 1 }}>
         <span style={smallMono(fs)}>{fmtDate((d.created_at || "").slice(0, 10))}</span>
-        <span style={{ fontFamily: MONO, fontSize: fs(8.5), fontWeight: 700, color: DECISION_COLOR[d.decision] }}>{DECISION_LABEL[d.decision]?.toUpperCase()}</span>
+        <span style={{ fontFamily: MONO, fontSize: fs(10), fontWeight: 700, color: DECISION_COLOR[d.decision] }}>{DECISION_LABEL[d.decision]?.toUpperCase()}</span>
         <div style={{ minWidth: 0 }}>
           <span style={{ fontFamily: SERIF, fontSize: fs(12), color: C.ink }}>{s ? `#${s.n} ${s.label}` : d.alert_id ? "alert" : "general"}</span>
           {d.status_at && <span style={smallMono(fs)}> · status then: {d.status_at}</span>}

@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { mono } from "../ui.jsx";
 import { callClaude, MODEL_SYNTHESIZE } from "../api.js";
 import { classifyMicro } from "../utils.js";
+import { SK, sGet, sSet } from "../storage.js";
+import FilingsNames from "./FilingsNames.jsx";
 
 const FILING_EXCHANGES = [
   { code:"US",  label:"SEC (US)",      flag:"🇺🇸", desc:"8-K / 10-Q / 10-K from SEC EDGAR — free public API, real-time" },
@@ -97,7 +99,32 @@ Rules:
   }
 }
 
-export default function FilingsTab() {
+// 📋 Filings tab: the companies you hold or watch, in every market (src/components/FilingsNames.jsx),
+// or every US company's latest SEC forms.
+const VIEWS = [{ id: "names", label: "Your names · all markets" }, { id: "sec", label: "All US companies · SEC" }];
+export default function FilingsTab({ w, setAppKey }) {
+  const [view, setView] = useState("names");
+  useEffect(() => { sGet(SK.filingsView).then(v => { if (VIEWS.some(x => x.id === v)) setView(v); }); }, []);
+  const choose = v => { setView(v); sSet(SK.filingsView, v); };
+  return (
+    <>
+      <div style={{ display: "flex", marginBottom: 14, background: "#fff", border: "1px solid #e8e2d6", borderRadius: 8, overflow: "hidden" }}>
+        {VIEWS.map(v => (
+          <button key={v.id} onClick={() => choose(v.id)}
+            style={{ ...mono, fontSize: 11, padding: "8px 18px", border: "none", flex: 1,
+              borderBottom: view === v.id ? "2px solid #c0392b" : "2px solid transparent",
+              background: view === v.id ? "#fdecea" : "none", color: view === v.id ? "#c0392b" : "#555",
+              fontWeight: view === v.id ? 600 : 400, cursor: "pointer", transition: "all 0.15s" }}>
+            {v.label}
+          </button>
+        ))}
+      </div>
+      {view === "sec" ? <SecFilings /> : <FilingsNames w={w} setAppKey={setAppKey} />}
+    </>
+  );
+}
+
+function SecFilings() {
   const [secForm,      setSecForm]      = useState("8-K");
   const [filings,      setFilings]      = useState([]);
   const [loading,      setLoading]      = useState(false);
@@ -237,7 +264,7 @@ export default function FilingsTab() {
       </div>
       {(brief || briefLoading) && (
         <div style={{background:"#fff",border:"2px solid #1a1a1a",borderRadius:6,padding:"20px 24px",marginBottom:24}}>
-          <div style={{...mono,fontSize:9,color:"#888",marginBottom:14,textTransform:"uppercase",
+          <div style={{...mono,fontSize:10,color:"#888",marginBottom:14,textTransform:"uppercase",
             letterSpacing:"0.08em",display:"flex",justifyContent:"space-between"}}>
             <span>◈ SEC Filings Intelligence Brief · {secForm}</span>
             <span>{new Date().toLocaleDateString("en-SG",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</span>
@@ -257,11 +284,11 @@ export default function FilingsTab() {
           </div>
           {filtered.map(filing => (
             <div key={filing.id} style={{display:"flex",gap:10,alignItems:"flex-start",borderBottom:"1px solid #f0ebe0",padding:"8px 0"}}>
-              <span style={{...mono,fontSize:9,background:"#1a1a1a",color:"#fff",padding:"2px 6px",borderRadius:3,flexShrink:0,marginTop:2,whiteSpace:"nowrap"}}>{filing.formType}</span>
-              <span style={{...mono,fontSize:9,color:"#aaa",flexShrink:0,marginTop:2,minWidth:80,whiteSpace:"nowrap"}}>
+              <span style={{...mono,fontSize:10,background:"#1a1a1a",color:"#fff",padding:"2px 6px",borderRadius:3,flexShrink:0,marginTop:2,whiteSpace:"nowrap"}}>{filing.formType}</span>
+              <span style={{...mono,fontSize:10,color:"#aaa",flexShrink:0,marginTop:2,minWidth:80,whiteSpace:"nowrap"}}>
                 {filing.filed ? (() => { try { return new Date(filing.filed).toLocaleDateString("en-SG",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}); } catch(e){ return filing.filed?.slice(0,10)||""; } })() : ""}
               </span>
-              {classifyMicro(filing.title) && <span style={{...mono,fontSize:9,background:"#2e7d32",color:"#fff",padding:"2px 4px",borderRadius:3,flexShrink:0,marginTop:2}}>◈</span>}
+              {classifyMicro(filing.title) && <span style={{...mono,fontSize:10,background:"#2e7d32",color:"#fff",padding:"2px 4px",borderRadius:3,flexShrink:0,marginTop:2}}>◈</span>}
               <div style={{flex:1,minWidth:0}}>
                 <a href={filing.link} target="_blank" rel="noopener noreferrer"
                   style={{fontSize:13,color:"#1a1a1a",textDecoration:"none",lineHeight:1.4}}>
@@ -274,7 +301,7 @@ export default function FilingsTab() {
           ))}
         </div>
       )}
-      <div style={{...mono,fontSize:9,color:"#bbb",textAlign:"center",marginTop:20,paddingBottom:8}}>
+      <div style={{...mono,fontSize:10,color:"#bbb",textAlign:"center",marginTop:20,paddingBottom:8}}>
         Source: SEC EDGAR public Atom feed · sec.gov · Free · No API key required
       </div>
     </div>

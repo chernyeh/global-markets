@@ -12,7 +12,7 @@ import { x, peRange, valHistTip, extraRows, CAVEATS } from "./valHistTip.js";
 export function PeRangeCell({ r, w }) {
   const rng = peRange(r);
   const tip = valHistTip(r);
-  if (!rng) return <Tip underline={false} tip={tip}><span style={{ fontFamily: MONO, fontSize: 9, color: C.ghost }}>{r.vh?.loss ? "loss" : r.vh ? "—" : ""}</span></Tip>;
+  if (!rng) return <Tip underline={false} tip={tip}><span style={{ fontFamily: MONO, fontSize: 10, color: C.ghost }}>{r.vh?.loss ? "loss" : r.vh ? "—" : ""}</span></Tip>;
   return <Tip underline={false} tip={tip}><ValRangeBar g={rng} w={w} /></Tip>;
 }
 
@@ -20,7 +20,7 @@ export function PeRangeCell({ r, w }) {
 export function ValHistTable({ r, fs }) {
   const v = r.vh, fh = r.fh, f = r.f;
   if (!v) return null;
-  const th = { fontFamily: MONO, fontSize: fs(8.5), color: C.sub, fontWeight: 400, textAlign: "right", padding: "2px 0 2px 10px", whiteSpace: "nowrap", borderBottom: `1px solid ${C.line}` };
+  const th = { fontFamily: MONO, fontSize: fs(10), color: C.sub, fontWeight: 400, textAlign: "right", padding: "2px 0 2px 10px", whiteSpace: "nowrap", borderBottom: `1px solid ${C.line}` };
   const td = { fontFamily: MONO, fontSize: fs(10), color: C.ink, textAlign: "right", padding: "2px 0 2px 10px", whiteSpace: "nowrap", borderBottom: `1px solid ${C.line2}` };
   const peR = peRange(r), pbR = v.pb ? rangeOf(v.pb, v.pb.now) : null, fwNow = f?.fpe > 0 ? f.fpe : fh?.now, fwR = fh?.y1 ? rangeOf(fh, fwNow) : null;
   const rows = [
@@ -44,7 +44,7 @@ export function ValHistTable({ r, fs }) {
             const h = row.h, y = row.fmt || x, rngTxt = q => (q ? `${y(q.min)}${q.min < 0 ? " to " : "–"}${y(q.max)}` : "—");
             return (
               <tr key={row.k}>
-                <td style={{ ...td, textAlign: "left", padding: "2px 0", color: C.sub, fontSize: fs(9.5) }}>{row.tip ? <Tip tip={row.tip}>{row.k}</Tip> : row.k}{row.note && <span style={{ color: row.noteAmber ? C.amber : C.ghost }}> · {row.note}</span>}</td>
+                <td style={{ ...td, textAlign: "left", padding: "2px 0", color: C.sub, fontSize: fs(10) }}>{row.tip ? <Tip tip={row.tip}>{row.k}</Tip> : row.k}{row.note && <span style={{ color: row.noteAmber ? C.amber : C.ghost }}> · {row.note}</span>}</td>
                 <td style={{ ...td, color: row.tone || zCol(row.rng?.z), fontWeight: 600 }}>{y(row.now ?? h?.now)}</td>
                 <td style={td}>{y(h?.y1?.avg)}</td><td style={td}>{rngTxt(h?.y1)}</td>
                 <td style={td}>{y(h?.y3?.avg)}</td><td style={td}>{rngTxt(h?.y3)}</td>
@@ -55,7 +55,7 @@ export function ValHistTable({ r, fs }) {
           })}</tbody>
         </table>
       </div>
-      <div style={{ ...smallMono(fs), marginTop: 3, fontSize: fs(8) }}>
+      <div style={{ ...smallMono(fs), marginTop: 3, fontSize: fs(10) }}>
         {v.err ? `⚠ ${v.err}. ` : ""}Rebuilt from Yahoo's reported accounts and weekly closes{v.pe?.first ? ` since ${fmtDayY(v.pe.first)}` : ""}{v.chk?.pe ? ` — P/E within ${v.chk.pe.med}% of Yahoo's own at ${v.chk.pe.n} quarter-ends` : ""}. Green = 1σ or more cheaper than its 1-year average, red = dearer. {CAVEATS} Forward P/E: recorded daily from 18 Dec 2026, so 1Y fills in by Dec 2027.
       </div>
     </div>

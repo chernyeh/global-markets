@@ -68,7 +68,7 @@ function WallBars({ c, fs, table }) {
     return (
       <div style={{ marginTop: 8, display: "grid", gridTemplateColumns: "auto 1fr", columnGap: 8, rowGap: 5, alignItems: "center" }}>
         {c.bars.map(b => [
-          <div key={b.x + "l"} style={{ ...smallMono(fs, C.sub), fontSize: fs(9.5), textAlign: "right", whiteSpace: "nowrap" }}>{b.x}</div>,
+          <div key={b.x + "l"} style={{ ...smallMono(fs, C.sub), fontSize: fs(10), textAlign: "right", whiteSpace: "nowrap" }}>{b.x}</div>,
           <Tip key={b.x + "b"} underline={false} tip={{ t: `${b.x}: ${c.fmt(b.v)}`, d: b.note }} style={{ display: "flex", alignItems: "center", gap: 5, minHeight: 20 }}>
             <span style={{ display: "block", height: 14, width: `${(b.v / max) * 82}%`, background: HUE, borderRadius: "0 4px 4px 0" }} />
             <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.ink, whiteSpace: "nowrap" }}>{c.fmt(b.v)}</span>
@@ -86,7 +86,7 @@ function WallBars({ c, fs, table }) {
           return (
             <Tip key={b.x} underline={false} tip={{ t: `${b.x}: ${c.fmt(b.v)}${b.kind ? ` — ${KIND_LABEL[b.kind]}` : ""}`, d: b.note }}
               style={{ flex: 1, height: "100%", position: "relative", display: "flex", flexDirection: "column", justifyContent: "flex-end", alignItems: "center" }}>
-              <span style={{ fontFamily: MONO, fontSize: fs(9.5), color: C.ink, marginBottom: 2, whiteSpace: "nowrap" }}>{c.fmt(b.v)}</span>
+              <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.ink, marginBottom: 2, whiteSpace: "nowrap" }}>{c.fmt(b.v)}</span>
               <span style={{ display: "block", width: "56%", maxWidth: 54, height: h, background: b.kind ? HATCH : HUE, borderRadius: "4px 4px 0 0", position: "relative" }} />
               {gh > 0 && <span aria-hidden style={{ position: "absolute", bottom: 0, left: "50%", transform: "translateX(-50%)", width: "56%", maxWidth: 54, height: gh,
                 border: `1.5px dashed #fff`, borderBottom: "none", borderRadius: "4px 4px 0 0", boxSizing: "border-box" }} />}
@@ -95,7 +95,7 @@ function WallBars({ c, fs, table }) {
         })}
       </div>
       <div style={{ display: "flex", gap: 4, marginTop: 3 }}>
-        {c.bars.map(b => <div key={b.x} style={{ flex: 1, textAlign: "center", ...smallMono(fs, C.sub), fontSize: fs(9.5) }}>{b.x}</div>)}
+        {c.bars.map(b => <div key={b.x} style={{ flex: 1, textAlign: "center", ...smallMono(fs, C.sub), fontSize: fs(10) }}>{b.x}</div>)}
       </div>
     </div>
   );
@@ -157,27 +157,27 @@ function StockChart({ d, s, fs, table }) {
             {[top, top / 2].map(v => (
               <span key={v} aria-hidden>
                 <span style={{ position: "absolute", left: GUT, right: 0, bottom: (v / top) * H, borderTop: `1px dotted ${C.line}` }} />
-                <span style={{ position: "absolute", left: 0, width: GUT - 4, bottom: (v / top) * H - 5, textAlign: "right", ...smallMono(fs), fontSize: fs(8.5) }}>{money(d.ccy, v).replace(/\.00tn$/, "tn")}</span>
+                <span style={{ position: "absolute", left: 0, width: GUT - 4, bottom: (v / top) * H - 5, textAlign: "right", ...smallMono(fs), fontSize: fs(10) }}>{money(d.ccy, v).replace(/\.00tn$/, "tn")}</span>
               </span>
             ))}
-            <span aria-hidden style={{ position: "absolute", left: 0, width: GUT - 4, bottom: -5, textAlign: "right", ...smallMono(fs), fontSize: fs(8.5) }}>0</span>
+            <span aria-hidden style={{ position: "absolute", left: 0, width: GUT - 4, bottom: -5, textAlign: "right", ...smallMono(fs), fontSize: fs(10) }}>0</span>
             {qs.map((q, i) => (
               <Tip key={q.q} underline={false} style={{ flex: 1, position: "relative", height: "100%", display: "flex", alignItems: "flex-end", justifyContent: "center" }}
                 tip={{ t: `${qLabel(q)}${q.partial ? ` — to ${q.date.slice(0, 7)} (${q.months} of 3 months)` : ""}`,
                   d: [`Outstanding ${money(d.ccy, q.v)}`, `q/q ${signedMoney(d.ccy, q.qoqAbs)} (${sgn(q.qoq, 2)}%)`, `y/y ${sgn(q.yoy)}%`, ...(brk[q.q] ? [brk[q.q]] : [])] }}>
                 <span style={{ display: "block", width: "72%", height: (q.v / top) * H, background: q.partial ? HATCH : HUE, borderRadius: "4px 4px 0 0" }} />
                 {brk[q.q] && <span style={{ position: "absolute", left: 0, right: 0, bottom: (q.v / top) * H + 1, textAlign: "center", ...smallMono(fs, C.amber) }}>†</span>}
-                {i === qs.length - 1 && <span style={{ position: "absolute", right: 0, bottom: (q.v / top) * H + 2, whiteSpace: "nowrap", fontFamily: MONO, fontSize: fs(9), color: C.ink }}>{money(d.ccy, q.v)}</span>}
+                {i === qs.length - 1 && <span style={{ position: "absolute", right: 0, bottom: (q.v / top) * H + 2, whiteSpace: "nowrap", fontFamily: MONO, fontSize: fs(10), color: C.ink }}>{money(d.ccy, q.v)}</span>}
               </Tip>
             ))}
           </div>
           <div style={{ display: "flex", gap: 2, paddingTop: 2, paddingLeft: GUT }}>
-            {qs.map(q => <div key={q.q} style={{ flex: 1, textAlign: "left", ...smallMono(fs, C.sub), fontSize: fs(8.5), whiteSpace: "nowrap", overflow: "visible" }}>{q.qn === 1 || q === qs[0] ? `${q.qn === 1 ? "" : `Q${q.qn} `}’${String(q.y).slice(2)}` : ""}</div>)}
+            {qs.map(q => <div key={q.q} style={{ flex: 1, textAlign: "left", ...smallMono(fs, C.sub), fontSize: fs(10), whiteSpace: "nowrap", overflow: "visible" }}>{q.qn === 1 || q === qs[0] ? `${q.qn === 1 ? "" : `Q${q.qn} `}’${String(q.y).slice(2)}` : ""}</div>)}
           </div>
           <div style={{ ...smallMono(fs), marginTop: 3 }}>bars: total outstanding at each quarter's end{qs.some(q => q.partial) ? " · hatched = latest month" : ""}{Object.keys(brk).length ? " · † reporting break" : ""} · hover for the q/q change</div>
         </div>
       )}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "2px 10px", marginTop: 5, fontFamily: MONO, fontSize: fs(9.5), color: C.sub }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "2px 10px", marginTop: 5, fontFamily: MONO, fontSize: fs(10), color: C.sub }}>
         {yearEnds.map(q => (
           <span key={q.q}><b style={{ color: C.ink, fontWeight: 600 }}>{q.qn === 4 && !q.partial ? `end-${q.y}` : `${q.partial ? q.date.slice(0, 7) : qLabel(q)}`}</b> {money(d.ccy, q.v)}</span>
         ))}
@@ -272,7 +272,7 @@ function Dumbbell({ rows, fs }) {
         })}
         <div />
         <div style={{ position: "relative", height: 12 }}>
-          {ticks.map(t => <span key={t} style={{ position: "absolute", left: x(t), transform: "translateX(-50%)", ...smallMono(fs), fontSize: fs(9) }}>{pctAxis(t)}</span>)}
+          {ticks.map(t => <span key={t} style={{ position: "absolute", left: x(t), transform: "translateX(-50%)", ...smallMono(fs), fontSize: fs(10) }}>{pctAxis(t)}</span>)}
         </div>
         <div />
       </div>
@@ -340,7 +340,7 @@ function Capacity({ rows, fs }) {
         <div key={i + "v"} style={{ fontFamily: MONO, fontSize: fs(10), color: C.ink, fontWeight: r.pct >= 50 ? 700 : 400, textAlign: "right", whiteSpace: "nowrap" }}>{r.pct < 10 ? r.pct.toFixed(1) : Math.round(r.pct)}%</div>,
       ])}
       <div />
-      <div style={{ display: "flex", justifyContent: "space-between", ...smallMono(fs), fontSize: fs(9) }}><span>0%</span><span>50%</span><span>100%</span></div>
+      <div style={{ display: "flex", justifyContent: "space-between", ...smallMono(fs), fontSize: fs(10) }}><span>0%</span><span>50%</span><span>100%</span></div>
       <div />
     </div>
   );
@@ -384,7 +384,7 @@ export function ImpactCard({ S, indicators, today, fs }) {
       <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", marginTop: 8, paddingTop: 6, borderTop: `1px solid ${C.line2}`, alignItems: "baseline" }}>
         <span style={{ ...smallMono(fs, C.sub), letterSpacing: "0.04em" }}>SIGNALS</span>
         {d.signals.map(g => (
-          <span key={g.k} style={{ fontFamily: MONO, fontSize: fs(10), color: C.sub, whiteSpace: "nowrap" }}>
+          <span key={g.k} style={{ fontFamily: MONO, fontSize: fs(10), color: C.sub }}>
             {g.k} <b style={{ color: g.tone ? toneColor(g.tone) : C.ink }}>{g.v}</b> <span style={{ color: C.mute }}>{g.n}</span>
           </span>
         ))}

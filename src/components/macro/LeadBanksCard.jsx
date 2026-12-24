@@ -65,7 +65,7 @@ function Flags({ f, fs }) {
     <div style={{ display: "flex", flexWrap: "wrap", gap: 5, margin: "4px 0 2px" }}>
       {chips.map(c => (
         <Tip key={c.k} tip={c.tip} underline={false}>
-          <span style={{ fontFamily: MONO, fontSize: fs(9), fontWeight: c.strong ? 700 : 600, padding: "1px 6px", borderRadius: 3,
+          <span style={{ fontFamily: MONO, fontSize: fs(10), fontWeight: c.strong ? 700 : 600, padding: "1px 6px", borderRadius: 3,
             color: C.amber, background: C.amberBg, border: `1px solid ${C.amber}55` }}>{c.text}</span>
         </Tip>
       ))}
@@ -90,7 +90,7 @@ function News({ bank, fs }) {
     <div>
       {st.items.map((it, i) => (
         <div key={i} style={{ display: "flex", gap: 6, alignItems: "baseline", padding: "2px 0", borderBottom: `1px solid ${C.line2}` }}>
-          <span style={{ fontFamily: MONO, fontSize: fs(9), color: C.mute, minWidth: 40, flexShrink: 0 }}>{fmtD(it.date).slice(0, -3)}</span>
+          <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.mute, minWidth: 40, flexShrink: 0 }}>{fmtD(it.date).slice(0, -3)}</span>
           <span style={{ fontFamily: SERIF, fontSize: fs(12), color: C.ink, lineHeight: 1.35, minWidth: 0 }}>
             <a href={it.link} target="_blank" rel="noreferrer" style={{ color: C.ink, textDecoration: "none" }}>{it.title}</a>
             {" "}<span style={smallMono(fs, trusted(it.outlet) ? C.blue : C.amber)}>{it.outlet || "unknown outlet"}{trusted(it.outlet) ? "" : " · unverified"}</span>
@@ -156,7 +156,7 @@ function Row({ x, fs, open, onToggle }) {
         <span role="cell" style={{ fontFamily: MONO, fontSize: fs(10), textAlign: "right", color: C.sub }}>
           <Tip underline={false} tip={x.fxS?.points?.length ? `${b.ccy} vs USD over a month (+ = ${b.ccy} stronger), from ${x.fxS.label} ${x.fxS.last.toFixed(x.fxS.dp)} on ${x.fxS.lastDate}` : "no FX data"}>{fxTxt}</Tip>
         </span>
-        <span role="cell" aria-hidden style={{ fontFamily: MONO, fontSize: fs(9), color: C.mute, textAlign: "right" }}>{open ? "▾" : "▸"}</span>
+        <span role="cell" aria-hidden style={{ fontFamily: MONO, fontSize: fs(10), color: C.mute, textAlign: "right" }}>{open ? "▾" : "▸"}</span>
       </div>
       {open && (
         <div style={{ padding: "5px 6px 7px", background: C.cream, borderBottom: `1px solid ${C.line}` }}>
@@ -202,7 +202,7 @@ export default function LeadBanksCard({ series, paths, today }) {
           <div key={aria} style={{ overflowX: "auto", minWidth: 0 }}>
             <div style={{ ...smallMono(fs, C.sub), fontWeight: 600, letterSpacing: "0.08em", margin: "2px 0 2px" }}>{title}</div>
             <div role="table" aria-label={aria} style={{ minWidth: 560 }}>
-              <div role="row" style={{ display: "grid", gridTemplateColumns: COLS, gap: 6, ...smallMono(fs, C.faint), fontSize: fs(8), letterSpacing: "0.06em",
+              <div role="row" style={{ display: "grid", gridTemplateColumns: COLS, gap: 6, ...smallMono(fs, C.faint), fontSize: fs(10), letterSpacing: "0.06em",
                 padding: "0 0 3px", borderBottom: `1px solid ${C.line2}` }}>
                 <span role="columnheader">hover a bank</span>
                 <span role="columnheader" style={{ textAlign: "right" }}>RATE</span>

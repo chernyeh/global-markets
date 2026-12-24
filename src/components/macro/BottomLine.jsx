@@ -10,7 +10,7 @@ function More({ all, shown, open, onToggle, fs }) {
   if (!all || all.length <= shown) return null;
   return (
     <button onClick={onToggle} aria-expanded={open}
-      style={{ border: "none", background: "none", padding: 0, marginLeft: 6, cursor: "pointer", fontFamily: MONO, fontSize: fs(9.5), color: C.red,
+      style={{ border: "none", background: "none", padding: 0, marginLeft: 6, cursor: "pointer", fontFamily: MONO, fontSize: fs(10), color: C.red,
         textDecoration: "underline", textDecorationColor: `${C.red}55`, textUnderlineOffset: 2, whiteSpace: "nowrap" }}>
       {open ? "show less" : `+${all.length - shown} more`}
     </button>
@@ -51,10 +51,10 @@ export default function BottomLine({ rows }) {
                 <span style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(280px,100%),1fr))", gap: "4px 18px", marginTop: 3 }}>
                   {r.lines.map((l, i) => (
                     <span key={i} style={{ display: "block", minWidth: 0 }}>
-                      <b style={{ display: "block", fontFamily: MONO, fontSize: fs(9.5), color: C.red, letterSpacing: "0.06em" }}>{l.who.toUpperCase()}</b>
+                      <b style={{ display: "block", fontFamily: MONO, fontSize: fs(10), color: C.red, letterSpacing: "0.06em" }}>{l.who.toUpperCase()}</b>
                       {(l.items || []).map((it, j) => (
-                        <span key={j} style={{ display: "grid", gridTemplateColumns: `${fs(62)}px minmax(0,1fr)`, gap: 6, alignItems: "baseline", lineHeight: 1.4 }}>
-                          <span style={{ fontFamily: MONO, fontSize: fs(9), color: C.sub, whiteSpace: "nowrap" }}>{it.label}</span>
+                        <span key={j} style={{ display: "grid", gridTemplateColumns: `${Math.max(62, fs(62))}px minmax(0,1fr)`, gap: 6, alignItems: "baseline", lineHeight: 1.4 }}>
+                          <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.sub, whiteSpace: "nowrap" }}>{it.label}</span>
                           <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.ink }}>{it.text}</span>
                         </span>
                       ))}
@@ -65,13 +65,13 @@ export default function BottomLine({ rows }) {
               {r.list && (
                 <span style={{ display: "block", marginTop: 2 }}>
                   {(open[`${r.id}:l`] || !r.listShown ? r.list : r.list.slice(0, r.listShown)).map((it, j) => (
-                    <span key={j} style={{ display: "grid", gridTemplateColumns: `${fs(62)}px minmax(0,1fr)`, gap: 6, alignItems: "baseline", lineHeight: 1.45 }}>
-                      <span style={{ fontFamily: MONO, fontSize: fs(9), color: C.sub, whiteSpace: "nowrap" }}>{it.label}</span>
+                    <span key={j} style={{ display: "grid", gridTemplateColumns: `${Math.max(62, fs(62))}px minmax(0,1fr)`, gap: 6, alignItems: "baseline", lineHeight: 1.45 }}>
+                      <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.sub, whiteSpace: "nowrap" }}>{it.label}</span>
                       <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.ink }}>{it.text}</span>
                     </span>
                   ))}
                   {r.listShown && r.list.length > r.listShown && (
-                    <span style={{ display: "block", paddingLeft: fs(62) + 6 - 6 }}>
+                    <span style={{ display: "block", paddingLeft: Math.max(62, fs(62)) }}>
                       <More all={r.list} shown={r.listShown} open={!!open[`${r.id}:l`]} onToggle={() => toggle(`${r.id}:l`)} fs={fs} />
                     </span>
                   )}
@@ -81,7 +81,7 @@ export default function BottomLine({ rows }) {
               <More all={r.detailAll} shown={r.detailShown} open={!!open[`${r.id}:d`]} onToggle={() => toggle(`${r.id}:d`)} fs={fs} />
               {open[`${r.id}:d`] && r.detailAll && <Lines items={r.detailAll} fs={fs} color={C.sub} />}
               {r.extra && (
-                <span style={{ display: "block", fontFamily: MONO, fontSize: fs(9.5), color: r.extra.startsWith("⏰") ? C.red : C.mute, marginTop: 1 }}>
+                <span style={{ display: "block", fontFamily: MONO, fontSize: fs(10), color: r.extra.startsWith("⏰") ? C.red : C.mute, marginTop: 1 }}>
                   {open[`${r.id}:e`] ? r.extraLabel : r.extra}
                   <More all={r.extraAll} shown={r.extraShown} open={!!open[`${r.id}:e`]} onToggle={() => toggle(`${r.id}:e`)} fs={fs} />
                   {open[`${r.id}:e`] && r.extraAll && <Lines items={r.extraAll} fs={fs} color={C.mute} />}

@@ -50,7 +50,7 @@ export default function Spark({ points = [], width = 72, height = 22, thr = [], 
       </svg>
       {h && (
         <span style={{ position: "absolute", bottom: height + 4, left: Math.min(Math.max(x(hover) - 50, -40), width - 60), zIndex: 30,
-          background: C.ink, color: "#fff", fontFamily: MONO, fontSize: 9, padding: "2px 6px", borderRadius: 3, whiteSpace: "nowrap", pointerEvents: "none" }}>
+          background: C.ink, color: "#fff", fontFamily: MONO, fontSize: 10, padding: "2px 6px", borderRadius: 3, whiteSpace: "nowrap", pointerEvents: "none" }}>
           {monthly ? `${MON[Number(h[0].slice(5, 7)) - 1]} ${h[0].slice(0, 4)}` : label(h[0])} · {fmt(h[1])}
         </span>
       )}

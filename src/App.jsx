@@ -9,12 +9,11 @@ import FilingsTab from "./components/FilingsTab.jsx";
 import WatchTab from "./components/watch/WatchTab.jsx";
 import CountriesTab from "./components/countries/CountriesTab.jsx";
 import RefiTab from "./components/refi/RefiTab.jsx";
-import SourcesTab from "./components/SourcesTab.jsx";
 import NewsBriefsTab from "./components/NewsBriefsTab.jsx";
-import { MSCI_SECTORS, SECTOR_MAP, SIGNAL_META, SIGNAL_CATEGORIES, WEAKNESS_CONTEXT_PATTERNS, BRIEF_CATEGORY_WEIGHT, SIGNAL_STRENGTH, BRIEF_COUNTRY_BOOST, BRIEF_COUNTRY_PENALTY, BRIEF_BOOSTED_COUNTRIES, BRIEF_PENALISED_COUNTRIES, OPINION_MAP } from "./data/taxonomy.js";
+import { SIGNAL_META, SIGNAL_CATEGORIES, WEAKNESS_CONTEXT_PATTERNS, BRIEF_CATEGORY_WEIGHT, SIGNAL_STRENGTH, BRIEF_COUNTRY_BOOST, BRIEF_COUNTRY_PENALTY, BRIEF_BOOSTED_COUNTRIES, BRIEF_PENALISED_COUNTRIES, OPINION_MAP } from "./data/taxonomy.js";
 import { resolveOpinion, SOURCE_WEIGHTING_NOTE } from "./opinions.js";
 import OpinionsTab from "./components/OpinionsTab.jsx";
-import { GN, NEWS_BRIEF_GROUPS, SOURCES, EM_SOURCES, ALL_MARKET_SOURCES, PROMINENT_SOURCE_IDS, PROMINENT_SOURCE_BOOST, worldSourceBonus } from "./data/sources.js";
+import { GN, NEWS_BRIEF_GROUPS, SOURCES, EM_SOURCES, ALL_MARKET_SOURCES, MACRO_SOURCES, PROMINENT_SOURCE_IDS, PROMINENT_SOURCE_BOOST, worldSourceBonus } from "./data/sources.js";
 import { COUNTRIES, EM_COUNTRIES, MARKET_REGIONS, MARKETS, MARKET_MAP } from "./data/markets.js";
 import { BRIEF_FORMAT, BRIEF_RULES, WORLD_FORMAT, WORLD_RULES } from "./prompts.js";
 import { mono, RED, labelSm, labelMed, pillBtn, card, HoverButton } from "./ui.jsx";
@@ -27,6 +26,7 @@ import TopicDials from "./components/TopicDials.jsx";
 import MacroTab from "./components/macro/MacroTab.jsx";
 import { useMacroMonitor } from "./macroMonitor.js";
 import { useWatchMonitor } from "./watchMonitor.js";
+import { googleTranslate } from "./translate.js";
 import { fetchFeedTexts } from "./rssBatch.js";
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -105,7 +105,6 @@ function parseFeed(text, source) {
         fetchedAt: Date.now(),
         translatedTitle: null, insight: null, sector: null, signal: null, signalCategory: null, weaknessContext: false, duplicateOf: null, isMicro: classifyMicro(title),
         isOpinion: null, opinionCategory: null,
-        watchMatches: [],
       };
     }).filter(Boolean);
   } catch(e) {
@@ -156,7 +155,7 @@ function resolveGroup(arts) {
 }
 const PUBLISHER_FAMILIES = [
   ["bloomberg","bloomberg2"],
-  ["wsj","wsj2"],
+  ["wsj_mkt","wsj2"],
   // CTEE's desk feeds overlap by design — the 即時 overview repeats what the
   // section feeds carry. Identical headlines already collapse on article id;
   // grouping the desks as one publisher applies the tighter fuzzy threshold so
@@ -235,21 +234,6 @@ ${candidates.map((a,i)=>`${i}. [${a.lang}] ${a.translatedTitle||a.title}`).join(
 // ═══════════════════════════════════════════════════════════════════════════════
 // ENRICHMENT — translate + insight + sector + signal
 // ═══════════════════════════════════════════════════════════════════════════════
-async function googleTranslate(text, sourceLang) {
-  const langs = sourceLang === "zh" ? ["zh-CN", "zh-TW"] : [sourceLang];
-  for (const lang of langs) {
-    try {
-      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${lang}&tl=en&dt=t&q=${encodeURIComponent(text)}`;
-      const res = await fetch(url);
-      const data = await res.json();
-      const translated = data?.[0]?.map(x=>x?.[0]||"").join("") || "";
-      const cjkRatio = (translated.match(/[\u4e00-\u9fff\uac00-\ud7ff]/g)||[]).length / (translated.length||1);
-      if (translated && cjkRatio < 0.1) return translated;
-    } catch {}
-  }
-  return text;
-}
-
 async function enrichBatch(articles) {
   if(!articles.length) return [];
   const withTranslations = await Promise.all(articles.map(async a => {
@@ -558,15 +542,19 @@ function directMatch(art, keyword) {
 // ═══════════════════════════════════════════════════════════════════════════════
 const STALE_MS = 45*60*1000;
 
+// Feeds load when a tab needs them: the four news tabs read the whole list, the
+// Macro tab only its small set, the other tabs none.
+const NEWS_TABS = new Set(["breaking","newsbriefs","opinions","markets"]);
+const feedsFor = tab => NEWS_TABS.has(tab) ? ALL_MARKET_SOURCES : tab==="macro" ? MACRO_SOURCES : [];
+const SOURCE_IDS = new Set(ALL_MARKET_SOURCES.map(s=>s.id));
+
 export default function App() {
   // Macro monitor is the cover page; its data and alerts run on every tab.
   const [mainTab,       setMainTab]       = useState("macro");
   const macro = useMacroMonitor();
-  const [marketsView,   setMarketsView]   = useState("markets");
   const [activeTier,    setActiveTier]    = useState("ALL"); // ALL | DM | EM
   const [activeRegion,  setActiveRegion]  = useState("ALL");
   const [activeCountry, setActiveCountry] = useState("ALL");
-  const [activeSector,  setActiveSector]  = useState("ALL");
   const [allArticles,   setAllArticles]   = useState([]);
   const [loading,       setLoading]       = useState({});
   const [lastFetch,     setLastFetch]     = useState({});
@@ -691,7 +679,10 @@ export default function App() {
         setTopicDials(levelsOf(kept)); dialsRef.current = kept; setTopicDialsState(kept);
         if (JSON.stringify(kept) !== JSON.stringify(td)) sSet(SK.topicDials, kept);
       }
-      if(arts?.length) setAllArticles(arts);
+      // Stories from feeds no longer on the list would never be refreshed: drop them.
+      const known=(arts||[]).filter(a=>SOURCE_IDS.has(a.sourceId));
+      if(known.length) setAllArticles(known.length===arts.length?known:localDedup(known.map(a=>({...a,duplicateOf:null}))));
+      localStorage.removeItem("gm_watchhits_v4"); // keyword matches of the Themes view, removed Dec 2026
       if(bfs) setBriefs(bfs);
       if(lf)  setLastFetch(lf);
       if(typeof fs==="number") setFontScale(fs);
@@ -700,20 +691,24 @@ export default function App() {
     })();
   },[]);
 
+  // On opening a tab, fetch the feeds it reads that are missing or over 45 minutes
+  // old. Feeds already on their way are not asked for twice.
+  const inFlight = useRef(new Set());
   useEffect(()=>{
     if(!storageReady) return;
-    const stale=ALL_MARKET_SOURCES.filter(s=>!lastFetch[s.id]||(Date.now()-lastFetch[s.id])>STALE_MS);
+    const stale=feedsFor(mainTab).filter(s=>!inFlight.current.has(s.id)&&(!lastFetch[s.id]||(Date.now()-lastFetch[s.id])>STALE_MS));
     if(stale.length) fetchSources(stale);
-    else setStatusMsg("");
-  },[storageReady]);
+  },[storageReady,mainTab]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fetchSources = useCallback(async(sources)=>{
+    sources.forEach(s=>inFlight.current.add(s.id));
     setStatusMsg(`Fetching ${sources.length} feeds…`);
     sources.forEach(s=>setLoading(p=>({...p,[s.id]:true})));
     // Batched: ≈12 feeds per function call (src/rssBatch.js), not one call per feed.
     const texts=await fetchFeedTexts(sources.map(s=>s.url));
     const results=sources.map(s=>({sourceId:s.id,items:parseFeed(texts.get(s.url),s)}));
     setLoading(p=>({...p,...Object.fromEntries(sources.map(s=>[s.id,false]))}));
+    sources.forEach(s=>inFlight.current.delete(s.id));
     const now=Date.now();
     setLastFetch(p=>{const u={...p,...Object.fromEntries(results.map(r=>[r.sourceId,now]))};sSet(SK.lastFetch,u);return u;});
     const fresh=results.flatMap(r=>r.items);
@@ -790,8 +785,6 @@ export default function App() {
     return t === 0 || (Date.now() - t) < FIVE_DAYS_MS;
   };
   const canonical = sortByDate(allArticles.filter(a => (showDupes||!a.duplicateOf) && isRecent(a)));
-  const forSector=s=>s==="ALL"?canonical:canonical.filter(a=>a.sector===s);
-  const sectorArts=forSector(activeSector);
 
   // ── Unified market scope: tier (DM/EM) → region → country ───────────────────
   const tierMarkets = MARKETS.filter(m=>activeTier==="ALL"||m.tier===activeTier);
@@ -815,14 +808,9 @@ export default function App() {
 
   const sourcesInView=ALL_MARKET_SOURCES.filter(s=>activeCountry!=="ALL"&&s.country===activeCountry);
   const sourceGroups=sourcesInView.map(s=>({s,arts:canonical.filter(a=>a.sourceId===s.id||a.originalSourceId===s.id)})).filter(g=>g.arts.length);
-  const sectorGroups=MSCI_SECTORS.map(sec=>({sec,arts:canonical.filter(a=>a.sector===sec.code)})).filter(g=>g.arts.length).sort((a,b)=>b.arts.length-a.arts.length);
-  const unenrichedArts=canonical.filter(a=>!a.sector);
-  const sectorForActive=SECTOR_MAP[activeSector];
   const isLoading=Object.values(loading).some(Boolean);
   const dupeCount=allArticles.filter(a=>a.duplicateOf).length;
   const enrichedCount=allArticles.filter(a=>a.insight).length;
-  const sectorCountsForCountry={};
-  countryArts.forEach(a=>{if(a.sector)sectorCountsForCountry[a.sector]=(sectorCountsForCountry[a.sector]||0)+1;});
   // Watchlist names board (synced with Gloomberg): runs on every tab so prices
   // and alerts stay current; news loads once the tab has been opened.
   const watchArticles = useMemo(() => allArticles.filter(a => !a.duplicateOf), [allArticles]);
@@ -897,14 +885,18 @@ export default function App() {
 
   const opinionCount = canonical.filter(a => resolveOpinion(a).isOpinion).length;
 
+  // Story counts sit on the news tabs only once the whole list has been read in the
+  // last three hours; before that the Macro tab's small set would understate them.
+  const readRecently=ALL_MARKET_SOURCES.filter(s=>Date.now()-(lastFetch[s.id]||0)<3*3600*1000).length;
+  const countOf=n=>n>0&&readRecently>=ALL_MARKET_SOURCES.length*0.9?` (${n})`:"";
   const MAIN_TABS=[
     {id:"macro",     label:`◈ Macro${macro.unread>0?` (${macro.unread})`:""}`},
     {id:"refi",      label:"🧱 Refi wall"},
     {id:"countries", label:"🌐 Countries"},
     {id:"watchlist", label:`◎ Watchlist${watch.alerts.length>0?` (${watch.alerts.length})`:""}`},
-    {id:"breaking",  label:`⚡ Breaking${breakingArts.length>0?` (${breakingArts.length})`:""}`},
-    {id:"newsbriefs",label:`📰 Intel${briefsTabCount>0?` (${briefsTabCount})`:""}`},
-    {id:"opinions",  label:`💬 Opinions${opinionCount>0?` (${opinionCount})`:""}`},
+    {id:"breaking",  label:`⚡ Breaking${countOf(breakingArts.length)}`},
+    {id:"newsbriefs",label:`📰 Intel${countOf(briefsTabCount)}`},
+    {id:"opinions",  label:`💬 Opinions${countOf(opinionCount)}`},
     {id:"markets",   label:"🌍 Markets"},
     {id:"filings",   label:"📋 Filings"},
   ];
@@ -931,7 +923,7 @@ export default function App() {
         <div style={{maxWidth:1500,margin:"0 auto",display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",rowGap:6,minHeight:52,padding:"8px 24px"}}>
           <div style={{fontFamily:"'Spectral',serif",fontSize:21,color:"#1a1a1a",fontWeight:700,letterSpacing:"-0.03em",lineHeight:1,flexShrink:0}}>
             GLOBAL MARKETS
-            <span style={{fontFamily:"'DM Mono',monospace",fontSize:7,color:"#aaa",letterSpacing:"0.25em",marginLeft:8,fontWeight:400,verticalAlign:"middle"}}>WIRE</span>
+            <span style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:"#aaa",letterSpacing:"0.25em",marginLeft:8,fontWeight:400,verticalAlign:"middle"}}>WIRE</span>
           </div>
 
           <div style={{display:"flex",alignItems:"center",gap:8,position:"relative",marginLeft:"auto"}}>
@@ -944,19 +936,19 @@ export default function App() {
 
             {/* Model that writes every brief (Haiku tagging is unaffected) */}
             <label title="Model used to write briefs" style={{...pillBtn,gap:4,cursor:"pointer"}}>
-              <span className="gm-model-label" style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:"#888"}}>briefs:</span>
+              <span className="gm-model-label" style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:"#888"}}>briefs:</span>
               <select value={synthModel} onChange={e=>chooseSynthModel(e.target.value)}
                 style={{border:"none",background:"transparent",fontFamily:"'DM Mono',monospace",fontSize:10,color:"#1a1a1a",cursor:"pointer",outline:"none"}}>
                 {Object.entries(SYNTH_MODELS).map(([id,m])=><option key={id} value={id}>{m.label}</option>)}
               </select>
             </label>
 
-            {/* Refresh — always visible, primary action */}
-            <HoverButton onClick={()=>fetchSources(ALL_MARKET_SOURCES)} disabled={isLoading||enriching}
+            {/* Refresh — the feeds this tab reads (the other tabs have their own refresh) */}
+            {feedsFor(mainTab).length>0&&<HoverButton onClick={()=>fetchSources(feedsFor(mainTab))} disabled={isLoading||enriching} title={`Re-read this tab's ${feedsFor(mainTab).length} news feeds`}
               style={{...pillBtn,cursor:(isLoading||enriching)?"not-allowed":"pointer",opacity:(isLoading||enriching)?0.5:1}}>
               <span style={{display:"inline-block",animation:isLoading?"spin 1s linear infinite":"none"}}>⟳</span>
-              <span>{isLoading?"refreshing…":"refresh"}</span>
-            </HoverButton>
+              <span>{isLoading?"refreshing…":mainTab==="macro"?"headlines":"refresh"}</span>
+            </HoverButton>}
 
             {/* ··· overflow menu */}
             <OverflowMenu
@@ -1002,7 +994,7 @@ export default function App() {
 
       {/* SUB-NAV */}
       {/* Unified markets filter — tier · region · country */}
-      {mainTab==="markets"&&marketsView==="markets"&&(
+      {mainTab==="markets"&&(
         <div style={{background:"#fff",borderBottom:"1px solid #ddd",position:"sticky",top:headerH+4,zIndex:199}}>
           <div style={{maxWidth:1500,margin:"0 auto",padding:"0 24px"}}>
             {/* Row 1: tier toggle + region chips */}
@@ -1039,19 +1031,19 @@ export default function App() {
               })}
             </div>
             {/* Row 2: country chips within scope */}
-            <div style={{display:"flex",width:"max-content",minWidth:"100%",overflowX:"auto",WebkitOverflowScrolling:"touch"}}>
+            <div style={{display:"flex",overflowX:"auto",WebkitOverflowScrolling:"touch"}}>
               {[{code:"ALL",label:`All ${activeRegion!=="ALL"?activeRegion:activeTier==="DM"?"Developed":activeTier==="EM"?"Emerging":"Markets"}`,flag:"🌐"},...scopeCountries].map(c=>{
                 const cnt=c.code==="ALL"?countryArts.length:canonical.filter(a=>a.country===c.code).length;
                 const active=activeCountry===c.code;
                 return (
                   <button key={c.code} onClick={()=>setActiveCountry(c.code)}
-                    style={{padding:"10px 13px",border:"none",background:"none",color:active?"#c0392b":"#8aa8bc",
+                    style={{padding:"10px 13px",border:"none",background:"none",flexShrink:0,color:active?"#c0392b":"#8aa8bc",
                       borderBottom:active?"2px solid #c9a84c":"2px solid transparent",cursor:"pointer",
                       fontFamily:"'DM Mono',monospace",fontSize:12,whiteSpace:"nowrap",transition:"all 0.15s",display:"flex",alignItems:"center",gap:4}}
                     onMouseOver={e=>{if(!active)e.currentTarget.style.color="#c0392b"}}
                     onMouseOut={e=>{if(!active)e.currentTarget.style.color="#8aa8bc"}}>
                     {c.flag} {c.label}
-                    {cnt>0&&<span style={{fontSize:8,background:active?"#fdecea":"#f0f0f0",color:active?"#c0392b":"#666",padding:"1px 5px",borderRadius:8}}>{cnt}</span>}
+                    {cnt>0&&<span style={{fontSize:10,background:active?"#fdecea":"#f0f0f0",color:active?"#c0392b":"#666",padding:"1px 5px",borderRadius:8}}>{cnt}</span>}
                   </button>
                 );
               })}
@@ -1060,37 +1052,14 @@ export default function App() {
         </div>
       )}
 
-      {mainTab==="markets"&&marketsView==="sectors"&&(
-        <div style={{background:"#fff",borderBottom:"1px solid #ddd",position:"sticky",top:headerH+4,zIndex:199,overflowX:"auto",WebkitOverflowScrolling:"touch"}}>
-          <div style={{maxWidth:1500,margin:"0 auto",padding:"0 24px",display:"flex",width:"max-content",minWidth:"100%"}}>
-            {[{code:"ALL",label:"All Sectors",icon:"▤",color:"#c0392b"},...MSCI_SECTORS].map(sec=>{
-              const cnt=sec.code==="ALL"?canonical.length:canonical.filter(a=>a.sector===sec.code).length;
-              const active=activeSector===sec.code;
-              const col=sec.color||"#c0392b";
-              return (
-                <button key={sec.code} onClick={()=>setActiveSector(sec.code)}
-                  style={{padding:"11px 13px",border:"none",background:"none",color:active?col:"#333",
-                    borderBottom:active?`2px solid ${col}`:"2px solid transparent",cursor:"pointer",
-                    fontFamily:"'DM Mono',monospace",fontSize:12,whiteSpace:"nowrap",transition:"all 0.15s",display:"flex",alignItems:"center",gap:4}}
-                  onMouseOver={e=>{if(!active)e.currentTarget.style.color="#c0392b"}}
-                  onMouseOut={e=>{if(!active)e.currentTarget.style.color="#333"}}>
-                  <span>{sec.icon||"▤"}</span> {sec.label}
-                  {cnt>0&&<span style={{fontSize:8,background:active?`${col}18`:"#f0f0f0",color:active?col:"#666",padding:"1px 5px",borderRadius:8}}>{cnt}</span>}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
       {/* BODY */}
       <div style={{maxWidth:1500,margin:"0 auto",padding:"22px 24px"}}>
 
-        {mainTab==="macro"&&<MacroTab m={macro} canonical={canonical} onOpenTab={setMainTab}/>}
+        {mainTab==="macro"&&<MacroTab m={macro} w={watch} canonical={canonical} onOpenTab={setMainTab}/>}
         {mainTab==="refi"&&<RefiTab m={macro}/>}
         {mainTab==="countries"&&<CountriesTab/>}
-        {mainTab==="watchlist"&&<WatchTab w={watch} m={macro} setAppKey={macro.setAppKey} allArticles={allArticles} setAllArticles={setAllArticles}/>}
-        {mainTab==="filings"&&<FilingsTab />}
+        {mainTab==="watchlist"&&<WatchTab w={watch} m={macro} setAppKey={macro.setAppKey}/>}
+        {mainTab==="filings"&&<FilingsTab w={watch} setAppKey={macro.setAppKey}/>}
         {mainTab==="newsbriefs"&&<NewsBriefsTab canonical={canonical} briefs={briefs} setBriefs={setBriefs} generateBrief={generateBriefUnlimited} generateWorldBrief={generateWorldBriefing} briefLoading={briefLoading} setBriefLoading={setBriefLoading} briefError={briefError} setBriefError={setBriefError}/>}
         {mainTab==="opinions"&&<OpinionsTab canonical={canonical} briefs={briefs} setBriefs={setBriefs} setAllArticles={setAllArticles} briefLoading={briefLoading} setBriefLoading={setBriefLoading} briefError={briefError} setBriefError={setBriefError}/>}
         {/* BREAKING / TODAY */}
@@ -1103,13 +1072,13 @@ export default function App() {
                   <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
                     <span style={{fontSize:20}}>⚡</span>
                     <div>
-                      <div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:"#c0392b",letterSpacing:"0.1em",fontWeight:600}}>BREAKING · {breakingArts.length} stories · last {windowHours}h{briefs[briefKey]?.generatedAt ? ` · generated ${new Date(briefs[briefKey].generatedAt).toLocaleDateString("en-SG",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}` : ""}{briefs[briefKey]?.generatedAt && (briefs[briefKey].dialsKey ?? "") !== feedDialsKey && <span style={{color:"#8a6a20",fontWeight:400}} title="The brief was written under different Focus dials (or the other view) — re-run ✦ brief to match this feed"> · focus changed</span>}</div>
+                      <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:"#c0392b",letterSpacing:"0.1em",fontWeight:600}}>BREAKING · {breakingArts.length} stories · last {windowHours}h{briefs[briefKey]?.generatedAt ? ` · generated ${new Date(briefs[briefKey].generatedAt).toLocaleDateString("en-SG",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}` : ""}{briefs[briefKey]?.generatedAt && (briefs[briefKey].dialsKey ?? "") !== feedDialsKey && <span style={{color:"#8a6a20",fontWeight:400}} title="The brief was written under different Focus dials (or the other view) — re-run ✦ brief to match this feed"> · focus changed</span>}</div>
                       <div style={{fontFamily:"'Spectral',serif",fontSize:14,color:"#1a1a1a",fontWeight:600}}>Breaking News Intelligence</div>
                     </div>
                     <div style={{display:"flex",gap:4,marginLeft:8}}>
                       {WINDOW_OPTIONS.map(o=>(
                         <button key={o.h} onClick={()=>setWindowHours(o.h)}
-                          style={{fontFamily:"'DM Mono',monospace",fontSize:9,padding:"2px 7px",borderRadius:3,cursor:"pointer",
+                          style={{fontFamily:"'DM Mono',monospace",fontSize:10,padding:"2px 7px",borderRadius:3,cursor:"pointer",
                             border:windowHours===o.h?"1px solid #c0392b":"1px solid #ddd",
                             background:windowHours===o.h?"#c0392b":"#fff",color:windowHours===o.h?"#fff":"#888"}}>
                           {o.label}
@@ -1128,7 +1097,7 @@ export default function App() {
                       finally { setBriefLoading(p=>({...p,[briefKey]:false})); }
                     }}
                     disabled={briefLoading[briefKey]||breakingArts.length===0}
-                    style={{fontSize:9,padding:"4px 12px",border:"1px solid #c0392b44",borderRadius:4,background:"none",color:"#c0392b",cursor:briefLoading[briefKey]||breakingArts.length===0?"not-allowed":"pointer",fontFamily:"'DM Mono',monospace",opacity:breakingArts.length===0?0.4:1}}
+                    style={{fontSize:10,padding:"4px 12px",border:"1px solid #c0392b44",borderRadius:4,background:"none",color:"#c0392b",cursor:briefLoading[briefKey]||breakingArts.length===0?"not-allowed":"pointer",fontFamily:"'DM Mono',monospace",opacity:breakingArts.length===0?0.4:1}}
                     onMouseOver={e=>{if(!briefLoading[briefKey])e.currentTarget.style.background="#fdecea";}}
                     onMouseOut={e=>e.currentTarget.style.background="none"}>
                     {briefLoading[briefKey]?<Dots color="#c0392b"/>:"✦ brief"}
@@ -1166,17 +1135,17 @@ export default function App() {
                   <div>
                     {enrichedAny && (
                       <div style={{display:"flex",gap:4,flexWrap:"wrap",marginBottom:12,padding:"8px 0",borderBottom:"1px solid #e8e2d6",alignItems:"center"}}>
-                        <span style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:"#888",letterSpacing:"0.08em",marginRight:2}}>SIGNAL</span>
+                        <span style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:"#888",letterSpacing:"0.08em",marginRight:2}}>SIGNAL</span>
                         {[{id:"ALL",label:"All"},{id:"SP2",label:"▲▲ Strong +"},{id:"SP1",label:"▲ Positive"},{id:"SN1",label:"▽ Negative"},{id:"SN2",label:"▽▽ Strong −"},{id:"MGMT",label:"⚑ Management"}].map(f=>(
                           <button key={f.id} onClick={()=>setSignalFilter(f.id)}
-                            style={{fontFamily:"'DM Mono',monospace",fontSize:9,padding:"3px 9px",borderRadius:3,cursor:"pointer",transition:"all 0.15s",
+                            style={{fontFamily:"'DM Mono',monospace",fontSize:10,padding:"3px 9px",borderRadius:3,cursor:"pointer",transition:"all 0.15s",
                               border:signalFilter===f.id?`1px solid ${f.id==="SP2"?"#1b7a3e":f.id==="SP1"?"#2e7d32":f.id==="SN1"?"#b84a00":f.id==="SN2"?"#c0392b":f.id==="MGMT"?"#c9a84c":"#888"}`:"1px solid #ddd",
                               background:signalFilter===f.id?(f.id==="SP2"?"#1b7a3e":f.id==="SP1"?"#e6f4ec":f.id==="SN1"?"#fff3ee":f.id==="SN2"?"#c0392b":f.id==="MGMT"?"#fdf6e3":"#555"):"#fff",
                               color:signalFilter===f.id?(f.id==="SP2"||f.id==="SN2"||f.id==="ALL"?"#fff":f.id==="SP1"?"#1b7a3e":f.id==="SN1"?"#b84a00":f.id==="MGMT"?"#7a5c00":"#fff"):"#888"}}>
                             {f.label}
                           </button>
                         ))}
-                        <span style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:"#aaa",marginLeft:4}}>{signalFiltered.length} articles</span>
+                        <span style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:"#aaa",marginLeft:4}}>{signalFiltered.length} articles</span>
                       </div>
                     )}
                     <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:12,padding:"6px 0",borderBottom:"1px solid #e8e2d6"}}>
@@ -1192,7 +1161,7 @@ export default function App() {
                         {signalFiltered.map((art,i)=>inNeutralView&&outsideIds.has(art.id)
                           ? <div key={art.id||i} title="Your Focus dials keep this story out of your feed"
                               style={{position:"relative",borderLeft:"2px dotted #8aa8bc",paddingLeft:8}}>
-                              <span style={{position:"absolute",top:0,left:10,fontFamily:"'DM Mono',monospace",fontSize:8,letterSpacing:"0.08em",color:"#6f8ea3"}}>◇ OUTSIDE YOUR FOCUS</span>
+                              <span style={{position:"absolute",top:0,left:10,fontFamily:"'DM Mono',monospace",fontSize:10,letterSpacing:"0.08em",color:"#6f8ea3"}}>◇ OUTSIDE YOUR FOCUS</span>
                               <ArticleCard art={art}/>
                             </div>
                           : !inNeutralView&&showMuted&&isTopicMuted(art,dialLevels)
@@ -1207,152 +1176,40 @@ export default function App() {
           );
         })()}
 
-        {/* MARKETS — Markets · Sectors · Sources */}
+        {/* MARKETS — headlines by market */}
         {mainTab==="markets"&&(
           <>
-            {/* Markets segmented control */}
-            <div style={{display:"flex",marginBottom:18,background:"#fff",border:"1px solid #e8e2d6",borderRadius:8,overflow:"hidden"}}>
-              {[
-                {id:"markets",  label:"Markets"},
-                {id:"sectors",  label:"Sectors"},
-                {id:"sources",  label:"Sources"},
-              ].map(v=>(
-                <button key={v.id} onClick={()=>setMarketsView(v.id)}
-                  style={{fontFamily:"'DM Mono',monospace",fontSize:11,padding:"9px 18px",border:"none",flex:1,
-                    borderBottom:marketsView===v.id?"2px solid #c0392b":"2px solid transparent",
-                    background:marketsView===v.id?"#fdecea":"none",
-                    color:marketsView===v.id?"#c0392b":"#555",
-                    fontWeight:marketsView===v.id?600:400,cursor:"pointer",transition:"all 0.15s"}}>
-                  {v.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Unified Markets */}
-            {marketsView==="markets"&&(
-              <>
-                <BriefBox label={`${scopeFlag} ${scopeLabel} Overview`}
-                  icon={scopeFlag}
-                  briefKey={scopeKey} briefs={briefs} setBriefs={setBriefs} articles={countryArts}
-                  loading={briefLoading} setLoading={setBriefLoading} generateBrief={generateBriefUnlimited}/>
-                {Object.keys(sectorCountsForCountry).length>0&&(
-                  <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:20}}>
-                    {MSCI_SECTORS.filter(s=>sectorCountsForCountry[s.code]).map(sec=>(
-                      <button key={sec.code} onClick={()=>{setMarketsView("sectors");setActiveSector(sec.code);}}
-                        style={{display:"flex",alignItems:"center",gap:5,padding:"4px 10px",borderRadius:5,border:`1px solid ${sec.color}44`,background:`${sec.color}0d`,color:sec.color,cursor:"pointer",fontFamily:"'DM Mono',monospace",fontSize:10}}
-                        onMouseOver={e=>e.currentTarget.style.background=`${sec.color}22`}
-                        onMouseOut={e=>e.currentTarget.style.background=`${sec.color}0d`}>
-                        {sec.icon} {sec.label} ({sectorCountsForCountry[sec.code]})
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {countryArts.length===0?(
-                  <div style={{textAlign:"center",padding:"80px 0",fontFamily:"'DM Mono',monospace",color:"#1a2a38",fontSize:13}}>
-                    {isLoading?<><Dots/> fetching feeds…</>:"no articles — hit refresh"}
-                  </div>
-                ):activeCountry==="ALL"?(
-                  <div style={{maxWidth:860,margin:"0 auto"}}>{countryArts.map((art,i)=><ArticleCard key={art.id||i} art={art}/>)}</div>
-                ):(
-                  <div style={{columns:"2 520px",columnGap:24}}>
-                    {sourceGroups.map(({s,arts})=>(
-                      <div key={s.id} style={{breakInside:"avoid",marginBottom:4}}>
-                        <div style={{display:"flex",alignItems:"center",gap:7,padding:"9px 0 7px",borderBottom:"1px solid #e8e2d6",marginBottom:1}}>
-                          <span style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:"#c0392b",fontWeight:600,letterSpacing:"0.06em"}}>{s.flag} {s.name.toUpperCase()}</span>
-                          <span style={{fontSize:9,color:"#888",fontFamily:"'DM Mono',monospace"}}>{arts.length}</span>
-                          {lastFetch[s.id]&&<span style={{fontSize:8,color:"#aaa",fontFamily:"'DM Mono',monospace",marginLeft:"auto"}}>{timeAgo(lastFetch[s.id])}</span>}
-                        </div>
-                        {arts.map((art,i)=><ArticleCard key={art.id||i} art={art}/>)}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </>
-            )}
-
-            {/* Emerging Markets */}
-
-            {/* Sectors */}
-            {marketsView==="sectors"&&(
-              <>
-                {activeSector==="ALL"?(
-                  <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(420px,1fr))",gap:16}}>
-                    {sectorGroups.map(({sec,arts})=>{
-                      const briefKey=`sector_${sec.code}`;
-                      return (
-                        <div key={sec.code} style={{background:"#ffffff",border:`1px solid ${sec.color}22`,borderRadius:10,padding:"16px 18px",animation:"fadeIn 0.4s ease"}}>
-                          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
-                            <div style={{display:"flex",alignItems:"center",gap:8}}>
-                              <span style={{fontSize:20,color:sec.color}}>{sec.icon}</span>
-                              <div>
-                                <div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:sec.color,letterSpacing:"0.1em",fontWeight:600}}>{sec.code} · {arts.length} stories{briefs[briefKey]?.generatedAt ? ` · generated ${new Date(briefs[briefKey].generatedAt).toLocaleDateString("en-SG",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}` : ""}</div>
-                                <div style={{fontFamily:"'Spectral',serif",fontSize:14,color:"#1a1a1a",fontWeight:600}}>{sec.label}</div>
-                              </div>
-                            </div>
-                            <div style={{display:"flex",gap:6}}>
-                              <button onClick={()=>setActiveSector(sec.code)}
-                                style={{fontSize:9,padding:"3px 9px",border:`1px solid ${sec.color}33`,borderRadius:4,background:"none",color:sec.color,cursor:"pointer",fontFamily:"'DM Mono',monospace"}}
-                                onMouseOver={e=>e.currentTarget.style.background=`${sec.color}11`}
-                                onMouseOut={e=>e.currentTarget.style.background="none"}>view all →</button>
-                              <button onClick={async()=>{
-                                  setBriefLoading(p=>({...p,[briefKey]:true}));
-                                  const b=await generateBriefUnlimited(arts,sec.label);
-                                  setBriefs(p=>{const n={...p,[briefKey]:b};sSet(SK.summaries,n);return n;});
-                                  setBriefLoading(p=>({...p,[briefKey]:false}));
-                                }}
-                                disabled={briefLoading[briefKey]}
-                                style={{fontSize:9,padding:"3px 9px",border:`1px solid ${sec.color}44`,borderRadius:4,background:"none",color:sec.color,cursor:"pointer",fontFamily:"'DM Mono',monospace"}}
-                                onMouseOver={e=>e.currentTarget.style.background=`${sec.color}11`}
-                                onMouseOut={e=>e.currentTarget.style.background="none"}>
-                                {briefLoading[briefKey]?<Dots color={sec.color}/>:"✦ brief"}
-                              </button>
-                            </div>
-                          </div>
-                          {briefs[briefKey]&&<div style={{marginBottom:10,borderBottom:"1px solid #e8e2d6",paddingBottom:10}}><BriefRenderer text={typeof briefs[briefKey]==="string"?briefs[briefKey]:briefs[briefKey]?.text} articles={typeof briefs[briefKey]==="string"?arts:briefs[briefKey]?.articles||arts}/></div>}
-                          <div style={{display:"flex",gap:4,flexWrap:"wrap",marginBottom:8}}>
-                            {COUNTRIES.filter(c=>c.code!=="ALL").map(c=>{const n=arts.filter(a=>a.country===c.code).length;return n?<span key={c.code} style={{fontSize:9,color:"#3a6080",fontFamily:"'DM Mono',monospace"}}>{c.flag}{n}</span>:null;})}
-                          </div>
-                          {arts.slice(0,4).map((art,i)=><ArticleCard key={art.id||i} art={art}/>)}
-                          {arts.length>4&&<button onClick={()=>setActiveSector(sec.code)} style={{fontSize:10,color:"#2a5a7a",background:"none",border:"none",cursor:"pointer",paddingTop:8,fontFamily:"'DM Mono',monospace"}}>+{arts.length-4} more →</button>}
-                        </div>
-                      );
-                    })}
-                  </div>
-                ):(
-                  <>
-                    <BriefBox label={`${sectorForActive?.icon} ${sectorForActive?.label} — Global Sector View`} icon={sectorForActive?.icon}
-                      briefKey={`sector_${activeSector}`} briefs={briefs} setBriefs={setBriefs} articles={sectorArts}
-                      loading={briefLoading} setLoading={setBriefLoading} generateBrief={generateBriefUnlimited}/>
-                    <div style={{columns:"2 520px",columnGap:24}}>
-                      {COUNTRIES.filter(c=>c.code!=="ALL").map(c=>{
-                        const arts=sectorArts.filter(a=>a.country===c.code);
-                        if(!arts.length) return null;
-                        const col=sectorForActive?.color||"#c0392b";
-                        return (
-                          <div key={c.code} style={{breakInside:"avoid",marginBottom:4}}>
-                            <div style={{display:"flex",alignItems:"center",gap:7,padding:"9px 0 7px",borderBottom:`1px solid ${col}22`,marginBottom:1}}>
-                              <span style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:col,fontWeight:600}}>{c.flag} {c.label.toUpperCase()}</span>
-                              <span style={{fontSize:9,color:"#1e2e3e",fontFamily:"'DM Mono',monospace"}}>{arts.length}</span>
-                            </div>
-                            {arts.map((art,i)=><ArticleCard key={art.id||i} art={art}/>)}
-                          </div>
-                        );
-                      })}
+            <BriefBox label={`${scopeFlag} ${scopeLabel} Overview`}
+              icon={scopeFlag}
+              briefKey={scopeKey} briefs={briefs} setBriefs={setBriefs} articles={countryArts}
+              loading={briefLoading} setLoading={setBriefLoading} generateBrief={generateBriefUnlimited}/>
+            {countryArts.length===0?(
+              <div style={{textAlign:"center",padding:"80px 0",fontFamily:"'DM Mono',monospace",color:"#1a2a38",fontSize:13}}>
+                {isLoading?<><Dots/> fetching feeds…</>:"no articles — hit refresh"}
+              </div>
+            ):activeCountry==="ALL"?(
+              <div style={{maxWidth:860,margin:"0 auto"}}>{countryArts.map((art,i)=><ArticleCard key={art.id||i} art={art}/>)}</div>
+            ):(
+              <div style={{columns:"2 520px",columnGap:24}}>
+                {sourceGroups.map(({s,arts})=>(
+                  <div key={s.id} style={{breakInside:"avoid",marginBottom:4}}>
+                    <div style={{display:"flex",alignItems:"center",gap:7,padding:"9px 0 7px",borderBottom:"1px solid #e8e2d6",marginBottom:1}}>
+                      <span style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:"#c0392b",fontWeight:600,letterSpacing:"0.06em"}}>{s.flag} {s.name.toUpperCase()}</span>
+                      <span style={{fontSize:10,color:"#888",fontFamily:"'DM Mono',monospace"}}>{arts.length}</span>
+                      {lastFetch[s.id]&&<span style={{fontSize:10,color:"#aaa",fontFamily:"'DM Mono',monospace",marginLeft:"auto"}}>{timeAgo(lastFetch[s.id])}</span>}
                     </div>
-                  </>
-                )}
-              </>
+                    {arts.map((art,i)=><ArticleCard key={art.id||i} art={art}/>)}
+                  </div>
+                ))}
+              </div>
             )}
-
-            {/* Sources */}
-            {marketsView==="sources"&&<SourcesTab canonical={canonical} lastFetch={lastFetch} briefs={briefs} setBriefs={setBriefs} generateBrief={generateBriefUnlimited}/>}
           </>
         )}
       </div>
 
       <footer style={{borderTop:"1px solid #ddd",padding:"14px 24px",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:"#182535"}}>{ALL_MARKET_SOURCES.length} sources · {MARKETS.length} markets · {MSCI_SECTORS.length} GICS sectors</span>
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:"#182535"}}>persisted locally · stale threshold 45 min</span>
+        <span style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:"#182535"}}>{ALL_MARKET_SOURCES.length} sources · {MARKETS.length} markets</span>
+        <span style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:"#182535"}}>persisted locally · stale threshold 45 min</span>
       </footer>
     </div>
     </FontScaleCtx.Provider>

@@ -38,7 +38,7 @@ const sourceShort = it => {
 const nsaWarning = it => it.nsaFallback && it.blsSa !== false;
 
 // The note's read as a coloured chip (same colour as the table's tag).
-function TagChip({ tag, fs, size = 8.5 }) {
+function TagChip({ tag, fs, size = 10 }) {
   return (
     <span style={{ fontFamily: MONO, fontSize: fs(size), fontWeight: 600, color: tag.color, background: `${tag.color}12`, border: `1px solid ${tag.color}55`,
       borderRadius: 3, padding: "0 5px", marginLeft: 6, letterSpacing: "0.04em", whiteSpace: "nowrap", verticalAlign: "1px" }}>{tag.label.toUpperCase()}</span>
@@ -52,7 +52,7 @@ function itemTip(it, tag, fs) {
   const read = it.group === "note" ? readOf(it, tag) : "";
   const desc = it.group === "note" ? (read ? `Note's read: ${read}. ` : "") : (it.note ? `${it.note}. ` : "");
   return {
-    t: <>{it.label}{tag && <TagChip tag={tag} fs={fs} size={9} />}</>,
+    t: <>{it.label}{tag && <TagChip tag={tag} fs={fs} />}</>,
     d: `${desc}Weight ${it.weight.toFixed(1)}pp of CPI.`,
     r: it.blsSa === false ? "BLS does not seasonally adjust this item (no significant seasonality), so its m/m is the unadjusted change, as in BLS's own tables."
       : nsaWarning(it) ? "m/m cells use the unadjusted index: no seasonally adjusted series was returned (marked nsa)." : undefined,
@@ -83,7 +83,7 @@ function summarize(items) {
 function summaryTip(items, sum, fs) {
   return {
     t: `Other core services — ${sum.n} items, ${sum.weight.toFixed(1)}pp of CPI`,
-    d: <div style={{ fontFamily: MONO, fontSize: fs(9), color: C.sub, lineHeight: 1.6, marginTop: 2 }}>
+    d: <div style={{ fontFamily: MONO, fontSize: fs(10), color: C.sub, lineHeight: 1.6, marginTop: 2 }}>
       {items.map(it => (
         <div key={it.code} style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
           <span style={{ fontFamily: SERIF, fontSize: fs(11), color: C.ink, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{it.label}</span>
@@ -135,14 +135,14 @@ function ItemTable({ items, momMonths, fs, layout = "compact" }) {
     </span>
   );
   const figures = it => <>
-    <span role="cell" style={{ fontFamily: MONO, fontSize: fs(9.5), color: C.sub, textAlign: "right" }}>{it.weight.toFixed(1)}</span>
+    <span role="cell" style={{ fontFamily: MONO, fontSize: fs(10), color: C.sub, textAlign: "right" }}>{it.weight.toFixed(1)}</span>
     {it.mom.map(m => <span role="cell" key={m.month} style={{ display: "flex", justifyContent: "flex-end" }}>{cell(m.v, 0.25, 0.1)}</span>)}
     <span role="cell" style={{ display: "flex", justifyContent: "flex-end" }}>{cell(it.ann3m, 3, 1)}</span>
     <span role="cell" style={{ display: "flex", justifyContent: "flex-end" }}>{cell(it.yoy?.v ?? null, 3, 1)}</span>
   </>;
-  const nsa = it => nsaWarning(it) && <span style={{ fontFamily: MONO, fontSize: fs(8), color: C.amber, marginLeft: 4, flexShrink: 0 }}>nsa</span>;
+  const nsa = it => nsaWarning(it) && <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.amber, marginLeft: 4, flexShrink: 0 }}>nsa</span>;
   const groupHead = (label, list) => (
-    <div role="row" style={{ ...smallMono(fs, C.sub), fontSize: fs(8), letterSpacing: "0.06em", padding: "7px 0 2px", borderBottom: `1px solid ${C.line2}` }}>
+    <div role="row" style={{ ...smallMono(fs, C.sub), fontSize: fs(10), letterSpacing: "0.06em", padding: "7px 0 2px", borderBottom: `1px solid ${C.line2}` }}>
       <span role="cell">{label} · {list.length} ITEMS · {list.reduce((s, it) => s + it.weight, 0).toFixed(1)}PP OF CPI</span>
     </div>
   );
@@ -157,7 +157,7 @@ function ItemTable({ items, momMonths, fs, layout = "compact" }) {
           {it.note && <span style={{ fontFamily: SERIF, fontSize: fs(11), color: C.sub }}> — {it.note}</span>}
         </div>
         <div style={{ display: "grid", gridTemplateColumns: cols, gap: 4, alignItems: "center", marginTop: 1 }}>
-          <span role="cell" style={{ fontFamily: MONO, fontSize: fs(8.5), color: C.mute, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sourceShort(it)}</span>
+          <span role="cell" style={{ fontFamily: MONO, fontSize: fs(10), color: C.mute, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sourceShort(it)}</span>
           {figures(it)}
         </div>
       </div>
@@ -171,14 +171,14 @@ function ItemTable({ items, momMonths, fs, layout = "compact" }) {
             {tag && <TagChip tag={tag} fs={fs} />}
             {nsa(it)}
             <span style={{ display: "block", fontFamily: SERIF, fontSize: fs(11), color: C.sub }}>
-              {it.note ? `${it.note} · ` : ""}<span style={{ fontFamily: MONO, fontSize: fs(8.5), color: C.mute }}>{sourceShort(it)}</span>
+              {it.note ? `${it.note} · ` : ""}<span style={{ fontFamily: MONO, fontSize: fs(10), color: C.mute }}>{sourceShort(it)}</span>
             </span>
           </span>
         ) : (
           <span role="cell" style={{ minWidth: 0 }}>
-            <Tip tip={itemTip(it, tag, fs)} underline={false} style={{ display: "flex", alignItems: "baseline", minWidth: 0 }}>
-              <span style={{ fontFamily: SERIF, fontSize: fs(11.5), color: C.ink, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", ...DOTTED }}>{it.label}</span>
-              {tag && <span style={{ fontFamily: MONO, fontSize: fs(8), color: tag.color, marginLeft: 4, flexShrink: 0, whiteSpace: "nowrap" }}>{tag.label}</span>}
+            <Tip tip={itemTip(it, tag, fs)} underline={false} style={{ display: "flex", flexWrap: "wrap", columnGap: 4, alignItems: "baseline", minWidth: 0 }}>
+              <span style={{ fontFamily: SERIF, fontSize: fs(11.5), color: C.ink, minWidth: 0, lineHeight: 1.25, ...DOTTED }}>{it.label}</span>
+              {tag && <span style={{ fontFamily: MONO, fontSize: fs(10), color: tag.color, flexShrink: 0, whiteSpace: "nowrap" }}>{tag.label}</span>}
               {nsa(it)}
             </Tip>
           </span>
@@ -189,7 +189,7 @@ function ItemTable({ items, momMonths, fs, layout = "compact" }) {
   };
   return (
     <div role="table" aria-label="Core services items">
-      <div role="row" style={{ display: "grid", gridTemplateColumns: cols, gap: expanded ? 4 : 3, ...smallMono(fs, C.faint), fontSize: fs(8), borderBottom: `1px solid ${C.line2}`, paddingBottom: 2 }}>
+      <div role="row" style={{ display: "grid", gridTemplateColumns: cols, gap: expanded ? 4 : 3, ...smallMono(fs, C.faint), fontSize: fs(10), borderBottom: `1px solid ${C.line2}`, paddingBottom: 2 }}>
         <span role="columnheader">{layout === "stacked" ? "BLS ITEM" : expanded ? "ITEM · NOTE'S READ · NOTE" : "ITEM · NOTE'S READ"}</span>
         <span role="columnheader" style={{ textAlign: "right" }}>WT</span>
         {momMonths.map(m => <span role="columnheader" key={m} style={{ textAlign: "right" }}>{mon(m).toUpperCase()}</span>)}
@@ -208,7 +208,7 @@ function ItemTable({ items, momMonths, fs, layout = "compact" }) {
             <span role="cell" style={{ minWidth: 0 }}>
               <Tip tip={summaryTip(added, sum, fs)} underline={false} style={{ display: "flex", alignItems: "baseline", minWidth: 0 }}>
                 <span style={{ fontFamily: SERIF, fontSize: fs(11.5), fontStyle: "italic", color: C.sub, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", ...DOTTED }}>Other services</span>
-                <span style={{ fontFamily: MONO, fontSize: fs(8), color: C.mute, marginLeft: 4, flexShrink: 0, whiteSpace: "nowrap" }}>{sum.nAbove}/{sum.nData} &gt;3%</span>
+                <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.mute, marginLeft: 4, flexShrink: 0, whiteSpace: "nowrap" }}>{sum.nAbove}/{sum.nData} &gt;3%</span>
               </Tip>
             </span>
             {figures(sum)}

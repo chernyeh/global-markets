@@ -40,7 +40,7 @@ export function WindowSelector({ value, onChange, color = "#c0392b" }) {
     <div style={{display:"flex",gap:4,flexWrap:"wrap"}}>
       {WINDOW_OPTIONS.map(o=>(
         <button key={o.h} onClick={()=>onChange(o.h)}
-          style={{fontFamily:"'DM Mono',monospace",fontSize:9,padding:"2px 7px",borderRadius:3,cursor:"pointer",
+          style={{fontFamily:"'DM Mono',monospace",fontSize:10,padding:"2px 7px",borderRadius:3,cursor:"pointer",
             border:value===o.h?`1px solid ${color}`:"1px solid #ddd",
             background:value===o.h?color:"#fff",color:value===o.h?"#fff":"#888"}}>
           {o.label}
@@ -65,7 +65,7 @@ export function humanizeBriefError(e) {
 
 export function Tag({children,color="#c0392b",onClick}) {
   return (
-    <span onClick={onClick} style={{fontSize:9,padding:"1px 6px",borderRadius:3,
+    <span onClick={onClick} style={{fontSize:10,padding:"1px 6px",borderRadius:3,
       fontFamily:"'DM Mono',monospace",background:`${color}18`,color,
       border:`1px solid ${color}44`,whiteSpace:"nowrap",cursor:onClick?"pointer":"default"}}>
       {children}

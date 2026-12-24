@@ -13,7 +13,7 @@ import { SK, sGet, sSet } from "./storage.js";
 import { fetchMacro, mergeMacro, resolveMacro } from "./macroData.js";
 import { evaluateSignals, scenarioTally } from "./macroSignals.js";
 import { evaluateLayers } from "./macroLayers.js";
-import { updateAlerts, emptyAlertState, unreadCount } from "./macroAlerts.js";
+import { updateAlerts, emptyAlertState, unreadCount, isOutage } from "./macroAlerts.js";
 import { SCENARIOS } from "./data/macroSignals.js";
 import { collectSpeechItems, officialText, pickForClassification, classifyItems, mergeSpeechStore, speechAlerts, evidenceSuggestions } from "./macroSpeech.js";
 import { buildMacroDigest, MACRO_READ_SYSTEM } from "./macroRead.js";
@@ -119,7 +119,7 @@ export function useMacroMonitor() {
         await pushSettings();
       }
       // Watchlist alerts (kind "watch") belong to the Watchlist tab, not the macro inbox.
-      serverAlertsRef.current = (al.alerts || []).filter(a => a.origin === "server" && a.kind !== "watch");
+      serverAlertsRef.current = (al.alerts || []).filter(a => a.origin === "server" && a.kind !== "watch" && !isOutage(a));
       setServerAlerts(serverAlertsRef.current);
       const pending = decisionsRef.current.filter(d => d.pending);
       const failed = [];
@@ -159,7 +159,7 @@ export function useMacroMonitor() {
       const paths = merged.sources?.cbw?.paths || {};
       const results = evaluateSignals(series, { manual: manualRef.current, pasted: pastedRef.current, paths });
       const layers = evaluateLayers(series, results, { paths, pasted: pastedRef.current });
-      const next = updateAlerts(alertRef.current, { results, series, health: merged.health, layers, decisions: decisionsRef.current });
+      const next = updateAlerts(alertRef.current, { results, series, layers, decisions: decisionsRef.current });
       const { newAlerts, ...toStore } = next;
       alertRef.current = toStore;
       setAlertState(toStore);
@@ -186,7 +186,7 @@ export function useMacroMonitor() {
         sGet(SK.macroScen), sGet(SK.macroEvents), sGet(SK.macroNotify)]);
       if (cancelled) return;
       if (d?.sources) { rawRef.current = d; setRaw(d); }
-      if (a?.alerts) { alertRef.current = { ...emptyAlertState(), ...a }; setAlertState(alertRef.current); }
+      if (a?.alerts) { alertRef.current = { ...emptyAlertState(), ...a, alerts: a.alerts.filter(x => !isOutage(x)) }; setAlertState(alertRef.current); }
       if (m && typeof m === "object") { manualRef.current = m; setManualState(m); }
       if (p && typeof p === "object") { pastedRef.current = p; setPastedState(p); }
       if (s?.weights) setScenState({ ...defaultScen(), ...s });

@@ -35,7 +35,7 @@ export default function AlertInbox({ m, today }) {
   return (
     <div style={{ borderTop: `1px solid ${C.line2}`, marginTop: 8, paddingTop: 8 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 3 }}>
-        <Tip underline={false} tip={{ t: "Alerts", d: "Checked in the app every 10 minutes while it is open; the scheduled server check pushes to Telegram when the app is closed. Alerts fire when a signal changes status, a market makes an outsized daily move, or a source fails.",
+        <Tip underline={false} tip={{ t: "Alerts", d: "Checked in the app every 10 minutes while it is open; the scheduled server check pushes to Telegram when the app is closed. Alerts fire when a signal changes status, a stress layer turns, a market makes an outsized daily move, or a central bank moves. A data feed failing is not an alert: it shows as “feeds down” at the top of this page and on the source line at the foot.",
           r: "ACT alerts ask what you did (acted, deferred with a review date, or no action) for the decision log. WATCH and INFO close with ×. Closed alerts stay in the history." }}>
           <span style={{ ...kickerStyle(fs), ...(unread || due.length ? {} : { color: C.ink }) }}>ALERTS{unread ? ` · ${unread}` : ""}</span>
         </Tip>
@@ -56,7 +56,7 @@ export default function AlertInbox({ m, today }) {
       )}
       {list.length === 0 ? (
         <div style={{ ...smallMono(fs), padding: "2px 0" }}>
-          {alerts.length ? "None new." : "None yet — the first refresh sets a baseline; signal changes, outsized moves and source failures will show here."}
+          {alerts.length ? "None new." : "None yet — the first refresh sets a baseline; signal changes and outsized moves will show here."}
         </div>
       ) : list.map(a => {
         const d = byAlert[a.id];

@@ -5,7 +5,7 @@ export const RED   = "#c0392b";
 export const mono  = { fontFamily: "'DM Mono',monospace" };
 
 // Small mono label: section headers, metadata tags
-export const labelSm  = { ...mono, fontSize: 9,  color: "#888", letterSpacing: "0.08em" };
+export const labelSm  = { ...mono, fontSize: 10,  color: "#888", letterSpacing: "0.08em" };
 export const labelMed = { ...mono, fontSize: 11, color: "#555" };
 
 // Standard pill button (background:none, bordered)

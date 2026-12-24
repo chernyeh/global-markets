@@ -51,7 +51,7 @@ function extraHeadersFor(url) {
 //    the same feed — don't run the function at all. Failures are never cached.
 // 2. Batching: GET /api/rss?urls=<u1>|<u2>|… (up to MAX_BATCH) fetches several
 //    feeds in one invocation and answers JSON { feeds: { [url]: { xml } | { error } } }.
-//    The news board's 320 feeds go out as ≈27 calls instead of 320.
+//    The news board's 266 feeds go out as ≈23 calls instead of 266.
 // 3. Trimming: an RSS/Atom answer is cut to its first MAX_ITEMS items and loses
 //    <content:encoded> (full article HTML no page here reads), which is most of
 //    a big feed's size. Anything that isn't a feed (article pages fetched for

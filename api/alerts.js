@@ -132,7 +132,7 @@ export default async function handler(req, res) {
     const layers = evaluateLayers(series, results, { paths, pasted: settings.pasted || {}, now });
     // The decision log feeds the fortification check (an add rule met a week with nothing logged).
     const decisions = await listDecisions(60).catch(() => null);
-    const { newAlerts, ...state } = updateAlerts(prev, { results, series, health: raw.health, layers, decisions, now });
+    const { newAlerts, ...state } = updateAlerts(prev, { results, series, layers, decisions, now });
 
     const seen = new Set(prev?.seenOfficial || []);
     const extra = await officialAlerts(seen, ctl.signal, now, !prev);

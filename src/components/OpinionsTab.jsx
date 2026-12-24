@@ -83,7 +83,7 @@ export default function OpinionsTab({canonical, briefs, setBriefs, setAllArticle
           <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
             <span style={{fontSize:18}}>💬</span>
             <div>
-              <div style={{...mono,fontSize:9,color:"#8e44ad",letterSpacing:"0.1em",fontWeight:600}}>
+              <div style={{...mono,fontSize:10,color:"#8e44ad",letterSpacing:"0.1em",fontWeight:600}}>
                 OPINION ROUND-UP · WHO IS SAYING WHAT · {viewArts.length} pieces{windowHours>0?` · last ${windowHours}h`:""}{activeData?.generatedAt ? ` · generated ${new Date(activeData.generatedAt).toLocaleDateString("en-SG",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}` : ""}
               </div>
               <div style={{fontFamily:"'Spectral',serif",fontSize:15,color:"#1a1a1a",fontWeight:700}}>{activeLabel}</div>
@@ -115,7 +115,7 @@ export default function OpinionsTab({canonical, briefs, setBriefs, setAllArticle
                 border:active?`1px solid ${col}`:`1px solid ${col}33`,background:active?`${col}18`:`${col}0a`,
                 color:col,cursor:"pointer",...mono,fontSize:11,fontWeight:active?600:400}}>
               {c.icon} {c.label}
-              {cnt>0 && <span style={{fontSize:8,background:active?"#fff":`${col}18`,padding:"1px 5px",borderRadius:8}}>{cnt}</span>}
+              {cnt>0 && <span style={{fontSize:10,background:active?"#fff":`${col}18`,padding:"1px 5px",borderRadius:8}}>{cnt}</span>}
             </button>
           );
         })}
@@ -139,7 +139,7 @@ export default function OpinionsTab({canonical, briefs, setBriefs, setAllArticle
                   {cat.icon} {cat.label.toUpperCase()} · {catArts.length}
                 </span>
                 <button onClick={()=>runDigest(catArts, `opinions_${catCode}`, cat.label)} disabled={briefLoading[`opinions_${catCode}`]}
-                  style={{...mono,fontSize:9,padding:"3px 9px",border:`1px solid ${cat.color}44`,borderRadius:3,background:"none",color:cat.color,
+                  style={{...mono,fontSize:10,padding:"3px 9px",border:`1px solid ${cat.color}44`,borderRadius:3,background:"none",color:cat.color,
                     cursor:briefLoading[`opinions_${catCode}`]?"wait":"pointer"}}
                   onMouseOver={e=>e.currentTarget.style.background=`${cat.color}11`}
                   onMouseOut={e=>e.currentTarget.style.background="none"}>
