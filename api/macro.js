@@ -265,6 +265,8 @@ export function parseYahooChart(json) {
   const s = asSeries(pts);
   s.time = meta.regularMarketTime ? meta.regularMarketTime * 1000 : null;
   s.currency = meta.currency || null;
+  const name = meta.longName || meta.shortName;
+  if (name) s.name = name;
   return s;
 }
 

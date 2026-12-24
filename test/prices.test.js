@@ -2,6 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseQuotes, movesOf } from "../api/quote.js";
+import { relayJson } from "../api/_relay.js";
+import { parseYahooSpark } from "../api/macro.js";
 import { sameCompany } from "../src/sameCompany.js";
 import { evalGauge } from "../src/topicDials.js";
 import { MARKET_GAUGES } from "../src/data/taxonomy.js";
@@ -53,4 +55,23 @@ test("a level fires once when crossed, not on the first run and not again while 
   assert.match(b.fresh[0].title, /reached your exit/);
   const c = evaluateWatchAlerts(b.state, row(119.5), { now });
   assert.equal(evaluateWatchAlerts(c.state, row(121), { now }).fresh.length, 0);
+});
+
+test("quotes: a region Yahoo has refused is asked again elsewhere, a bad request is not", async t => {
+  const asked = [];
+  let bad = r => !r;
+  t.mock.method(globalThis, "fetch", async (_, o) => { const r = o.headers["x-region"] || ""; asked.push(r); return bad(r) ? new Response("{}", { status: typeof bad(r) === "number" ? bad(r) : 401 }) : new Response('{"ok":1}'); });
+  assert.deepEqual(await relayJson("https://query1.finance.yahoo.com/x"), { ok: 1 });
+  assert.equal(asked.length, 2);
+  bad = () => 401; asked.length = 0;
+  await assert.rejects(relayJson("https://query1.finance.yahoo.com/x"), /HTTP 401/);
+  assert.equal(new Set(asked).size, 3);
+  bad = () => 400; asked.length = 0;
+  await assert.rejects(relayJson("https://query1.finance.yahoo.com/x"), /HTTP 400/);
+  assert.equal(asked.length, 1);
+});
+
+test("quotes: the backup price source carries the company's name", () => {
+  const { series } = parseYahooSpark({ spark: { result: [{ symbol: "ZZZB", response: [{ meta: { currency: "USD", longName: "Northwind Chips Corporation" }, timestamp: [1798000000, 1798086400], indicators: { quote: [{ close: [100, 102] }] } }] }] } });
+  assert.equal(movesOf(series).ZZZB.name, "Northwind Chips Corporation");
 });

@@ -390,6 +390,10 @@ Files: `api/watch.js` (endpoint), `api/_watchlist.js` (Gloomberg reads/writes, v
 (hook), `src/watchRows.js`, `src/watchCalc.js`, `src/watchSummary.js`, `src/data/watchMarkets.js`, UI in
 `src/components/watch/`.
 
+**Valuations and quotes** come from Yahoo through Gloomberg's `yahoo-proxy` (`api/_relay.js`). The relay keeps one Yahoo
+session per region and can be refused in one while the others work, so a refusal is asked again through two more regions;
+quotes in briefs fall back to the Macro page's price source.
+
 ### Results check — Rule 10 for every name
 
 Good results that don't lift the shares are a red flag: the stock may be over-owned, or the good news already priced.
