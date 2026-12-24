@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import Tip from "../macro/Tip.jsx";
 import { C, MONO, SERIF, card, kickerStyle, smallMono, chipBtn, inputStyle, useFs, useNarrow } from "../macro/macroStyles.js";
 import { fmtPct, fmtPp, fmtBig, fmtDayY, ok } from "../watch/watchFormat.js";
-import { timeAgo } from "../helpers.jsx";
+import { timeAgo } from "../../format.js";
 import { SK, sGet, sSet } from "../../storage.js";
 import { isStale } from "../../watchCalc.js";
 import { COUNTRY_ETFS, US_BOND_ETFS, REGIONS, TYPES, BOND_TYPES, FEE_SRC, FEES_CHECKED } from "../../data/countryEtfs.js";

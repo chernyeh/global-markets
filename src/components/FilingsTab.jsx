@@ -1,13 +1,10 @@
 import { useState, useEffect } from "react";
-import { mono } from "../ui.jsx";
+import { mono } from "../ui.js";
 import { callClaude, MODEL_SYNTHESIZE } from "../api.js";
 import { classifyMicro } from "../utils.js";
 import { SK, sGet, sSet } from "../storage.js";
 import FilingsNames from "./FilingsNames.jsx";
-
-const FILING_EXCHANGES = [
-  { code:"US",  label:"SEC (US)",      flag:"🇺🇸", desc:"8-K / 10-Q / 10-K from SEC EDGAR — free public API, real-time" },
-];
+import { chipBtn } from "./macro/macroStyles.js";
 
 const SEC_FORM_TYPES = [
   { id:"8-K",    label:"8-K",   desc:"Material events — earnings, M&A, CEO changes, guidance" },
@@ -32,7 +29,7 @@ async function fetchSecFilings(formType, count=100) {
       const linkEl     = e.querySelector("link");
       const link       = linkEl?.getAttribute("href") || linkEl?.textContent?.trim() || "";
       const idEl       = e.querySelector("id")?.textContent || "";
-      const titleParts = rawTitle.match(/^([^\-]+)\s*-\s*(.+?)\s*\(\d+\)/);
+      const titleParts = rawTitle.match(/^([^-]+)\s*-\s*(.+?)\s*\(\d+\)/);
       const ftype      = titleParts ? titleParts[1].trim() : formType;
       const company    = titleParts ? titleParts[2].trim() : rawTitle;
       const filedMatch = summary.match(/Filed:<\/b>\s*([\d-]+)/);
@@ -48,18 +45,11 @@ async function fetchSecFilings(formType, count=100) {
   }
 }
 
-async function fetchAllSecFilings() {
-  const results = await Promise.all(SEC_FORM_TYPES.map(ft => fetchSecFilings(ft.id, 40)));
-  const seen = new Set();
-  const all = results.flat().filter(f => { if (seen.has(f.id)) return false; seen.add(f.id); return true; });
-  return all.sort((a, b) => (new Date(b.filed||0)) - (new Date(a.filed||0)));
-}
-
-async function generateGlobalFilingsBrief(filingsByExchange, secForm) {
-  const usFilings = (filingsByExchange["US"] || []).slice(0, 30);
+async function generateGlobalFilingsBrief(filings, secForm) {
+  const usFilings = filings.slice(0, 30);
   const lines = usFilings.map((f, i) => {
     const date = f.filed
-      ? (() => { try { return new Date(f.filed).toLocaleDateString("en-SG",{day:"numeric",month:"short"}); } catch(e){ return ""; } })()
+      ? (() => { try { return new Date(f.filed).toLocaleDateString("en-SG",{day:"numeric",month:"short"}); } catch { return ""; } })()
       : "";
     return `${i+1}. [${f.formType}] ${f.company||f.title}${date?` (${date})`:""}${f.title!==f.company&&f.company?` — ${f.title}`:""}`;
   }).join("\n");
@@ -102,24 +92,16 @@ Rules:
 // 📋 Filings tab: the companies you hold or watch, in every market (src/components/FilingsNames.jsx),
 // or every US company's latest SEC forms.
 const VIEWS = [{ id: "names", label: "Your names · all markets" }, { id: "sec", label: "All US companies · SEC" }];
-export default function FilingsTab({ w, setAppKey }) {
+export default function FilingsTab({ w, feed, setAppKey }) {
   const [view, setView] = useState("names");
   useEffect(() => { sGet(SK.filingsView).then(v => { if (VIEWS.some(x => x.id === v)) setView(v); }); }, []);
   const choose = v => { setView(v); sSet(SK.filingsView, v); };
   return (
     <>
-      <div style={{ display: "flex", marginBottom: 14, background: "#fff", border: "1px solid #e8e2d6", borderRadius: 8, overflow: "hidden" }}>
-        {VIEWS.map(v => (
-          <button key={v.id} onClick={() => choose(v.id)}
-            style={{ ...mono, fontSize: 11, padding: "8px 18px", border: "none", flex: 1,
-              borderBottom: view === v.id ? "2px solid #c0392b" : "2px solid transparent",
-              background: view === v.id ? "#fdecea" : "none", color: view === v.id ? "#c0392b" : "#555",
-              fontWeight: view === v.id ? 600 : 400, cursor: "pointer", transition: "all 0.15s" }}>
-            {v.label}
-          </button>
-        ))}
+      <div style={{ display: "flex", gap: 4, marginBottom: 10 }}>
+        {VIEWS.map(v => <button key={v.id} onClick={() => choose(v.id)} aria-pressed={view === v.id} style={chipBtn(view === v.id)}>{v.label}</button>)}
       </div>
-      {view === "sec" ? <SecFilings /> : <FilingsNames w={w} setAppKey={setAppKey} />}
+      {view === "sec" ? <SecFilings /> : <FilingsNames w={w} feed={feed} setAppKey={setAppKey} />}
     </>
   );
 }
@@ -127,41 +109,41 @@ export default function FilingsTab({ w, setAppKey }) {
 function SecFilings() {
   const [secForm,      setSecForm]      = useState("8-K");
   const [filings,      setFilings]      = useState([]);
-  const [loading,      setLoading]      = useState(false);
+  const [loading,      setLoading]      = useState(true);
   const [brief,        setBrief]        = useState("");
   const [briefLoading, setBriefLoading] = useState(false);
   const [searchFilter, setSearchFilter] = useState("");
 
-  const load = async () => {
-    setLoading(true);
-    setFilings([]);
-    setBrief("");
-    if (secForm === "ALL") {
-      const all = [];
-      const seen = new Set();
-      for (const ft of SEC_FORM_TYPES) {
-        const results = await fetchSecFilings(ft.id, 40);
-        results.forEach(f => { if (!seen.has(f.id)) { seen.add(f.id); all.push(f); } });
-        await new Promise(r => setTimeout(r, 200));
-      }
-      setFilings(all.sort((a,b)=>(new Date(b.filed||0))-(new Date(a.filed||0))));
-    } else {
-      setFilings(await fetchSecFilings(secForm, 100));
-    }
-    setLoading(false);
-  };
+  const [asked,        setAsked]        = useState(0);   // each press of Refresh asks again
+
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      let list;
+      if (secForm === "ALL") {
+        const all = [], seen = new Set();
+        for (const ft of SEC_FORM_TYPES) {
+          (await fetchSecFilings(ft.id, 40)).forEach(f => { if (!seen.has(f.id)) { seen.add(f.id); all.push(f); } });
+          if (!live) return;
+          await new Promise(r => setTimeout(r, 200));
+        }
+        list = all.sort((a, b) => new Date(b.filed || 0) - new Date(a.filed || 0));
+      } else list = await fetchSecFilings(secForm, 100);
+      if (live) { setFilings(list); setLoading(false); }
+    })();
+    return () => { live = false; };
+  }, [secForm, asked]);
+  const restart = () => { setLoading(true); setFilings([]); setBrief(""); };
+  const pick = form => { if (form !== secForm) { restart(); setSecForm(form); } };
 
   const generateBrief = async () => {
     if (!filtered.length) return;
     setBriefLoading(true);
     setBrief("");
-    const byEx = { US: filtered };
-    const text = await generateGlobalFilingsBrief(byEx, secForm === "ALL" ? "All Form Types" : secForm);
+    const text = await generateGlobalFilingsBrief(filtered, secForm === "ALL" ? "All Form Types" : secForm);
     setBrief(text);
     setBriefLoading(false);
   };
-
-  useEffect(() => { load(); }, [secForm]);
 
   const filtered = filings.filter(f =>
     !searchFilter ||
@@ -224,13 +206,13 @@ function SecFilings() {
       <div style={{display:"flex",flexWrap:"wrap",gap:8,alignItems:"center",marginBottom:16}}>
         <div style={{display:"flex",gap:5,alignItems:"center",flexWrap:"wrap"}}>
           <span style={{...mono,fontSize:10,color:"#888"}}>Form type:</span>
-          <button onClick={()=>setSecForm("ALL")}
+          <button onClick={()=>pick("ALL")}
             style={{...mono,fontSize:10,padding:"3px 9px",borderRadius:4,cursor:"pointer",
               border: secForm==="ALL" ? "2px solid #1a1a1a" : "1px solid #ddd",
               background: secForm==="ALL" ? "#1a1a1a" : "#fff",
               color: secForm==="ALL" ? "#fff" : "#555"}}>All</button>
           {SEC_FORM_TYPES.map(ft => (
-            <button key={ft.id} onClick={()=>setSecForm(ft.id)} title={ft.desc}
+            <button key={ft.id} onClick={()=>pick(ft.id)} title={ft.desc}
               style={{...mono,fontSize:10,padding:"3px 9px",borderRadius:4,cursor:"pointer",
                 border: secForm===ft.id ? "2px solid #1a1a1a" : "1px solid #ddd",
                 background: secForm===ft.id ? "#1a1a1a" : "#fff",
@@ -243,7 +225,7 @@ function SecFilings() {
           placeholder="Filter by company or keyword…"
           style={{...mono,fontSize:11,padding:"4px 10px",border:"1px solid #ccc",
             borderRadius:4,background:"#fff",flex:1,minWidth:180}} />
-        <button onClick={load} disabled={loading}
+        <button onClick={()=>{ restart(); setAsked(n=>n+1); }} disabled={loading}
           style={{...mono,fontSize:11,padding:"4px 10px",borderRadius:4,
             border:"1px solid #888",background:"#fff",cursor:"pointer",opacity:loading?0.5:1}}>
           ↺ Refresh
@@ -286,7 +268,7 @@ function SecFilings() {
             <div key={filing.id} style={{display:"flex",gap:10,alignItems:"flex-start",borderBottom:"1px solid #f0ebe0",padding:"8px 0"}}>
               <span style={{...mono,fontSize:10,background:"#1a1a1a",color:"#fff",padding:"2px 6px",borderRadius:3,flexShrink:0,marginTop:2,whiteSpace:"nowrap"}}>{filing.formType}</span>
               <span style={{...mono,fontSize:10,color:"#aaa",flexShrink:0,marginTop:2,minWidth:80,whiteSpace:"nowrap"}}>
-                {filing.filed ? (() => { try { return new Date(filing.filed).toLocaleDateString("en-SG",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}); } catch(e){ return filing.filed?.slice(0,10)||""; } })() : ""}
+                {filing.filed ? (() => { try { return new Date(filing.filed).toLocaleDateString("en-SG",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}); } catch { return filing.filed?.slice(0,10)||""; } })() : ""}
               </span>
               {classifyMicro(filing.title) && <span style={{...mono,fontSize:10,background:"#2e7d32",color:"#fff",padding:"2px 4px",borderRadius:3,flexShrink:0,marginTop:2}}>◈</span>}
               <div style={{flex:1,minWidth:0}}>

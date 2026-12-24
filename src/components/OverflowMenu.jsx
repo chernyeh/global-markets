@@ -1,12 +1,13 @@
 import { useState, useEffect, useRef } from "react";
-import { mono } from "../ui.jsx";
-import { SK, EM_SK, sSet } from "../storage.js";
+import { mono } from "../ui.js";
+import { SK, sSet, clearDownloads } from "../storage.js";
 import { FONT_SCALES } from "../context.js";
 
-export default function OverflowMenu({allArticles, enrichedCount, dupeCount, showDupes, setShowDupes,
-                     isLoading, enriching, runEnrichment, setAllArticles,
-                     setBriefs, setLastFetch, setStatusMsg,
-                     fontScale, setFontScale}) {
+// The ··· menu: text size, enriching headlines, duplicates and clearing downloads. news = useNews.
+export default function OverflowMenu({ news, fontScale, setFontScale }) {
+  const { allArticles, showDupes, setShowDupes, isLoading, enriching, runEnrichment, setStatusMsg } = news;
+  const enrichedCount = allArticles.filter(a => a.insight).length;
+  const dupeCount = allArticles.filter(a => a.duplicateOf).length;
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -52,7 +53,7 @@ export default function OverflowMenu({allArticles, enrichedCount, dupeCount, sho
             <div style={{display:"flex",gap:4}}>
               {FONT_SCALES.map(({id,label,scale})=>(
                 <button key={id} onClick={()=>{setFontScale(scale);sSet(SK.fontScale,scale);}}
-                  style={{...mono,fontSize:id==="compact"?9:id==="normal"?11:14,padding:"4px 0",flex:1,
+                  style={{...mono,fontSize:id==="compact"?10:id==="normal"?11:14,padding:"4px 0",flex:1,
                     border:`1px solid ${fontScale===scale?"#c0392b":"#ddd"}`,borderRadius:4,
                     background:fontScale===scale?"#fdecea":"#fafafa",
                     color:fontScale===scale?"#c0392b":"#888",cursor:"pointer",transition:"all 0.15s"}}>
@@ -86,12 +87,9 @@ export default function OverflowMenu({allArticles, enrichedCount, dupeCount, sho
           {item(
             <>✕ Clear cache</>,
             () => {
-              if (!window.confirm("Clear all cached headlines and summaries? The app will re-fetch everything from scratch.")) return;
-              Object.values(SK).forEach(k => localStorage.removeItem(k));
-              Object.values(EM_SK).forEach(k => localStorage.removeItem(k));
-              setAllArticles([]); setBriefs({}); setLastFetch({});
+              if (!window.confirm("Clear everything this app has downloaded (headlines, briefs, prices)? It will be fetched again. Your settings, pasted values and alerts stay.")) return;
               setStatusMsg("Cache cleared — reloading…");
-              setTimeout(() => window.location.reload(), 800);
+              clearDownloads().then(() => window.location.reload());
             },
             "#c0392b"
           )}

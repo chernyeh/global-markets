@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { mono } from "../ui.jsx";
+import { mono } from "../ui.js";
 import { SK, sSet } from "../storage.js";
 import { NEWS_BRIEF_GROUPS, SOURCES } from "../data/sources.js";
-import { Dots, WindowSelector, withinWindow, humanizeBriefError } from "./helpers.jsx";
+import { Dots, WindowSelector } from "./helpers.jsx";
+import { withinWindow, humanizeBriefError } from "../format.js";
 import ArticleCard from "./ArticleCard.jsx";
 import BriefRenderer from "./BriefRenderer.jsx";
 

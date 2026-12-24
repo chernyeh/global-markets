@@ -108,7 +108,7 @@ export default function HoldingsImpact({ w, m, today, onOpenTab }) {
         <span style={{ fontFamily: SERIF, fontSize: fs(12), color: C.sub }}>
           {locked ? "Your holdings are private: enter the app key to see which of them each trigger touches." : w?.listErr ? `Holdings not loaded: ${w.listErr}` : "loading your holdings…"}
         </span>
-        {locked && <button onClick={() => onOpenTab("watchlist")} style={chipBtn(false, C.ink)}>enter the key on Watchlist</button>}
+        {locked && <button onClick={() => onOpenTab("names")} style={chipBtn(false, C.ink)}>enter the key on Watchlist</button>}
       </div>
     );
   }

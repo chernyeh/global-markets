@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import ArticleCard from "../ArticleCard.jsx";
 import { Dots } from "../helpers.jsx";
 import { rankMacroHeadlines } from "../../macroHeadlines.js";
@@ -6,7 +6,6 @@ import { TABLE_PANELS, TILE_GROUPS } from "../../data/macroSeries.js";
 import SignalsBoard from "./SignalsBoard.jsx";
 import StressLayers from "./StressLayers.jsx";
 import SignalScorecard from "./SignalScorecard.jsx";
-import HoldingsImpact from "./HoldingsImpact.jsx";
 import ScenarioStrip from "./ScenarioStrip.jsx";
 import PolicyPanel from "./PolicyPanel.jsx";
 import SeriesTable, { InfoTip } from "./SeriesTable.jsx";
@@ -16,17 +15,15 @@ import GasBaseCard from "./GasBaseCard.jsx";
 import EuroHicpCard from "./EuroHicpCard.jsx";
 import CommodityTiles from "./CommodityTiles.jsx";
 import MacroCalendar from "./MacroCalendar.jsx";
-import AlertInbox from "./AlertInbox.jsx";
 import SourceHealth, { SourcesDown } from "./SourceHealth.jsx";
 import MacroRead from "./MacroRead.jsx";
 import SetupPanel from "./SetupPanel.jsx";
-import BottomLine from "./BottomLine.jsx";
 import ColourKey from "./ColourKey.jsx";
 import Tip from "./Tip.jsx";
-import { bottomLine } from "../../macroSummary.js";
 import { fedDoneSuggestion } from "../../macroSpeech.js";
 import { C, MONO, SERIF, card, kickerStyle, smallMono, useFs, chipBtn } from "./macroStyles.js";
 import { fmtDate, fmtStamp } from "../../macroFormat.js";
+import { localDay, useNow } from "../../useNow.js";
 
 // Card notes, shown behind the "i" next to each title.
 const NOTES = {
@@ -41,23 +38,18 @@ const NOTES = {
 };
 const REGIME = { t: "The regime (playbook, 20 Nov)", d: "An inflation shock with a credit-bust tail — 2022's energy-and-rates shock, 2000's concentration in AI, 2007's early credit cracks.",
   w: "In this template the equity low comes when bond yields peak, not when the Fed cuts: watch the 10-year and core services inflation, not rate-cut odds." };
-const localDay = ms => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
-// The cover page: conclusions first (scenarios and signals), then the policy
-// read, then the data behind it, then the news that explains the moves.
-export default function MacroTab({ m, w, canonical, onOpenTab }) {
+// Macro → Monitor: the signals and scenarios, then the policy read, then the data behind
+// them, then the news that explains the moves. The bottom line, the alerts and what it
+// means for your holdings are on Today.
+export default function MacroTab({ m, canonical, onOpenTab }) {
   const fs = useFs();
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 60 * 1000); return () => clearInterval(id); }, []);
+  const now = useNow();
   const today = localDay(now);
 
   const S = m.series;
   const yahooDown = m.health.yahoo && m.health.yahoo.ok === 0;
   const dataTo = S.ust10y?.lastDate;
-  const dueCount = m.dueDecisions(m.decisions, today).length;
-  const { series: mS, results: mR, layers: mL, paths: mP, mpt: mM, userEvents: mE, decisions: mD, dueDecisions: dueFn } = m;
-  const summary = useMemo(() => bottomLine({ S: mS, results: mR, layers: mL, paths: mP, mpt: mM, today, userEvents: mE, due: dueFn(mD, today) }),
-    [mS, mR, mL, mP, mM, today, mE, mD, dueFn]);
 
   // AI evidence reads for the signals you set: #1 from the classified Fed
   // statements; #6, #9 and #15 from their news queries.
@@ -86,8 +78,6 @@ export default function MacroTab({ m, w, canonical, onOpenTab }) {
             </div>
             <div style={{ ...smallMono(fs), marginTop: 1 }}>
               {dataTo ? `data to ${fmtDate(dataTo)}` : "no data yet"} · refreshed {fmtStamp(m.fetchedAt)} · <SourcesDown health={m.health} />
-              {m.unread > 0 && <span style={{ color: C.red }}> · {m.unread} new alert{m.unread > 1 ? "s" : ""}</span>}
-              {dueCount > 0 && <span style={{ color: C.red }}> · ⏰ {dueCount} decision{dueCount > 1 ? "s" : ""} due</span>}
               {" · "}<ColourKey />
             </div>
           </div>
@@ -98,14 +88,11 @@ export default function MacroTab({ m, w, canonical, onOpenTab }) {
             </button>
           </div>
         </div>
-        <BottomLine rows={summary} />
-        <AlertInbox m={m} today={today} />
         <MacroRead read={m.read} busy={m.readBusy} onGenerate={m.generateRead} />
       </div>
 
       {/* What to do (the board), then what is likely (the odds, whose evidence counts come from the board). */}
       <SignalsBoard results={m.results} onSetManual={m.setManual} pasted={m.pasted} setPasted={m.setPasted} now={now} today={today} suggestions={suggestions} />
-      <HoldingsImpact w={w} m={m} today={today} onOpenTab={onOpenTab} />
       <StressLayers layers={m.layers} results={m.results} />
       <SignalScorecard m={m} />
       <div style={{ ...card, padding: "12px 14px", marginBottom: 14 }}>

@@ -27,6 +27,8 @@
 //   GET    ?kind=news&t=&n=&l=&ls=&a=&x=  Google News for one name, English + home-market language, filtered to headlines naming it (30 min)
 //   GET    ?kind=filings&names=[...]  company announcements for up to 8 names, [[ticker, name, local, short, [aliases]], …]
 //                                     (api/_filings.js: SEC EDGAR, TDnet, HKEXnews, else Google News; 30 min)
+//   GET    ?kind=results&names=[...]  the latest results' direction and what the shares did, same list with the benchmark
+//                                     as a sixth item (api/_results.js: Google News + Yahoo closes; 6 h)
 //   GET    ?kind=lookup&symbol=       name and currency for a ticker (add form)
 
 import { fetchSourceDirect, fetchYahooHistory, yahooJson, get } from "./macro.js";
@@ -40,6 +42,7 @@ import { US_CEFS } from "../src/data/usCefs.js";
 import { stockHistories } from "./_phist.js";
 import { fpeHistory } from "../src/stockValuation.js";
 import { filingsFor, MAX_NAMES } from "./_filings.js";
+import { resultsFor } from "./_results.js";
 
 export const config = { maxDuration: 30 };
 
@@ -47,6 +50,16 @@ const authorised = req => !!process.env.GM_APP_KEY && req.headers?.["x-gm-key"] 
 const SYM_RE = /^[A-Za-z0-9^=.&-]{1,20}$/;
 const symbolsOf = q => [...new Set(String(q || "").split(",").map(s => s.trim()).filter(s => SYM_RE.test(s)))].slice(0, 150);
 const s80 = v => (v ? String(v).slice(0, 80) : "");
+// ?names= for filings and results: [[ticker, name, local, short, [aliases], benchmark], …]
+function namesOf(text) {
+  let raw = null;
+  try { raw = JSON.parse(String(text || "")); } catch { /* an empty list, answered by the caller */ }
+  return (Array.isArray(raw) ? raw : []).filter(Array.isArray).slice(0, MAX_NAMES).map(x => ({
+    t: String(x[0] || "").toUpperCase(), n: s80(x[1]), l: s80(x[2]), ls: s80(x[3]),
+    a: (Array.isArray(x[4]) ? x[4] : []).slice(0, 2).map(s80).filter(Boolean),
+    b: SYM_RE.test(String(x[5] || "")) ? String(x[5]) : "",
+  })).filter(p => TICKER_RE.test(p.t) && p.n);
+}
 
 async function longs(symbols, signal) {
   const out = {}, errors = {};
@@ -223,16 +236,13 @@ export default async function handler(req, res) {
       res.status(200).json(out);
       return;
     }
-    if (kind === "filings") {
-      let raw = null;
-      try { raw = JSON.parse(String(req.query.names || "")); } catch { /* answered below */ }
-      const names = (Array.isArray(raw) ? raw : []).slice(0, MAX_NAMES).map(x => Array.isArray(x) ? { t: String(x[0] || "").toUpperCase(), n: s80(x[1]), l: s80(x[2]), ls: s80(x[3]),
-        a: (Array.isArray(x[4]) ? x[4] : []).slice(0, 2).map(s80).filter(Boolean) } : {}).filter(p => TICKER_RE.test(p.t) && p.n);
+    if (kind === "filings" || kind === "results") {
+      const names = namesOf(req.query.names);
       if (!names.length) { res.status(400).json({ error: "names must be a JSON list of [ticker, name, …]" }); return; }
-      const filings = await filingsFor(names, ctl.signal);
-      const bad = Object.values(filings).filter(f => f.error || (f.note && f.note !== "not an SEC filer")).length;
-      res.setHeader("Cache-Control", bad ? "s-maxage=180" : "s-maxage=1800, stale-while-revalidate=3600");
-      res.status(200).json({ filings, at: Date.now() });
+      const out = await (kind === "filings" ? filingsFor : resultsFor)(names, ctl.signal);
+      const bad = Object.values(out).filter(f => f.error || (f.note && f.note !== "not an SEC filer")).length;
+      res.setHeader("Cache-Control", bad ? "s-maxage=180" : kind === "filings" ? "s-maxage=1800, stale-while-revalidate=3600" : "s-maxage=21600, stale-while-revalidate=43200");
+      res.status(200).json({ [kind]: out, at: Date.now() });
       return;
     }
     if (kind === "lookup") {

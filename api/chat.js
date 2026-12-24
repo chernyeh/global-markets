@@ -1,3 +1,4 @@
+/* global process */
 export const config = {
   maxDuration: 60, // extend Vercel timeout to 60 seconds
 };

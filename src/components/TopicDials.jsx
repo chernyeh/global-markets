@@ -351,13 +351,13 @@ export default function TopicDials({ dials, onChange, counts, windowHours, muted
               )}
             </div>
             <span style={{ fontFamily: MONO, fontSize: 10, color: "#aaa", letterSpacing: "0.1em", alignSelf: "start", paddingTop: 1 }}
-              title="Latest daily move in each gauge vs the previous close. A move past its threshold suggests the topic.">TAPE</span>
+              title="Latest daily move in each gauge vs the previous close, from the Macro page's data. A move past its threshold suggests the topic.">TAPE</span>
             <div style={{ display: "flex", flexWrap: "wrap", columnGap: 12, rowGap: 2, fontFamily: MONO, fontSize: 10, color: "#888" }}>
               {gaugeStatus === "idle" ? <span style={{ fontFamily: MONO, color: "#bbb" }}>loading…</span>
-                : gaugeStatus === "unavailable" ? <span style={{ fontFamily: MONO, color: "#bbb" }}>market data unavailable — coverage signals still work</span>
+                : gaugeStatus === "unavailable" ? <span style={{ fontFamily: MONO, color: "#bbb" }}>prices not loaded yet — coverage signals still work</span>
                 : gauges.map(g => (
-                  <span key={g.sym} style={{ fontFamily: MONO, whiteSpace: "nowrap", color: g.result?.triggered ? AMBER : "#888", fontWeight: g.result?.triggered ? 600 : 400 }}
-                    title={g.result ? `${g.label} ${g.result.text} — threshold ${g.upOnly ? "+" : "±"}${g.threshold}${g.unit === "bp" ? "bp" : "%"} → ${g.topics.map(labelOf).join(", ")}` : `${g.label}: no data`}>
+                  <span key={g.id} style={{ fontFamily: MONO, whiteSpace: "nowrap", color: g.result?.triggered ? AMBER : "#888", fontWeight: g.result?.triggered ? 600 : 400 }}
+                    title={g.result ? `${g.label} ${g.result.text} on ${g.result.date} — threshold ${g.upOnly ? "+" : "±"}${g.threshold}${g.unit === "bp" ? "bp" : "%"} → ${g.topics.map(labelOf).join(", ")}` : `${g.label}: no data`}>
                     {g.label} <span style={{ fontFamily: MONO, color: g.result ? undefined : "#ccc" }}>{g.result ? g.result.text : "—"}</span>
                     {g.result?.triggered && <span style={{ fontFamily: MONO, fontWeight: 400 }}> → {g.topics.map(labelOf).join(", ")}</span>}
                   </span>

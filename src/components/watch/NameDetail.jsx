@@ -1,7 +1,8 @@
 import { useState } from "react";
 import Tip from "../macro/Tip.jsx";
 import BriefRenderer from "../BriefRenderer.jsx";
-import { Dots, timeAgo } from "../helpers.jsx";
+import { Dots } from "../helpers.jsx";
+import { timeAgo } from "../../format.js";
 import { C, MONO, SERIF, kickerStyle, smallMono, chipBtn, inputStyle, useFs } from "../macro/macroStyles.js";
 import { PURPOSES, GB_SECTORS, GB_COUNTRIES } from "../../data/watchMarkets.js";
 import { isMet, levelDist, moveTo, daysSince } from "../../watchCalc.js";

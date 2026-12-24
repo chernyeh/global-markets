@@ -3,17 +3,18 @@ import BottomLine from "../macro/BottomLine.jsx";
 import AlertRow, { Dismiss } from "../macro/AlertRow.jsx";
 import ColourKey from "../macro/ColourKey.jsx";
 import Tip from "../macro/Tip.jsx";
-import { Dots, timeAgo } from "../helpers.jsx";
+import { Dots } from "../helpers.jsx";
+import { timeAgo } from "../../format.js";
 import { C, MONO, SERIF, card, kickerStyle, smallMono, chipBtn, inputStyle, useFs } from "../macro/macroStyles.js";
 import { fmtStamp } from "../../macroFormat.js";
 import { watchBottomLine } from "../../watchSummary.js";
 import { radarLine } from "../../radarSummary.js";
 import { SK, sGet } from "../../storage.js";
+import { localDay, useNow } from "../../useNow.js";
 import NamesBoard from "./NamesBoard.jsx";
 import AddName from "./AddName.jsx";
+import ResultsCheck from "./ResultsCheck.jsx";
 import { fmtDay, LANG_TAG } from "./watchFormat.js";
-
-const localDay = ms => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
 export function KeyPrompt({ state, setAppKey, title = "WATCHLIST · CONNECT TO GLOOMBERG" }) {
   const fs = useFs();
@@ -44,7 +45,7 @@ function Alerts({ w }) {
     <div style={{ borderTop: `1px solid ${C.line2}`, marginTop: 8, paddingTop: 8 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 3 }}>
         <Tip underline={false} tip={{ t: "Alerts", d: "A level fires once when the price crosses it, and again only after the price has moved 1% back and crossed again. A move of 3σ or more fires once a day. Names you mute raise none. Alerts are kept for 7 days.",
-          r: "Close with × — nothing needs a decision logged (that is for the Macro tab's ACT alerts). Telegram (from the scheduled server check, every 3 hours on weekdays) sends what you tick here." }}>
+          r: "Close with × — nothing needs a decision logged (that is for the ACT alerts on Today). Telegram (from the scheduled server check, every 3 hours on weekdays) sends what you tick here." }}>
           <span style={{ ...kickerStyle(fs), ...(w.alerts.length ? {} : { color: C.ink }) }}>ALERTS{w.alerts.length ? ` · ${w.alerts.length}` : ""}</span>
         </Tip>
         <span style={{ marginLeft: "auto", display: "flex", gap: 4, alignItems: "center" }}>
@@ -155,11 +156,10 @@ function Health({ w }) {
   );
 }
 
-export default function NamesView({ w, setAppKey }) {
+export default function NamesView({ w, results, setAppKey }) {
   const fs = useFs();
   const [adding, setAdding] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 60000); return () => clearInterval(id); }, []);
+  const now = useNow();
   const today = localDay(now);
   const rows = w.rows;
   const newsLoaded = rows.some(r => r.newsState);
@@ -199,7 +199,9 @@ export default function NamesView({ w, setAppKey }) {
 
       {adding && <AddName w={w} onClose={() => setAdding(false)} />}
 
-      <NamesBoard w={w} rows={rows} />
+      <NamesBoard w={w} rows={rows} results={results} />
+
+      <ResultsCheck w={w} feed={results} today={today} />
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(380px,100%),1fr))", gap: 14, marginBottom: 14, alignItems: "start" }}>
         <ComingUp rows={rows} today={today} />

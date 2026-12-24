@@ -1,5 +1,5 @@
 // Design tokens for the Macro tab — the app's existing palette and type
-// (see src/ui.jsx and App.jsx): Spectral for text, DM Mono for labels and
+// (see src/ui.js and App.jsx): Spectral for text, DM Mono for labels and
 // figures, red accent #c0392b, cream page, white cards with #e8e2d6 borders.
 import { useContext, useEffect, useState } from "react";
 import { FontScaleCtx } from "../../context.js";

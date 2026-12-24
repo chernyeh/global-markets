@@ -1,5 +1,5 @@
 import { C, MONO, SERIF, smallMono, useFs } from "./macroStyles.js";
-import { timeAgo } from "../helpers.jsx";
+import { timeAgo } from "../../format.js";
 
 // One alert row, the same on the Macro and Watchlist pages: severity chip ·
 // title and detail (plus anything the page adds) · when, and the controls.

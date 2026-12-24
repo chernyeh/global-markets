@@ -231,24 +231,18 @@ export function coverageSurges(windowArts, baseArts, topics = allTopics()) {
   return { surges, ready: true };
 }
 
-// One gauge's latest daily move, from { price, prevClose } served by /api/gauges.
-export function evalGauge(g, q) {
-  if (!q || typeof q.price !== "number" || typeof q.prevClose !== "number" || !q.prevClose) return null;
-  let move, text;
-  if (g.unit === "bp") {
-    // ^TNX is quoted as a yield in percent (4.35); guard against the legacy ×10 quote.
-    const scale = q.price > 20 ? 10 : 100;
-    move = (q.price - q.prevClose) * scale;
-    text = `${move >= 0 ? "+" : "−"}${Math.abs(move).toFixed(0)}bp`;
-  } else {
-    move = (q.price / q.prevClose - 1) * 100;
-    text = `${move >= 0 ? "+" : "−"}${Math.abs(move).toFixed(1)}%`;
-  }
+// One gauge's latest daily move, from the Macro page's own series (src/data/macroSeries.js),
+// so the dials and the Macro tables always agree. A move more than five days old is no news.
+const GAUGE_STALE_MS = 5 * 86400000;
+export function evalGauge(g, s, now = Date.now()) {
+  const move = s?.chg1d;
+  if (!Number.isFinite(move) || !s.lastDate || now - Date.parse(s.lastDate) > GAUGE_STALE_MS) return null;
+  const text = `${move >= 0 ? "+" : "−"}${Math.abs(move).toFixed(g.unit === "bp" ? 0 : 1)}${g.unit === "bp" ? "bp" : "%"}`;
   const triggered = g.upOnly ? move >= g.threshold : Math.abs(move) >= g.threshold;
-  return { move, text, triggered, time: q.time || null };
+  return { move, text, triggered, date: s.lastDate };
 }
-export const evalGauges = quotes =>
-  MARKET_GAUGES.map(g => ({ ...g, result: evalGauge(g, quotes?.[g.sym]) }));
+export const evalGauges = (series, now) =>
+  MARKET_GAUGES.map(g => ({ ...g, result: evalGauge(g, series?.[g.id], now) }));
 
 // Merge both signals per topic. Only topics the reader hasn't already turned up
 // are offered (a hidden topic that is surging is offered too — exactly the

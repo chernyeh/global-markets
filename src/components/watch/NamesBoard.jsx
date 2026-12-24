@@ -4,12 +4,14 @@ import Tip from "../macro/Tip.jsx";
 import { C, MONO, SERIF, card, kickerStyle, smallMono, chipBtn, inputStyle, useFs } from "../macro/macroStyles.js";
 import { PURPOSES } from "../../data/watchMarkets.js";
 import { basket } from "../../watchCalc.js";
-import { fmtPx, fmtPct, fmtX, fmtBig, fmtDay, fmtNcPct, netCashTip } from "./watchFormat.js";
+import { fmtPx, fmtPct, fmtPp, fmtX, fmtBig, fmtDay, fmtNcPct, netCashTip } from "./watchFormat.js";
 import { Chg, RangeBar } from "./watchUi.jsx";
 import NameDetail from "./NameDetail.jsx";
 import { PeRangeCell } from "./valHist.jsx";
 import { peRange } from "./valHistTip.js";
-import { timeAgo } from "../helpers.jsx";
+import { timeAgo } from "../../format.js";
+import { RED_FLAG } from "../../resultsCheck.js";
+import { VERDICT } from "./resultsFormat.js";
 
 // Columns: name · last · 1D · 1W · 1M · 3M · 6M · YTD · vs index 1M · 1Y line · 52-week position · forward P/E · P/E range · net cash · nearest level · news
 // … plus a last narrow column for the remove ×.
@@ -26,7 +28,7 @@ function layout(k) {
 }
 
 const HEAD = [
-  { k: "name", label: "NAME", tip: { t: "Name", d: "H = held in Gloomberg · ◆ has a thesis (number = conviction) · 🔕 alerts muted.", r: "Click a row for detail, news and editing." } },
+  { k: "name", label: "NAME", tip: { t: "Name", d: "H = held in Gloomberg · ◆ has a thesis (number = conviction) · R10 = good results that failed to lift the shares · 🔕 alerts muted.", r: "Click a row for detail, news and editing." } },
   { k: "last", label: "LAST", right: true, tip: { t: "Last price", d: "Latest Yahoo price in the listing's currency (London quotes converted from pence to pounds).", src: "Yahoo Finance · SECONDARY-reliable" } },
   { k: "chg1d", label: "1D", right: true, tip: { t: "1-day change", d: "Latest session against the previous close.", r: "Tinted when the move is 2.5σ or more against the name's previous 60 daily moves." } },
   { k: "chg1w", label: "1W", right: true, tip: "Change over 5 sessions." },
@@ -83,7 +85,7 @@ function levelTone(n) {
   return Math.abs(n.move) <= 5 ? C.amber : C.sub;
 }
 
-function Row({ r, fs, cols, open, onToggle, onRemove, busy }) {
+function Row({ r, res, fs, cols, open, onToggle, onRemove, busy }) {
   const q = r.q, f = r.f, n = r.nearest;
   const unusual = q?.z1d !== null && q?.z1d !== undefined && Math.abs(q.z1d) >= 2.5;
   const valTip = f ? { t: `${r.name} — valuation`, d: [
@@ -104,6 +106,8 @@ function Row({ r, fs, cols, open, onToggle, onRemove, busy }) {
         <span style={{ ...smallMono(fs), whiteSpace: "nowrap" }}>{r.ticker}</span>
         {r.hold && <Tip underline={false} tip="Held in Gloomberg"><span style={{ fontFamily: MONO, fontSize: fs(10), fontWeight: 600, color: C.green, border: `1px solid ${C.green}66`, borderRadius: 3, padding: "0 3px", lineHeight: 1.3 }}>H</span></Tip>}
         {r.thesis && <Tip underline={false} tip={`Thesis ${r.thesis.date_completed || ""}${r.thesis.conviction_score ? ` · conviction ${r.thesis.conviction_score}/10` : ""}`}><span style={{ ...smallMono(fs, C.blue), whiteSpace: "nowrap" }}>◆{r.thesis.conviction_score || ""}</span></Tip>}
+        {res && RED_FLAG(res.verdict) && <Tip underline={false} tip={{ t: `Rule 10: ${VERDICT[res.verdict].label}`, d: `Results of ${fmtDay(res.d)} read as good (${res.basis}); the shares then moved ${fmtPct(res.r.abs)}, ${fmtPp(res.r.rel)} against the index.`, r: "Good news that fails to lift the price: over-owned, or already priced in. See Results check." }}>
+          <span style={{ fontFamily: MONO, fontSize: fs(10), fontWeight: 700, color: VERDICT[res.verdict].c }}>R10</span></Tip>}
         {r.mute && <Tip underline={false} tip="Alerts muted for this name"><span style={{ fontSize: fs(10) }}>🔕</span></Tip>}
         {r.stale && <Tip underline={false} tip={`Last price ${q?.lastDate} — Yahoo has not updated this ticker for over 5 days`}><span style={{ ...smallMono(fs, C.amber), fontWeight: 700 }}>stale</span></Tip>}
       </span>
@@ -164,7 +168,7 @@ function GroupRow({ label, rows, fs, cols }) {
   );
 }
 
-export default function NamesBoard({ w, rows }) {
+export default function NamesBoard({ w, rows, results }) {
   const fs = useFs();
   const { cols, minW } = useMemo(() => layout(Math.max(1, fs(100) / 100)), [fs]);
   const [groupBy, setGroupBy] = useState("country");
@@ -256,7 +260,7 @@ export default function NamesBoard({ w, rows }) {
               {groupBy !== "none" && <GroupRow label={label} rows={rs} fs={fs} cols={cols} />}
               {rs.map(r => (
                 <Fragment key={r.ticker}>
-                  <Row r={r} fs={fs} cols={cols} open={open === r.ticker} onToggle={() => setOpen(o => (o === r.ticker ? null : r.ticker))} onRemove={remove} busy={w.busy} />
+                  <Row r={r} res={results?.byT[r.ticker]} fs={fs} cols={cols} open={open === r.ticker} onToggle={() => setOpen(o => (o === r.ticker ? null : r.ticker))} onRemove={remove} busy={w.busy} />
                   {open === r.ticker && <NameDetail r={r} w={w} onRemove={remove} />}
                 </Fragment>
               ))}

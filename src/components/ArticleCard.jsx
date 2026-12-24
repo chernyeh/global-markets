@@ -2,7 +2,8 @@ import { useContext } from "react";
 import { FontScaleCtx } from "../context.js";
 import { SECTOR_MAP, SIGNAL_META, SIGNAL_CATEGORIES } from "../data/taxonomy.js";
 import { SOURCES } from "../data/sources.js";
-import { Tag, timeAgo, Dots } from "./helpers.jsx";
+import { Tag, Dots } from "./helpers.jsx";
+import { timeAgo } from "../format.js";
 
 // `why` (optional): a short reason the story was picked, shown as a tag —
 // the Macro tab passes the playbook term or topic it matched.

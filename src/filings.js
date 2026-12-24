@@ -56,7 +56,7 @@ const WORDS = {
 };
 export const FILING_DAYS = 60;
 // The searches for one name: English, and the home language where that isn't English.
-export function searchesFor({ t, n, l, ls, a = [] }) {
+export function searchesFor({ t, n, l, ls, a = [] }, words = WORDS, days = FILING_DAYS) {
   const m = MARKETS[suffixOf(t)] || MARKETS[""];
   const quote = xs => { const u = [...new Set(xs.filter(Boolean))].slice(0, 3).map(x => `"${x.replace(/"/g, "")}"`); return u.length > 1 ? `(${u.join(" OR ")})` : u[0]; };
   const en = m.hl.startsWith("en");
@@ -64,9 +64,9 @@ export function searchesFor({ t, n, l, ls, a = [] }) {
   // name they crowd it out, so they are searched on their own.
   const initials = a.filter(x => /^[A-Z0-9&]{2,5}$/.test(x)), names = a.filter(x => !initials.includes(x));
   const english = [quote([coreName(n), ...names]), initials.length ? quote(initials) : null].filter(Boolean);
-  const out = english.map(q => ({ q: `${q} (${WORDS.en}) when:${FILING_DAYS}d`, m: en ? m : MARKETS[""], lang: "en" }));
+  const out = english.map(q => ({ q: `${q} (${words.en}) when:${days}d`, m: en ? m : MARKETS[""], lang: "en" }));
   const local = m.script ? [l, ls] : [coreName(n), ...a];
-  if (!en && local.some(Boolean)) out.push({ q: `${quote(local)} (${WORDS[m.hl] || WORDS.en}) when:${FILING_DAYS}d`, m, lang: m.hl });
+  if (!en && local.some(Boolean)) out.push({ q: `${quote(local)} (${words[m.hl] || words.en}) when:${days}d`, m, lang: m.hl });
   return out;
 }
 
@@ -156,17 +156,18 @@ const RELEASE = /london stock exchange|singapore exchange|\bsgx\b|australian sec
 // Commentary about the shares, brokers' notes and lists are news, not announcements…
 const COMMENTARY = /\?|price target|target price|\banalysts?\b|\bupgrades?\b|\bdowngrades?\b|\brating\b|outperform|overweight|[‘'“"](buy|hold|sell|add)[’'”"]|fair value|undervalued|overvalued|(dividend|stocks?) to (buy|watch)|dividend (stocks|history|yield)|should you|here['’]?s why|\bwhy\b|\bhow\b|(shares|stock|aktie|saham) (rise|rose|fall|fell|jump|slip|slide|surge|drop|hit|climb|gain|price|today)|portfolio|call transcript|options chain|what to expect|date, time|and more$|estimates?\b|目標株価|レーティング|投資判断|株価|銘柄|目標價|大行|評級|kursziel|analysten|\baktie\b|fakten zur|rumou?r/i;
 // …and neither is anything from these outlets, which rewrite or rate shares for a living.
-const FARMS = /motley fool|simply wall|kalkine|traders union|aktiencheck|aktionär|extraetf|zacks|marketbeat|smart investor|beansprout|dollarsandsense|ad hoc news|gurufocus|tracxn|insider monkey|benzinga|stockstory|tipranks|seeking alpha|investorplace|finanznachrichten|wallstreet[- ]online|boerse-online|zonebourse|moomoo|futu|stocktwits|defense world|etf daily/i;
+export const FARMS = /motley fool|simply wall|kalkine|traders union|aktiencheck|aktionär|extraetf|zacks|marketbeat|smart investor|beansprout|dollarsandsense|ad hoc news|gurufocus|tracxn|insider monkey|benzinga|stockstory|tipranks|seeking alpha|investorplace|finanznachrichten|wallstreet[- ]online|boerse-online|zonebourse|moomoo|futu|stocktwits|defense world|etf daily/i;
 // What a company does in an announcement: the words that follow its name when it is the subject.
 const ACTION = /^(announc|report|post(s|ed)?\b|declar|complet|clos(es|ed)|agree|acquir|buy(s|ing)?\b|bought|sell|sold|divest|appoint|names?\b|named|replac|rais|cuts?\b|lower|lift|hike|slash|reaffirm|warn|flags|forecasts|guid|propos|launch|issu|increas|nearly|weigh|pric(es|ed)|redeem|repurchas|start|begin|resum|delay|withdraw|wins?\b|won\b|secur|sign|enter|to\b|in talks|swing|return|book|record|logs|earn|beats?\b|miss|sets?\b|doubl|seek|plan|mull|offer|suspend|halt|q[1-4]\b|[1-4]q|h[12]\b|[12]h|9m|fy|first|second|third|fourth|full|half|nine|net\b|profit|loss|revenue|results|dividend|dpu|distribution|interim|final|special|annual|quarterly|ceo|cfo|chair|board|director|shareholders|unitholders|manager|business update|trading update|notice|update)/i;
 const SENIOR = /\b(chief|CEO|CFO|COO|CIO|chair\w*|president|director|board|head of)\b|社長|代表|董事|vorstand|directeur|consejer|direktur/i;
 const LEGAL_TAIL = /^(['’]s?|\s+|,|:|\||–|-|\([^)]*\)|\b(incorporated|inc|corporation|corp|company|co|limited|ltd|plc|ag|sa|se|nv|spa|holdings?|group|tbk|berhad|bhd|reit|trust)\b\.?)+/i;
 // Is the company the subject of the headline (at its start, or after a short "Source:" lead-in)?
-function subject(title, re, latin) {
+export function subject(title, re, latin) {
   const m = title.match(re);
   if (!m) return false;
   const lead = title.slice(0, m.index);
-  if (lead && !/^[^:|]{0,24}[:|]\s*$|^(PT|Pt)\s+$/.test(lead)) return false;
+  // "Update: X …", "PT X …", "Singapore's X …", "Chip maker X …"
+  if (lead && !/^[^:|]{0,24}[:|]\s*$|^(PT|Pt)\s+$|^[^:|,]{0,34}(['’]s|\b(bank|lender|maker|giant|telco|group|firm|company|developer|miner|retailer|carrier))\s+$/i.test(lead)) return false;
   return !latin || ACTION.test(title.slice(m.index + m[0].length).replace(LEGAL_TAIL, ""));
 }
 // "Nestlé" and "Nestle" are one name. Only Latin accents go; Japanese voicing marks stay.
@@ -182,3 +183,9 @@ export function fromSearch(it, re, lang) {
   if (!subject(title, re, lang === "en")) return null;
   return { d: new Date(it.ts).toISOString().slice(0, 10), ts: it.ts, type, title: it.title, link: it.link, lang: lang === "en" ? undefined : lang, src: outlet || "Google News", tier: release ? "RELEASE" : "PRESS" };
 }
+
+// ── Which names file anything ────────────────────────────────────────────────
+const FUND = /fund|etf/i;
+// Unit trusts and funds without an exchange listing file nothing; a London trust does.
+export const files = r => !/^0P/.test(r.ticker) && !(FUND.test(r.assetType || "") && !suffixOf(r.ticker));
+export const shortName = r => coreName(String(r.name).replace(/\s*[（(].*$/, ""));

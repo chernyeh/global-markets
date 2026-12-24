@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { mono } from "../ui.jsx";
+import { mono } from "../ui.js";
 import { SK, sSet } from "../storage.js";
 import { SOURCES } from "../data/sources.js";
 import { OPINION_CATEGORIES, OPINION_MAP } from "../data/taxonomy.js";
 import { resolveOpinion, findFreeAlternative, generateOpinionDigest, isUserAccessible } from "../opinions.js";
-import { Dots, WindowSelector, withinWindow } from "./helpers.jsx";
+import { Dots, WindowSelector } from "./helpers.jsx";
+import { withinWindow } from "../format.js";
 import ArticleCard from "./ArticleCard.jsx";
 import BriefRenderer from "./BriefRenderer.jsx";
 
