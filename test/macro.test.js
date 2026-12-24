@@ -69,6 +69,7 @@ test("holdings: a REIT leans against rising yields, and a holding with no sector
   const g = out.groups.find(k => k.id === "ust10y");
   assert.equal(g.members.length, 1);                         // only names you hold
   assert.equal(g.hurt, 1);
+  assert.equal(holdingsImpact([reit], {}, {}, "2026-07-19").holdings[0].net, "nodata");   // a feed that is down is not "steady"
 });
 
 test("BIS file: columns are found by name, with or without labels, and monthly rows are skipped", () => {

@@ -83,7 +83,7 @@ export function holdingsImpact(rows, S, results, today) {
     const drivers = x.drivers.map(d => { const st = driverStatus(S, d.id, d.s); return { ...d, ...st, effect: EFFECT[st.status] || 0 }; });
     const live = drivers.filter(d => d.status !== "na");
     const up = live.some(d => d.effect > 0), down = live.some(d => d.effect < 0);
-    const net = !live.length ? "none" : up && down ? "mixed" : up ? "helped" : down ? "hurt" : "flat";
+    const net = !drivers.length ? "none" : !live.length ? "nodata" : up && down ? "mixed" : up ? "helped" : down ? "hurt" : "flat";
     const review = r.thesis?.next_review_date && r.thesis.next_review_date < today ? r.thesis.next_review_date : null;
     // The quote's own currency: Gloomberg's tag can be the account's, not the listing's.
     const ccy = majorCurrency(r.q?.currency || r.hold.currency).ccy;
@@ -117,6 +117,6 @@ export function holdingsImpact(rows, S, results, today) {
     }).sort((a, b) => b.n - a.n);
 
   return { holdings, groups, verdict, equityN: eq.length, fx,
-    counts: { hurt: count("hurt"), helped: count("helped"), mixed: count("mixed"), flat: count("flat"), none: count("none") },
+    counts: { hurt: count("hurt"), helped: count("helped"), mixed: count("mixed"), flat: count("flat"), nodata: count("nodata"), none: count("none") },
     reviews: holdings.filter(h => h.review || h.r.deferral) };
 }

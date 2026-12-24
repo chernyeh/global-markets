@@ -15,10 +15,10 @@ import { InfoTip } from "./SeriesTable.jsx";
 const TONE = { good: C.green, bad: C.red, warn: C.amber, wait: C.ink };
 const NET = {
   hurt: { t: "▼ against", c: C.red }, helped: { t: "▲ for", c: C.green }, mixed: { t: "◆ mixed", c: C.amber },
-  flat: { t: "○ steady", c: C.mute }, none: { t: "– no driver", c: C.faint },
+  flat: { t: "○ steady", c: C.mute }, none: { t: "– no driver", c: C.faint }, nodata: { t: "– no data", c: C.faint },
 };
 const ICON = { met: "●", partial: "◐", not: "○", unset: "◇", na: "–" };
-const ORDER = { hurt: 0, mixed: 1, helped: 2, flat: 3, none: 4 };
+const ORDER = { hurt: 0, mixed: 1, helped: 2, flat: 3, nodata: 4.5, none: 4 };
 const COLS = "minmax(150px,0.8fr) minmax(170px,0.9fr) minmax(0,1.5fr) minmax(0,1.5fr)";
 const HCOLS = "minmax(150px,1fr) 82px minmax(0,1.7fr) 96px minmax(130px,0.8fr)";
 
@@ -50,7 +50,7 @@ function Group({ g, fs, narrow }) {
     <Tip underline={false} tip={{ t: `${g.label}: ${st?.label || "no data"}`, d: st?.tip, r: `Judged over 1 and 3 months. 1M ${signed(g.d1, g.unit)}, 3M ${signed(g.d3, g.unit)}.` }}>
       <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.ink }}>1M {signed(g.d1, g.unit)} · 3M {signed(g.d3, g.unit)}{" "}
         <span style={{ fontWeight: 600, whiteSpace: "nowrap", color: g.hurt && g.helped ? C.amber : g.hurt ? C.red : g.helped ? C.green : C.mute }}>
-          {g.hurt && g.helped ? `▼ ${g.hurt} ▲ ${g.helped}` : g.hurt ? "▼ against" : g.helped ? "▲ for" : "○ steady"}</span></span>
+          {g.hurt && g.helped ? `▼ ${g.hurt} ▲ ${g.helped}` : g.hurt ? "▼ against" : g.helped ? "▲ for" : g.status === "na" ? "– no data" : "○ steady"}</span></span>
     </Tip>
   );
   const who = <span style={{ fontFamily: SERIF, fontSize: fs(11.5), color: C.sub, lineHeight: 1.4 }}>{g.members.map(m => short(m.h.r)).join(", ")}</span>;
@@ -117,7 +117,7 @@ export default function HoldingsImpact({ w, m, today, onOpenTab }) {
   const { verdict: v, counts: c, groups, holdings, reviews, fx } = x;
   const eq = DECISIONS.find(d => d.id === "equity");
   const act = v.tone === "bad" ? eq.down.then : v.tone === "good" ? eq.up.then : v.tone === "warn" ? `partly met: ${v.why.replace(/ partly$/, "")}` : "no change to what you own";
-  const parts = [c.hurt && `against ${c.hurt}`, c.helped && `for ${c.helped}`, c.mixed && `mixed ${c.mixed}`, c.flat && `steady ${c.flat}`].filter(Boolean);
+  const parts = [c.hurt && `against ${c.hurt}`, c.helped && `for ${c.helped}`, c.mixed && `mixed ${c.mixed}`, c.flat && `steady ${c.flat}`, c.nodata && `no data ${c.nodata}`].filter(Boolean);
   const list = [...holdings].sort((a, b) => ORDER[a.net] - ORDER[b.net] || a.r.name.localeCompare(b.r.name));
   return (
     <div style={{ ...card, padding: "12px 14px", marginBottom: 14 }}>
