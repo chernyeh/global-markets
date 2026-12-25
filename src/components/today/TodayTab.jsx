@@ -15,11 +15,13 @@ import { EVENT_TYPES, buildCalendar, daysUntil, fmtDay } from "../../data/macroC
 import { files, shortName, typeInfo } from "../../filings.js";
 import { fmtDate, fmtStamp } from "../../macroFormat.js";
 import { rankMacroHeadlines } from "../../macroHeadlines.js";
+import { addDays } from "../../decisionDesk.js";
 import { bottomLine } from "../../macroSummary.js";
+import { titleOf } from "../../useDecisionDesk.js";
 import { useTranslated } from "../../useNameFeed.js";
 import { localDay, useNow } from "../../useNow.js";
 
-// ☼ Today, the cover: the bottom line and anything needing an answer, what it means for
+// ☼ Today → Overview, the cover: the bottom line and anything needing an answer, what it means for
 // what you hold, then results, filings, dates and headlines. Detail is one tap away.
 
 const DAY = 86400000, AHEAD_DAYS = 21, FILING_WINDOW = 7;
@@ -39,6 +41,30 @@ function NameAlerts({ w, onOpenTab }) {
       </div>
       {w.alerts.slice(0, 5).map(a => <AlertRow key={a.id} a={a} controls={<Dismiss onClick={() => w.dismiss(a.id)} />} />)}
       {w.alerts.length > 5 && <div style={{ ...smallMono(fs), marginTop: 3 }}>+ {w.alerts.length - 5} more on the Watchlist</div>}
+    </div>
+  );
+}
+
+// Open decisions in one line: how many, the pressing ones by name, and a way to set them all
+// aside. Nothing shows when nothing is waiting.
+function DecisionsLine({ d, onOpenTab }) {
+  const fs = useFs();
+  if (!d.waiting && !d.paused) return null;
+  const HIT = { risk: "below", buy: "at", sell: "above" };
+  const now = d.now.filter(x => x.kind !== "alert");   // ACT alerts are listed just below
+  const first = now.slice(0, 3).map(x => (x.hit ? `${titleOf(x)} ${HIT[x.hit.side]} your ${x.hit.label.split(" = ")[0]}` : titleOf(x)));
+  return (
+    <div style={{ borderTop: `1px solid ${C.line2}`, marginTop: 8, paddingTop: 8, display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
+      <span style={{ ...kickerStyle(fs), ...(now.length ? {} : { color: C.ink }) }}>DECISIONS{d.waiting ? ` · ${d.waiting}` : ""}</span>
+      <span style={{ fontFamily: SERIF, fontSize: fs(12), color: C.ink, flex: "1 1 260px", minWidth: 0 }}>
+        {first.length > 0 && <>{first.join(" · ")}{now.length > 3 ? ` · ${now.length - 3} more worth a look` : ""}</>}
+        {!first.length && (d.paused ? <span style={{ color: C.sub }}>set aside until {fmtDay(d.paused)}</span> : <span style={{ color: C.sub }}>nothing pressing: these can wait</span>)}
+      </span>
+      <span style={{ marginLeft: "auto", display: "flex", gap: 4 }}>
+        {d.paused ? <button onClick={d.resume} style={chipBtn(false, C.ink)}>take up now</button>
+          : <button onClick={() => d.pauseAll(addDays(d.today, 7))} title="Puts every open decision away for a week; take them up again any time" style={chipBtn(false, C.ink)}>not this week</button>}
+        <button onClick={() => onOpenTab("decisions")} style={chipBtn(false, C.ink)}>→ Decisions due</button>
+      </span>
     </div>
   );
 }
@@ -116,12 +142,11 @@ function FilingsBrief({ w, feed, onOpenTab }) {
   );
 }
 
-export default function TodayTab({ m, w, results, filings, canonical, onOpenTab }) {
+export default function TodayTab({ m, w, desk, results, filings, canonical, onOpenTab }) {
   const fs = useFs();
   const now = useNow();
   const today = localDay(now);
-  const { series: S, results: R, layers, paths, mpt, userEvents, decisions, dueDecisions } = m;
-  const due = useMemo(() => dueDecisions(decisions, today), [dueDecisions, decisions, today]);
+  const { series: S, results: R, layers, paths, mpt, userEvents } = m, due = desk.macroDue;
   const summary = useMemo(() => bottomLine({ S, results: R, layers, paths, mpt, today, userEvents, due }).filter(r => r.id !== "next"),   // the dates have their own card below
     [S, R, layers, paths, mpt, today, userEvents, due]);
   const headlines = useMemo(() => rankMacroHeadlines(canonical, { now, limit: 8 }), [canonical, now]);
@@ -141,7 +166,6 @@ export default function TodayTab({ m, w, results, filings, canonical, onOpenTab 
             <div style={{ ...smallMono(fs), marginTop: 1 }}>
               {S.ust10y?.lastDate ? `data to ${fmtDate(S.ust10y.lastDate)}` : "no data yet"} · refreshed {fmtStamp(m.fetchedAt)} · <SourcesDown health={m.health} />
               {attention > 0 && <span style={{ color: C.red }}> · {attention} new alert{attention > 1 ? "s" : ""}</span>}
-              {due.length > 0 && <span style={{ color: C.red }}> · ⏰ {due.length} decision{due.length > 1 ? "s" : ""} due</span>}
               {" · "}<ColourKey />
             </div>
           </div>
@@ -151,11 +175,12 @@ export default function TodayTab({ m, w, results, filings, canonical, onOpenTab 
           </div>
         </div>
         <BottomLine rows={summary} />
-        <AlertInbox m={m} today={today} />
+        <DecisionsLine d={desk} onOpenTab={onOpenTab} />
+        <AlertInbox m={m} today={today} onOpenTab={onOpenTab} />
         <NameAlerts w={w} onOpenTab={onOpenTab} />
       </div>
 
-      <HoldingsImpact w={w} m={m} today={today} onOpenTab={onOpenTab} />
+      <HoldingsImpact w={w} m={m} desk={desk} today={today} onOpenTab={onOpenTab} />
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(380px,100%),1fr))", gap: 14, marginBottom: 14, alignItems: "start" }}>
         <ResultsCheck w={w} feed={results} today={today} compact onOpenTab={onOpenTab} />

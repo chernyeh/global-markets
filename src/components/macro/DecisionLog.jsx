@@ -32,6 +32,9 @@ export function DecisionForm({ today, initial = "acted", onSave, onCancel, fs })
   );
 }
 
+// A decision on a name (Today → Decisions due) carries its ticker in alert_id: "n:TICKER@time".
+const tickerOf = d => /^n:([^@]+)@/.exec(d.alert_id || "")?.[1];
+
 // The decision log: open deferrals first (due ones in red), then history.
 // Repeated deferrals of the same signal are flagged — the bias guardrail.
 export default function DecisionLog({ decisions, logDecision, resolveDecision, results, today }) {
@@ -54,8 +57,9 @@ export default function DecisionLog({ decisions, logDecision, resolveDecision, r
         <span style={smallMono(fs)}>{fmtDate((d.created_at || "").slice(0, 10))}</span>
         <span style={{ fontFamily: MONO, fontSize: fs(10), fontWeight: 700, color: DECISION_COLOR[d.decision] }}>{DECISION_LABEL[d.decision]?.toUpperCase()}</span>
         <div style={{ minWidth: 0 }}>
-          <span style={{ fontFamily: SERIF, fontSize: fs(12), color: C.ink }}>{s ? `#${s.n} ${s.label}` : d.alert_id ? "alert" : "general"}</span>
+          <span style={{ fontFamily: SERIF, fontSize: fs(12), color: C.ink }}>{s ? `#${s.n} ${s.label}` : tickerOf(d) || (d.alert_id ? "alert" : "general")}</span>
           {d.status_at && <span style={smallMono(fs)}> · status then: {d.status_at}</span>}
+          {tickerOf(d) && d.value_at && <span style={smallMono(fs)}> · {d.value_at}</span>}
           {d.note && <div style={{ fontFamily: SERIF, fontSize: fs(11.5), color: C.sub }}>{d.note}</div>}
           {repeat && <div style={{ fontFamily: SERIF, fontSize: fs(11), color: C.red }}>
             ⚑ Deferred {deferCount[d.signal_id]}× — if no new fact would change the call, this is fortification, not diligence. Decide.</div>}

@@ -58,7 +58,7 @@ function Group({ g, fs, narrow }) {
   return <div style={{ display: "grid", gridTemplateColumns: COLS, gap: 10, alignItems: "baseline", padding: "4px 0", borderBottom: `1px solid ${C.line2}`, lineHeight: 1.4 }}>{name}{now}<Triggers g={g} fs={fs} />{who}</div>;
 }
 
-function Holding({ h, fs, narrow }) {
+function Holding({ h, open: state, fs, narrow }) {
   const { r } = h;
   const net = NET[h.net];
   const name = <span style={{ fontFamily: SERIF, fontSize: fs(12), fontWeight: 600, color: C.ink }}>{short(r)} <span style={{ ...smallMono(fs), fontWeight: 400 }}>{r.ticker}</span></span>;
@@ -71,8 +71,8 @@ function Holding({ h, fs, narrow }) {
     </Tip>
   );
   const px = <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.ink, whiteSpace: "nowrap" }}>1M <span style={{ color: !r.q ? C.faint : r.q.chg1m > 0 ? C.green : r.q.chg1m < 0 ? C.red : C.mute }}>{signed(r.q?.chg1m, "%")}</span></span>;
-  const open = [h.review && `review was due ${fmtDate(h.review)}`, r.deferral?.oldest && `deferred ${daysSince(r.deferral.oldest)}d`].filter(Boolean).join(" · ");
-  const flag = open ? <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.red }}>{open}</span> : r.nextResults?.date ? <span style={smallMono(fs)}>results {fmtDate(r.nextResults.date)}</span> : <span />;
+  const open = state?.waiting && [h.review && `review was due ${fmtDate(h.review)}`, r.deferral?.oldest && `deferred ${daysSince(r.deferral.oldest)}d`].filter(Boolean).join(" · ");
+  const flag = open ? <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.red }}>{open}</span> : state?.until ? <span style={smallMono(fs)}>put off to {fmtDate(state.until)}</span> : r.nextResults?.date ? <span style={smallMono(fs)}>results {fmtDate(r.nextResults.date)}</span> : <span />;
   if (narrow) return (
     <div style={{ display: "grid", gap: 1, padding: "5px 0", borderBottom: `1px solid ${C.line2}`, lineHeight: 1.4 }}>
       <span style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" }}>{name}{read}</span>
@@ -91,7 +91,7 @@ const TIP = {
   r: "These are conventional sensitivities, not measured betas, and position sizes are not sent to this app, so exposures are ranked by number of holdings, not money. A wrong or missing sector in Gloomberg gives a wrong driver: hover a holding to see what was used.",
 };
 
-export default function HoldingsImpact({ w, m, today, onOpenTab }) {
+export default function HoldingsImpact({ w, m, desk, today, onOpenTab }) {
   const fs = useFs();
   const narrow = useNarrow(860);
   const [view, setView] = useState("driver");
@@ -114,7 +114,8 @@ export default function HoldingsImpact({ w, m, today, onOpenTab }) {
   }
   if (!x.holdings.length) return null;
 
-  const { verdict: v, counts: c, groups, holdings, reviews, fx } = x;
+  const { verdict: v, counts: c, groups, holdings, fx } = x;
+  const waiting = holdings.filter(h => desk.byTicker.get(h.r.ticker)?.waiting);   // not those put off
   const eq = DECISIONS.find(d => d.id === "equity");
   const act = v.tone === "bad" ? eq.down.then : v.tone === "good" ? eq.up.then : v.tone === "warn" ? `partly met: ${v.why.replace(/ partly$/, "")}` : "no change to what you own";
   const parts = [c.hurt && `against ${c.hurt}`, c.helped && `for ${c.helped}`, c.mixed && `mixed ${c.mixed}`, c.flat && `steady ${c.flat}`, c.nodata && `no data ${c.nodata}`].filter(Boolean);
@@ -138,9 +139,10 @@ export default function HoldingsImpact({ w, m, today, onOpenTab }) {
           {c.none > 0 && ` · ${c.none} without a clear driver`}
           {fx.length > 0 && <> · 1M vs SGD: {fx.map((f, i) => <span key={f.ccy}>{i ? ", " : ""}{f.ccy} {signed(f.chg1m, "%")} ({f.n})</span>)}</>}
         </div>
-        {reviews.length > 0 && (
+        {waiting.length > 0 && (
           <div style={{ fontFamily: SERIF, fontSize: fs(12), color: C.amber, lineHeight: 1.4 }}>
-            {plural(reviews.length, "holding")} {reviews.length === 1 ? "has" : "have"} a review date that has passed or a decision still deferred. Decide those before reading further: more macro detail won't settle them.
+            {plural(waiting.length, "holding")} {waiting.length === 1 ? "has" : "have"} a review date that has passed or a decision still deferred. More macro detail won't settle {waiting.length === 1 ? "it" : "them"}:{" "}
+            <button onClick={() => onOpenTab("decisions")} style={chipBtn(false, C.ink)}>decide or put off</button>
           </div>
         )}
       </div>
@@ -157,7 +159,7 @@ export default function HoldingsImpact({ w, m, today, onOpenTab }) {
             {["HOLDING", "MACRO", "DRIVERS · 1M MOVE", "PRICE", "OPEN ITEMS"].map(h => <span key={h} style={{ fontFamily: MONO, fontSize: fs(10), fontWeight: 600, letterSpacing: "0.06em", color: C.sub }}>{h}</span>)}
           </div>
         )}
-        {list.map(h => <Holding key={h.r.ticker} h={h} fs={fs} narrow={narrow} />)}
+        {list.map(h => <Holding key={h.r.ticker} h={h} open={desk.byTicker.get(h.r.ticker)} fs={fs} narrow={narrow} />)}
       </>}
       <div style={{ ...smallMono(fs), marginTop: 6 }}>conventional sensitivities, not measured betas · ranked by number of holdings, not position size · hover for detail</div>
     </div>

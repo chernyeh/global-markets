@@ -199,7 +199,7 @@ export default function NameDetail({ r, w, onRemove }) {
           {t && <KV fs={fs} k="Thesis" v={`${fmtDayY(t.date_completed)} · conviction ${t.conviction_score ?? "—"}/10${t.quality_tier ? ` · ${t.quality_tier}` : ""}`} />}
           {t?.action_and_deadline && <KV fs={fs} k="Action" v={t.action_and_deadline.length > 60 ? `${t.action_and_deadline.slice(0, 60)}…` : t.action_and_deadline} tip={t.action_and_deadline} />}
           {t?.next_review_date && <KV fs={fs} k="Review date" v={fmtDayY(t.next_review_date)} />}
-          {r.deferral && <KV fs={fs} k="Open deferral (Gloomberg)" v={`${r.deferral.count} · oldest ${daysSince(r.deferral.oldest)}d`} tip="From Gloomberg's Hesitation Ledger — shown for reference; nothing here asks you to log a decision" />}
+          {r.deferral && <KV fs={fs} k="Open deferral (Gloomberg)" v={`${r.deferral.count} · oldest ${daysSince(r.deferral.oldest)}d`} tip="From Gloomberg's Hesitation Ledger. Decide it, or put it off, on Today → Decisions due" />}
           {t?.thesis_summary && <div style={{ fontFamily: SERIF, fontSize: fs(11.5), color: C.sub, marginTop: 5, lineHeight: 1.45 }}>{t.thesis_summary.length > 320 ? `${t.thesis_summary.slice(0, 320)}…` : t.thesis_summary}</div>}
         </div>
 

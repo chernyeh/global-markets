@@ -40,6 +40,3 @@ export function mergeServerAlerts(local = [], server = [], readServer = []) {
   }
   return out.sort((a, b) => b.at - a.at);
 }
-
-export const dueDecisions = (decisions, today = new Date().toISOString().slice(0, 10)) =>
-  (decisions || []).filter(d => d.decision === "deferred" && !d.resolved && d.due_date && d.due_date <= today);

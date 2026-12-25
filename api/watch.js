@@ -10,6 +10,7 @@
 //   POST   ?kind=restore              { snapshot, notes } put a removed row back → { item }
 //   POST   ?kind=meta                 { patches: { TICKER: {...} } } why tracked, group, local name, benchmark, mute
 //   POST   ?kind=prefs                { tgLevels, tgMoves, sigma }
+//   POST   ?kind=desk                 { desk } decisions put off or made (api/_desk.js) → { desk, errors }
 //   GET    ?kind=fhist                the watchlist's forward P/E as recorded daily by /api/alerts (gm_kv "watch_fpe")
 // Public market data (no personal data; CDN-cached):
 //   GET    ?kind=quotes&symbols=A,B   1y daily closes reduced to stats + weekly sparkline (Yahoo, 5 min)
@@ -33,6 +34,7 @@
 
 import { fetchSourceDirect, fetchYahooHistory, yahooJson, get } from "./macro.js";
 import { supabaseConfigured, kvGet } from "./_supabase.js";
+import { syncDesk } from "./_desk.js";
 import { loadCoverage, recentWatchAlerts, addItem, updateItem, removeItem, restoreItem, setMeta, setPrefs, fetchFundamentals, TICKER_RE } from "./_watchlist.js";
 import { seriesStats, longStats, mergeNews } from "../src/watchCalc.js";
 import { MARKETS, marketOf, coreName, matchTerms, termRegex, gnUrl } from "../src/data/watchMarkets.js";
@@ -285,6 +287,7 @@ export default async function handler(req, res) {
       return;
     }
     if (kind === "meta" && req.method === "POST") { res.status(200).json({ meta: await setMeta(body.patches) }); return; }
+    if (kind === "desk" && req.method === "POST") { res.status(200).json(await syncDesk(body.desk)); return; }
     if (kind === "prefs" && req.method === "POST") { res.status(200).json({ prefs: await setPrefs(body) }); return; }
     res.status(400).json({ error: `unknown request "${req.method} ${kind}"` });
   } catch (e) {

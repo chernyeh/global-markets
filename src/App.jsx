@@ -14,12 +14,14 @@ import { generateBriefUnlimited, generateWorldBriefing } from "./briefs.js";
 import { files } from "./filings.js";
 import { useMacroMonitor } from "./macroMonitor.js";
 import { useWatchMonitor } from "./watchMonitor.js";
+import { useDecisionDesk } from "./useDecisionDesk.js";
 import { useNameFeed } from "./useNameFeed.js";
 import { useNews, feedsFor } from "./useNews.js";
 import { useTopicDials } from "./useTopicDials.js";
 
 // The shell: header, tabs and the data every page shares. Each page is its own file, and
 // all but Today are downloaded the first time they are opened. src/pages.js lists them.
+const DecisionsTab = lazy(() => import("./components/today/DecisionsTab.jsx"));
 const MacroTab = lazy(() => import("./components/macro/MacroTab.jsx"));
 const RefiTab = lazy(() => import("./components/refi/RefiTab.jsx"));
 const CountriesTab = lazy(() => import("./components/countries/CountriesTab.jsx"));
@@ -48,9 +50,10 @@ export default function App() {
   const filings = useNameFeed({ kind: "filings", storeKey: SK.filings, staleMs: view === "filings" ? HOUR : 6 * HOUR, rows: rows.filter(files), active: view === "today" || view === "filings" });
   const results = useNameFeed({ kind: "results", storeKey: SK.results, staleMs: 12 * HOUR, rows: rows.filter(r => !r.skipNews), active: view === "today" || view === "names" });
 
+  const desk = useDecisionDesk({ w: watch, m: macro, view });   // what is waiting for a decision, less what you put off
+
   const [fontScale, setFontScale] = useState(1.0);
   const [synthModel, setSynthModelState] = useState(DEFAULT_SYNTH_MODEL);
-  const [screenOverdue, setScreenOverdue] = useState(false);
   const [unsaved, setUnsaved] = useState(storageProblem);
   useEffect(() => onStorageProblem(setUnsaved), []);
   useEffect(() => {
@@ -60,8 +63,6 @@ export default function App() {
       setLast(p => ({ ...(old === "radar" ? { watch: "screen" } : {}), ...(pages || {}), ...p }));
     });
   }, []);
-  // A candidate on the Watchlist Screen whose decision date has passed, from its last run.
-  useEffect(() => { sGet(SK.radarSummary).then(s => setScreenOverdue((s?.candidates || []).some(c => c.overdue))); }, [view]);
 
   const open = id => {
     if (!isView(id)) return;
@@ -83,9 +84,10 @@ export default function App() {
     return () => ro.disconnect();
   }, []);
 
-  // Badges mark what needs an answer: new alerts, and a screen decision past its date.
-  const badge = { today: macro.unread, watch: watch.alerts.length, names: watch.alerts.length };
-  const mark = id => (badge[id] > 0 ? ` (${badge[id]})` : "") + ((id === "screen" || id === "watch") && screenOverdue ? " !" : "");
+  // Badges mark what needs an answer: new alerts, open decisions (on their own page only, so
+  // the tab doesn't nag), and a screen decision past its date. What you put off isn't counted.
+  const badge = { today: macro.unread, decisions: desk.waiting, watch: watch.alerts.length, names: watch.alerts.length };
+  const mark = id => (badge[id] > 0 ? ` (${badge[id]})` : "") + ((id === "screen" || id === "watch") && desk.screenDue ? " !" : "");
   const feeds = feedsFor(view);
   const { isLoading, enriching, statusMsg, canonical } = news;
   const brief = { briefs: news.briefs, setBriefs: news.setBriefs, briefLoading: news.briefLoading, setBriefLoading: news.setBriefLoading, briefError: news.briefError, setBriefError: news.setBriefError };
@@ -94,7 +96,8 @@ export default function App() {
     cursor: "pointer", fontFamily: MONO, fontSize: 11, whiteSpace: "nowrap", transition: "all 0.15s", flexShrink: 0 });
 
   const page = {
-    today: () => <TodayTab m={macro} w={watch} results={results} filings={filings} canonical={canonical} onOpenTab={open} />,
+    today: () => <TodayTab m={macro} w={watch} results={results} filings={filings} desk={desk} canonical={canonical} onOpenTab={open} />,
+    decisions: () => <DecisionsTab d={desk} w={watch} m={macro} onOpenTab={open} />,
     macro: () => <MacroTab m={macro} canonical={canonical} onOpenTab={open} />,
     refi: () => <RefiTab m={macro} />,
     countries: () => <CountriesTab />,

@@ -11,7 +11,7 @@ const T = t => String(t || "").toUpperCase().trim();
 // thesis, this app's settings for it, prices, valuations and news.
 export function buildRows(list, quotes, fund, news, feedArts, now = Date.now()) {
   if (!list) return [];
-  const byT = new Map();
+  const byT = new Map(), day = new Date(now).toISOString().slice(0, 10);
   for (const w of list.watch || []) if (w.ticker) byT.set(T(w.ticker), { ticker: T(w.ticker), watch: w });
   for (const h of list.hold || []) {
     const k = T(h.ticker);
@@ -43,7 +43,8 @@ export function buildRows(list, quotes, fund, news, feedArts, now = Date.now()) 
       rel1m: rel("chg1m"), rel3m: rel("chg3m"), relYtd: rel("ytd"),
       newsItems: items, news: newsStats(items, now, news?.[k]?.stats), newsState: news?.[k] || null, terms,
       skipNews: NO_NEWS_TYPES.has(assetType) && !meta.q,
-      nextResults: thesis?.next_results_date ? { date: thesis.next_results_date, src: "thesis" }
+      // Your thesis's date until it has passed, then Yahoo's next one.
+      nextResults: thesis?.next_results_date && (thesis.next_results_date >= day || !(f?.earn > thesis.next_results_date)) ? { date: thesis.next_results_date, src: "thesis" }
         : f?.earn ? { date: f.earn, src: "Yahoo", est: f.earnEst } : null,
       exDiv: list.exDiv?.[k] || null, deferral: list.deferrals?.[k] || null, liquidity: list.liquidity?.[k] || null,
       stale: isStale(q, now), ccyMismatch: levels.some(l => !l.ccyOk && !l.unitsOff), unitsOff: levels.some(l => l.unitsOff),

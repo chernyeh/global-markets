@@ -2,7 +2,7 @@
 // (onOpenTab("breaking")); the tab is worked out from it.
 
 export const TABS = [
-  { id: "today",     label: "☼ Today",     views: [{ id: "today" }] },
+  { id: "today",     label: "☼ Today",     views: [{ id: "today", label: "Overview" }, { id: "decisions", label: "Decisions due" }] },
   { id: "macro",     label: "◈ Macro",     views: [{ id: "macro", label: "Monitor" }, { id: "refi", label: "Refi wall" }] },
   { id: "countries", label: "🌐 Countries", views: [{ id: "countries" }] },
   { id: "watch",     label: "◎ Watchlist", views: [{ id: "names", label: "Watchlist Names" }, { id: "screen", label: "Watchlist Screen" }, { id: "filings", label: "Filings" }] },
