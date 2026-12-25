@@ -76,7 +76,7 @@ export function triggersFor(seriesId) {
 }
 
 // rows: buildRows output · S: Macro series · results: signal results · today: YYYY-MM-DD
-// → { holdings, groups, verdict, counts, reviews, fx }
+// → { holdings, groups, verdict, counts, fx }
 export function holdingsImpact(rows, S, results, today) {
   const holdings = (rows || []).filter(r => r.hold).map(r => {
     const x = exposureOf(r);
@@ -117,6 +117,5 @@ export function holdingsImpact(rows, S, results, today) {
     }).sort((a, b) => b.n - a.n);
 
   return { holdings, groups, verdict, equityN: eq.length, fx,
-    counts: { hurt: count("hurt"), helped: count("helped"), mixed: count("mixed"), flat: count("flat"), nodata: count("nodata"), none: count("none") },
-    reviews: holdings.filter(h => h.review || h.r.deferral) };
+    counts: { hurt: count("hurt"), helped: count("helped"), mixed: count("mixed"), flat: count("flat"), nodata: count("nodata"), none: count("none") } };
 }

@@ -7,14 +7,14 @@ last used there.
 
 | Tab | Pages | What it answers |
 |---|---|---|
-| ☼ Today | — | What needs a decision: the macro bottom line and alerts, alerts on your names, what the macro moves mean for your holdings, results that failed to lift the shares, filings that could matter, the next three weeks, top macro headlines |
+| ☼ Today | Overview · Decisions due | What needs a decision: the macro bottom line and alerts, alerts on your names, what the macro moves mean for your holdings, results that failed to lift the shares, filings that could matter, the next three weeks, top macro headlines; every decision still waiting, with a way to put it off |
 | ◈ Macro | Monitor · Refi wall | Playbook triggers, stress layers, rates, inflation, central banks, calendar; who has to refinance and whether it is getting done |
 | 🌐 Countries | — | Country, Asia-listed and London-listed funds |
 | ◎ Watchlist | Watchlist Names · Watchlist Screen · Filings | Your names, the 1,200-stock screen, company announcements |
 | 📰 News | Breaking · Intel · Opinions · Markets | Headlines and briefs |
 
-The tabs are listed in `src/pages.js`. A number on a tab counts alerts you haven't dealt with; a red **!** means the
-Watchlist Screen has a decision overdue. Each page's code downloads when it is first opened.
+The tabs are listed in `src/pages.js`. A number on a tab counts alerts you haven't dealt with; the number on Decisions due
+counts decisions waiting, less those you put off; a **!** means the Watchlist Screen has a decision overdue. Each page's code downloads when it is first opened.
 
 **Working on the code** — `npm run dev` starts it on your machine, `npm run lint` and `npm test` check it (tests are in
 `test/`, one file per area, with invented company names), `npm run build` makes the site. The same three checks run on
@@ -31,6 +31,45 @@ every pull request (`.github/workflows/checks.yml`); merging to `main` deploys.
 downloads that can be fetched again (headlines, prices, valuations, briefs) are in its database (IndexedDB), which has
 room for hundreds of megabytes. A save that fails shows a red strip under the header. *Clear cache* empties the
 downloads and keeps your settings.
+
+## Decisions due (Today → Decisions due)
+
+Everything waiting for an answer, one line per name, with two buttons: **decide** and **not now**. Putting something off is
+a normal answer: nothing in the app asks about it until its date.
+
+**What is on the list** (`src/decisionsDue.js`)
+
+| Source | On the list when |
+|---|---|
+| Theses (Gloomberg) | the review date has come |
+| Deferrals (Gloomberg) | still open; Gloomberg logs one for every WATCH note, so they share a line with the review |
+| Macro deferrals | the date you set has come |
+| ACT alerts | not answered and not dismissed |
+| Watchlist Screen | a candidate past its decide-by date (answered on the Screen itself) |
+
+**Order** — *Worth a look now*: the price is at a level you set (a stop or invalidation, an exit or target on something you
+hold; an entry, Munger or alert price on any name), a date you set for a macro call has come, or an ACT alert is open. A
+level you already declined in Gloomberg, with a reason, doesn't count again. *Can wait*: everything else, what you hold
+first, then names that pass your reward-to-risk bar, then the longest waiting. Six of each are shown until you ask for all.
+
+**Putting off** — one line, to a week, a month, the day after its next results or any date, with a reason if you want one;
+or the whole list ("not this week" on Today does the same). Until then it leaves the list, the count, the Today line, the
+note on *What it means for my holdings* and the daily Telegram reminder. One exception: a name you hold comes back early
+if its price crosses a stop or invalidation level it had not crossed when you put it off. New alerts still arrive. The line
+shows how often it has been put off.
+
+**Deciding** — *acted* or *no action*, a note, and a date to look again (next results if near, else three months; you can
+pick none). It goes into the decision log. For a name, its open deferrals are also closed in Gloomberg with your note, as
+Gloomberg's own Resolve does; undo reopens them and takes the log entry out. Theses are never changed: a line also comes
+back when Gloomberg has a new review date or a new deferral.
+
+**What waiting has cost** — the median price move since the oldest open "didn't buy" or "didn't add" on each name, against
+its index over the same days. Equal weights, price only; the index on past days is read off weekly closes. Reward to risk
+is Gloomberg's formula at the live price, against 2:1 for tier A, 4:1 for tier C and 3:1 otherwise.
+
+**Where it is kept** — in this browser at once, then behind the app key in `gm_kv` (`decision_desk`, `api/_desk.js`), so
+your phone and computer agree; where both changed the same line, the later change wins. Without a connection it waits
+and is sent when the list next loads.
 
 ## Refi wall (Macro → Refi wall)
 
@@ -635,8 +674,8 @@ and 2y/10y for US prints, Bund 10y for euro prints): good news that fails to lif
 (signal 17); bad news that does not hurt is noted as a bottom-type marker.
 
 **Decision log** — on any ACT or WATCH alert, log acted / deferred (review date and what you are waiting
-for, required) / no action. Open deferrals show in the inbox; due ones get a banner and a Telegram
-reminder; a signal deferred twice is flagged.
+for, required) / no action. The log is on Today → Decisions due, where a deferral appears on its
+review date (with a Telegram reminder, unless you put it off); a signal deferred twice is flagged.
 
 Registry: `src/data/macroSeries.js` (indicators), `src/data/macroSignals.js` (signals, scenarios),
 `src/data/macroCalendar.js` (meetings and catalysts), `src/data/macroInflation.js` (breadth items, print rows),

@@ -17,7 +17,7 @@ import { updateAlerts, emptyAlertState, unreadCount, isOutage } from "./macroAle
 import { SCENARIOS } from "./data/macroSignals.js";
 import { collectSpeechItems, officialText, pickForClassification, classifyItems, mergeSpeechStore, speechAlerts, evidenceSuggestions } from "./macroSpeech.js";
 import { buildMacroDigest, MACRO_READ_SYSTEM } from "./macroRead.js";
-import { getAppKey, storeAppKey, storeApi, mergeServerAlerts, dueDecisions } from "./macroSync.js";
+import { getAppKey, storeAppKey, storeApi, mergeServerAlerts } from "./macroSync.js";
 import { callClaude, MODEL_CLASSIFY, MODEL_SYNTHESIZE, SYNTH_MODELS, getSynthModel } from "./api.js";
 
 export const REFRESH_MS = 10 * 60 * 1000;
@@ -376,6 +376,6 @@ export function useMacroMonitor() {
     speech, speechBusy, runSpeech,
     read, readBusy, generateRead,
     appKey, setAppKey, sync, syncAll, telegram,
-    decisions, logDecision, resolveDecision, dueDecisions,
+    decisions, logDecision, resolveDecision,
   };
 }

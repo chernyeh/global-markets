@@ -58,7 +58,7 @@ export function bottomLine({ S, results, layers = null, paths, mpt = null, today
       : [board.closest.length && `partly met: ${board.closest.map(c => c.sig.short).join(", ")}`,
         board.due.length && `${board.due.length} your call${board.due.length > 1 ? "s" : ""}${nextCall?.due ? ` (next: ${nextCall.due.label}, ${nextCall.sig.short})` : ""}`,
         !board.closest.length && !board.due.length && "no trigger met"].filter(Boolean).join(" · "),
-    extra: due.length ? `⏰ ${due.length} deferred decision${due.length > 1 ? "s" : ""} due — review in Alerts` : null,
+    extra: due.length ? `⏰ ${due.length} deferred decision${due.length > 1 ? "s" : ""} due: see Decisions due` : null,
     tip: met.length
       ? { t: "What the met triggers say to do", d: met.map(s => `${s.label}: ${firstSentence(s.action)}.`).join(" "), r: "Each has a \"no action unless\" guard on the board — check it before acting, then log the decision on the alert." }
       : { t: "Triggers, not forecasts", d: "Each board row is a condition the playbook names in advance, with the action to take and a \"no action unless\" guard against acting on one print.",

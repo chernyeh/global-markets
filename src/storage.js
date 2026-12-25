@@ -29,6 +29,7 @@ export const SK = {
   macroSyncAt: "gm_macro_syncat_v1",
   macroDecisions: "gm_macro_decisions_v1",
   macroServerRead: "gm_macro_srvread_v1",
+  decisionDesk: "gm_decision_desk_v1",   // decisions put off or made (src/useDecisionDesk.js)
   // Watchlist names board (src/watchMonitor.js)
   watchList:      "gm_watch_list_v1",
   watchQuotes:    "gm_watch_quotes_v1",

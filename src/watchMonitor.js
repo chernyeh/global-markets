@@ -139,7 +139,9 @@ export function useWatchMonitor({ appKey, active, articles, S }) {
 
   const symbolsFor = useCallback(l => {
     const rows = buildRows(l, {}, {}, {}, []);
-    return [...new Set([...rows.map(r => r.ticker), ...rows.map(r => r.benchSym).filter(Boolean)])].sort();
+    // Decisions due also needs a price for names with an open review or deferral that are on neither list.
+    const waiting = [...Object.keys(l.deferrals || {}), ...Object.values(l.theses || {}).filter(t => t.next_review_date).map(t => T(t.ticker))];
+    return [...new Set([...rows.map(r => r.ticker), ...rows.map(r => r.benchSym).filter(Boolean), ...waiting])].sort();
   }, []);
 
   const loadQuotes = useCallback(async (l = listRef.current) => {
@@ -406,7 +408,7 @@ export function useWatchMonitor({ appKey, active, articles, S }) {
   return {
     ready, list, listErr, listAt, rows, quotes, quotesMeta, fundMeta, news, newsBusy, busy, bsLoaded: Object.keys(bs).length,
     alerts: allAlerts, unread: allAlerts.length, dismiss,
-    addName, updateName, removeName, undo, undoRemove, removed, restoreName, forgetRemoved, setPrefs, refreshAll,
+    addName, updateName, removeName, undo, undoRemove, removed, restoreName, forgetRemoved, setPrefs, refreshAll, reload: loadList,
     prefs: { ...DEFAULT_PREFS, ...(list?.prefs || {}) },
   };
 }

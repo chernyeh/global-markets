@@ -25,6 +25,7 @@ import { evaluateLayers } from "../src/macroLayers.js";
 import { updateAlerts, SEV_RANK } from "../src/macroAlerts.js";
 import { parseRss } from "../src/macroSpeech.js";
 import { loadCoverage } from "./_watchlist.js";
+import { isQuiet } from "../src/decisionDesk.js";
 import { buildRows } from "../src/watchRows.js";
 import { seriesStats, evaluateWatchAlerts, pushable } from "../src/watchCalc.js";
 import { fetchFundamentals } from "./_watchlist.js";
@@ -150,12 +151,14 @@ export default async function handler(req, res) {
     const extra = await officialAlerts(seen, ctl.signal, now, !prev);
     state.seenOfficial = [...seen].slice(-100);
 
-    // Deferred decisions that are due: one reminder a day (the day is carried
+    // Deferred decisions that are due: one reminder a day, none for those put off on Decisions
+    // due (the day is carried
     // forward explicitly — updateAlerts only returns its own fields).
     state.dueNotified = prev?.dueNotified || null;
     if (state.dueNotified !== today()) {
       try {
-        const due = (await listDecisions(365)).filter(d => d.decision === "deferred" && !d.resolved && d.due_date && d.due_date <= today());
+        const desk = (await kvGet("decision_desk"))?.value;
+        const due = (await listDecisions(365)).filter(d => d.decision === "deferred" && !d.resolved && d.due_date && d.due_date <= today() && !isQuiet(desk, `m:${d.id}`, today()));
         if (due.length) {
           extra.push({ kind: "decision", ref: "due", sev: "watch",
             title: `${due.length} deferred decision${due.length > 1 ? "s are" : " is"} due`,
