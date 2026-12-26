@@ -8,6 +8,7 @@ import { releaseOutcomes } from "../src/macroRule10.js";
 import { MACRO_EVENTS, releaseKey } from "../src/data/macroCalendar.js";
 import { SIGNAL_MAP } from "../src/data/macroSignals.js";
 import { holdingsImpact, exposureOf } from "../src/holdingExposure.js";
+import { holdingWeights } from "../src/watchCalc.js";
 import { deflateRawSync } from "node:zlib";
 import { parseBisCsv, parseBisWide, unzipFirst } from "../api/macro.js";
 
@@ -72,6 +73,25 @@ test("holdings: a REIT leans against rising yields, and a holding with no sector
   assert.equal(g.members.length, 1);                         // only names you hold
   assert.equal(g.hurt, 1);
   assert.equal(holdingsImpact([reit], {}, {}, "2026-07-19").holdings[0].net, "nodata");   // a feed that is down is not "steady"
+});
+
+test("holdings: exposures rank by the money behind them, and only shares are worked out", () => {
+  const day = (d, t, v) => ({ snapshot_date: d, ticker: t, value_sgd: v });
+  const w = holdingWeights([day("2026-12-26", "MOCK1.SI", "300"), day("2026-12-26", "1111.T", 600), day("2026-12-26", "1111.T", 100), day("2026-12-26", "SOLD", 5000), day("2026-12-25", "MOCK1.SI", 9)], ["MOCK1.SI", "1111.T", "NEW"]);
+  assert.deepEqual(w, { date: "2026-12-26", pct: { "MOCK1.SI": 30, "1111.T": 70 } });   // the latest day, both lots of 1111.T, nothing already sold
+  assert.equal(holdingWeights([], ["X"]), null);
+
+  const reit = (t, weight, cap) => ({ ticker: t, name: `Harbour REIT ${t}`, assetType: "REIT", sector: "Real Estate", hold: { weight, currency: "SGD" }, thesis: cap ? { suggested_max_weight_pct: cap } : null });
+  const maker = { ticker: "1111.T", name: "Kita Electronics", sector: "Industrials", hold: { weight: 80, currency: "JPY" } };
+  const S = { ust10y: series(200, i => 4 + i * 0.01, { chg: "bp", unit: "%", label: "UST 10y" }) };
+  const x = holdingsImpact([reit("MOCK1.SI", 5), reit("MOCK2.SI", 15, 10), maker], S, {}, "2026-12-26");
+  assert.equal(x.groups[0].id, "usdjpy");                                    // one holding, but 80% of the money
+  const ten = x.groups.find(g => g.id === "ust10y");
+  assert.deepEqual([ten.weight, ten.hurtW, ten.members[0].h.r.ticker], [20, 20, "MOCK2.SI"]);
+  assert.deepEqual([x.weights.hurt, x.counts.hurt, x.fx[0].weight], [20, 2, 80]);
+  assert.deepEqual(x.size.over.map(h => h.r.ticker), ["MOCK2.SI"]);          // 15% against the 10% most in its thesis
+  const bare = holdingsImpact([reit("MOCK1.SI"), maker].map(r => ({ ...r, hold: {} })), S, {}, "2026-12-26");
+  assert.deepEqual([bare.size, bare.weights.hurt, bare.counts.hurt], [null, null, 1]);   // no snapshot: back to counting
 });
 
 test("BIS file: columns are found by name, with or without labels, and monthly rows are skipped", () => {

@@ -43,6 +43,7 @@ import { discHistory, peHistory } from "../src/valuation.js";
 import { US_CEFS } from "../src/data/usCefs.js";
 import { stockHistories } from "./_phist.js";
 import { fpeHistory } from "../src/stockValuation.js";
+import { isPageTitle } from "../src/headlineJunk.js";
 import { filingsFor, MAX_NAMES } from "./_filings.js";
 import { resultsFor } from "./_results.js";
 
@@ -192,7 +193,7 @@ async function news(p, signal) {
       let xml;
       try { xml = await read(q.url); } catch { await new Promise(r => setTimeout(r, 1500)); xml = await read(q.url); }
       const raw = parseRss(xml);
-      const kept = raw.filter(it => !re || re.test(it.title)).sort((a, b) => b.ts - a.ts);
+      const kept = raw.filter(it => (!re || re.test(it.title)) && !isPageTitle(it.title, { outlets: [it.outlet] })).sort((a, b) => b.ts - a.ts);
       const now = Date.now();
       const D = 86400000;
       counts.n24 += kept.filter(it => now - it.ts <= D).length;

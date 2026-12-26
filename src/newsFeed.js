@@ -3,6 +3,7 @@
 import { SOURCES, worldSourceBonus } from "./data/sources.js";
 import { callClaude, MODEL_CLASSIFY } from "./api.js";
 import { classifyMicro, stripOutletSuffix } from "./utils.js";
+import { isJunkHeadline } from "./headlineJunk.js";
 import { worldTopicScore } from "./topicDials.js";
 
 // Topic weight comes from the TOPICS registry as adjusted by the reader's Focus
@@ -22,7 +23,10 @@ export function parseFeed(text, source) {
     const xml = new DOMParser().parseFromString(text, "text/xml");
     const items = Array.from(xml.querySelectorAll("item"));
     if (!items.length) return [];
-    return items.slice(0, source.limit || 10).map(item => {
+    const out = [], limit = source.limit || 10;
+    // Pages and spam don't count towards the feed's limit: the next story takes the place.
+    for (const item of items) {
+      if (out.length >= limit) break;
       const g = t => item.querySelector(t)?.textContent?.trim() || "";
       let title = g("title").replace(/<!\[CDATA\[|\]\]>/g,"").trim();
       title = title.replace(/\s*[-–]\s*\d{8}\s*[-–].*$/,"").trim();
@@ -32,34 +36,14 @@ export function parseFeed(text, source) {
       // and domain. See stripOutletSuffix in utils.js.
       const srcEl = item.querySelector("source");
       const isGoogleNews = (source.url || "").startsWith("https://news.google.com/");
-      title = stripOutletSuffix(title, isGoogleNews
+      const outlet = isGoogleNews
         ? { outlets: [srcEl?.textContent?.trim()], urls: [srcEl?.getAttribute("url") || ""] }
-        : { outlets: [source.name, srcEl?.textContent?.trim()], urls: [source.url, srcEl?.getAttribute("url") || ""] });
-      if (!title) return null;
-      const JUNK_PATTERNS = [
-        /\b(award[s]?|recogni[sz]|certif|named one of|best place|top \d+ company|proud to announce|thrilled to|excited to|sponsorship|celebrate[s]?|anniversary)\b/i,
-        /\b(why i (bought|sold|own|like)|my top pick|portfolio update|buy the dip|passive income|monthly dividend|drip investing|high yield|income investor|deep dive into|a closer look at|dividend king|dividend aristocrat)\b/i,
-        /\b(footballer|scored? \d+ goals?|league table|match(day| report| result)|world cup final|copa (america|libertadores|sudamericana)|AFCON|UEFA|Champions League|Europa League|semi.?final|quarter.?final|grand prix|Formula [1E])\b/i,
-        /please complete.*verif/i,
-        /tehrantimes pdf/i,
-        /verif.*to continue/i,
-        /access denied/i,
-        /just a moment/i,
-        /checking your browser/i,
-        /ddos protection/i,
-        /cloudflare/i,
-        /enable javascript/i,
-        /why do i have to complete a captcha/i,
-        // Section / landing pages and SEO market-research spam that leak through
-        // broad Google News queries (not real articles):
-        /latest .{0,40}news\s*(&|and|＆|–|-)\s*headlines/i,
-        /^(opinions?|editorials?)\s*,\s*(editorials?|op-?eds?|commentary)/i,
-        /\bmarket\s+(size|share)\b.{0,50}(forecast|outlook|20\d\d)/i,
-      ];
-      if (JUNK_PATTERNS.some(p => p.test(title))) return null;
+        : { outlets: [source.name, srcEl?.textContent?.trim()], urls: [source.url, srcEl?.getAttribute("url") || ""] };
+      title = stripOutletSuffix(title, outlet);
+      if (!title || isJunkHeadline(title, outlet)) continue;
       const authorEl = item.getElementsByTagName("dc:creator")[0] || item.querySelector("author") || item.querySelector("creator");
       const author = (authorEl?.textContent || "").replace(/<!\[CDATA\[|\]\]>/g,"").replace(/<[^>]+>/g,"").replace(/^\s*by\s+/i,"").trim().slice(0,80);
-      return {
+      out.push({
         id: btoa(encodeURIComponent(title.slice(0,60))).replace(/[^a-zA-Z0-9]/g,"").slice(0,20),
         title,
         description: g("description").replace(/<[^>]+>/g,"").replace(/<!\[CDATA\[|\]\]>/g,"").trim().slice(0,260),
@@ -71,8 +55,9 @@ export function parseFeed(text, source) {
         fetchedAt: Date.now(),
         translatedTitle: null, insight: null, sector: null, signal: null, signalCategory: null, weaknessContext: false, duplicateOf: null, isMicro: classifyMicro(title),
         isOpinion: null, opinionCategory: null,
-      };
-    }).filter(Boolean);
+      });
+    }
+    return out;
   } catch(e) {
     console.warn("parseFeed error:", source.id, e.message);
     return [];

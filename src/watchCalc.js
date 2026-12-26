@@ -91,6 +91,20 @@ export const isStale = (q, now = Date.now()) => !!q?.lastDate && daysSince(q.las
 // risk = at or below, and worse than a buy level.
 const sameCcy = (a, b) => !a || !b || majorCurrency(a).ccy === majorCurrency(b).ccy;
 
+// Each held name's share of the money invested, from Gloomberg's daily snapshot (its own
+// prices and exchange rates, in SGD; cash left out). rows: newest day first · tickers: held now.
+// → { date, pct: { TICKER: % } } — shares only, so no amount leaves the server — or null.
+export function holdingWeights(rows, tickers) {
+  const date = rows?.[0]?.snapshot_date, held = new Set(tickers), sgd = {};
+  let total = 0;
+  for (const r of rows || []) {
+    const k = String(r.ticker || "").toUpperCase(), v = Number(r.value_sgd);
+    if (r.snapshot_date !== date || !held.has(k) || !(v > 0)) continue;
+    sgd[k] = (sgd[k] || 0) + v; total += v;
+  }
+  return total ? { date, pct: Object.fromEntries(Object.entries(sgd).map(([k, v]) => [k, Math.round(v / total * 1000) / 10])) } : null;
+}
+
 // A level more than 20× away from the price is almost certainly in the wrong
 // unit (pence vs pounds, or a stale split): shown, flagged, never alerted.
 export function levelsFor({ watch, hold, thesis }, quoteCcy, price = null) {
