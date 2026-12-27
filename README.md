@@ -470,6 +470,14 @@ Fetch: `GET /api/watch?kind=filings&names=[[ticker, name, local, short, [aliases
 market data, cached 30 min; `api/_filings.js`). Parsing and wording: `src/filings.js`. View:
 `src/components/FilingsNames.jsx`; results are kept in the browser and re-read when over an hour old.
 
+## What counts as a headline
+
+`src/headlineJunk.js` keeps out what the feeds list as stories but aren't: section and front pages ("Bloomberg Europe",
+"Reuters | Breaking International News & Views"), quote, index and author pages, log-in walls, and spam such as daily gold-price
+posts. A title is a page when nothing is left of it after the outlet's own name and words like "news", "markets" and "latest"
+are taken away, so a short real headline ("Economics of AI") stays. The check runs before a feed's item limit, so the next real
+story takes the slot. News on your names uses the page half of it, so pages no longer count towards "unusual news flow".
+
 ## Keeping within Vercel's Hobby usage limits
 
 The app was paused once (December 2026) for exceeding a Hobby-plan usage limit. What keeps function use down:
@@ -581,12 +589,15 @@ rebalanced daily, 100 at the start of the window — with BIZD, BIZD ÷ S&P and 
 Claims (`IC4WSA`), average hourly earnings (`CES0500000003`) and the Fed's broad dollar (`DTWEXBGS`) come from FRED;
 airline fares, electricity and gasoline CPI from BLS. No new keys.
 
-**What it means for my holdings** — a card under the triggers board (app key needed) that maps each holding to the
+**What it means for my holdings** — a card on Today (app key needed) that maps each holding to the
 market driver it depends on: the 10-year yield and credit spreads for REITs, USD/JPY for Japanese exporters, Brent for
 energy, the SOX for chips, and so on,
 by its sector, country and asset type in Gloomberg (`src/holdingExposure.js`). For each driver it shows the 1- and
 3-month move, whether that helps or hurts the holdings under it, and the playbook triggers that move the same driver.
-*By holding* turns the same facts round. It counts holdings, not money: `/api/watch` deliberately sends no quantities.
+*By holding* turns the same facts round. Exposures are ranked by the share of invested money behind them. The weights come
+from Gloomberg's latest daily snapshot (`holding_snapshots`, in SGD, cash left out) and are worked out on the server, so only
+percentages reach the browser, never quantities or amounts. The card also shows how concentrated the holdings are, and flags
+a position above the `suggested_max_weight_pct` in its thesis. Without a snapshot it goes back to counting holdings.
 A holding with no sector or type in Gloomberg shows as having no clear driver. The mapping is this app's own assumption,
 not a measured beta. Card: `components/macro/HoldingsImpact.jsx`.
 

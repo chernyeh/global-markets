@@ -9,6 +9,7 @@
 //                       user, reason/notes changes timestamped and logged)
 //   watchlist_notes_log write (a row per reason/notes change, as Gloomberg does)
 //   holdings            read only (ticker, labels, target/stop — no quantities or costs)
+//   holding_snapshots   read only (the latest day's values, turned into % weights here; only the % is sent on)
 //   theses              read only (latest per ticker: levels, dates, summary)
 //   deferred_decisions  read (open deferrals per ticker); a decision made on Decisions due
 //                       closes them, as Gloomberg's own Resolve does (api/_desk.js)
@@ -19,7 +20,7 @@
 
 import { sb, kvGet, kvSet } from "./_supabase.js";
 import { relayJson } from "./_relay.js";
-import { DEFAULT_PREFS } from "../src/watchCalc.js";
+import { DEFAULT_PREFS, holdingWeights } from "../src/watchCalc.js";
 import { EMPTY_DESK } from "../src/decisionDesk.js";
 import { PURPOSES, majorCurrency } from "../src/data/watchMarkets.js";
 
@@ -48,7 +49,7 @@ export async function gbUserId() {
 const THESIS_COLS = ["ticker", "company_name", "conviction_score", "date_completed", "price_currency", "price_at_analysis", "munger_price",
   "entry_price", "entry_price_currency", "exit_price", "prob_weighted_value", "bear_price", "base_price", "bull_price",
   "invalidation_trigger_price", "invalidation_trigger_note", "next_results_date", "next_review_date", "action_verb", "action_and_deadline",
-  "thesis_summary", "conviction_up_trigger", "conviction_down_trigger", "hurdle_payoff", "dividends_to_horizon", "anchor_multiple", "anchor_multiple_basis", "anchor_multiple_period", "reward_to_risk_ratio", "quality_tier", "updated_at"].join(",");
+  "thesis_summary", "conviction_up_trigger", "conviction_down_trigger", "hurdle_payoff", "dividends_to_horizon", "suggested_max_weight_pct", "anchor_multiple", "anchor_multiple_basis", "anchor_multiple_period", "reward_to_risk_ratio", "quality_tier", "updated_at"].join(",");
 const WATCH_COLS = "id,ticker,name,sector,country,asset_type,reason_added,notes,alert_price,buy_trigger,added_date,conviction_score,updated_at,reason_updated_at,notes_updated_at";
 
 // ─── Read everything the board needs in one go ───────────────────────────────
@@ -56,17 +57,20 @@ export async function loadCoverage() {
   const uid = await gbUserId();
   const u = `user_id=eq.${enc(uid)}`;
   const today = new Date().toISOString().slice(0, 10);
-  const [watch, holdRaw, thesesRaw, defer, divs, metaRec, prefsRec, deskRec] = await Promise.all([
+  const [watch, holdRaw, thesesRaw, defer, divs, snaps, metaRec, prefsRec, deskRec] = await Promise.all([
     sb(`watchlist?${u}&select=${WATCH_COLS}&order=ticker`),
     sb(`holdings?${u}&select=id,ticker,name,sector,country,asset_type,category,currency,target_price,stop_loss,conviction_score,quantity`),
     sb(`theses?${u}&select=${THESIS_COLS}&order=date_completed.desc.nullslast,updated_at.desc`),
     sb(`deferred_decisions?${u}&resolved=eq.false&select=id,ticker,defer_date,decision_type,price_at_defer,currency,reason,trigger_kind,declined_trigger&order=defer_date`).catch(() => []),
     sb(`dividend_data?${u}&ex_date=gte.${today}&select=ticker,ex_date,payment_date,amount,currency&order=ex_date`).catch(() => []),
+    sb(`holding_snapshots?${u}&select=snapshot_date,ticker,value_sgd&order=snapshot_date.desc&limit=300`).catch(() => []),
     kvGet("watch_meta"), kvGet("watch_prefs"), kvGet("decision_desk"),
   ]);
   // Holdings: positions still held, without quantities or costs.
   const hold = (holdRaw || []).filter(h => h.ticker && !(Number(h.quantity) <= 0))
     .map(h => Object.fromEntries(Object.entries(h).filter(([k]) => k !== "quantity")));
+  const weights = holdingWeights(snaps, hold.map(h => String(h.ticker).toUpperCase()));
+  for (const h of hold) h.weight = weights?.pct[String(h.ticker).toUpperCase()] ?? null;
   // Latest thesis per ticker (rows arrive newest first); long text trimmed.
   const theses = {};
   for (const t of thesesRaw || []) {
@@ -96,7 +100,7 @@ export async function loadCoverage() {
     } catch { /* optional */ }
   }
   return {
-    watch: watch || [], hold, theses, deferrals, exDiv, liquidity,
+    watch: watch || [], hold, weightsAt: weights?.date || null, theses, deferrals, exDiv, liquidity,
     meta: metaRec?.value?.t || {}, prefs: { ...DEFAULT_PREFS, ...(prefsRec?.value || {}) }, desk: deskRec?.value || EMPTY_DESK,
   };
 }
