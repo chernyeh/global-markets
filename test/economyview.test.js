@@ -121,6 +121,13 @@ test("a feed that is down leaves its row out, or says so, and never stops the ca
   }
 });
 
+test("any one feed missing, empty or a single reading long never stops the card", () => {
+  for (const id of Object.keys(december)) for (const s of [undefined, { points: [] }, S1(december[id].points.slice(-1))]) {
+    const v = view({ ...december, [id]: s }), said = JSON.stringify([v.headline, v.captions, v.rows.map(r => [r.priced, r.why, r.lines]), v.settle]);
+    assert.ok(!/undefined|NaN|Infinity/.test(said), `${id}: ${said}`);
+  }
+});
+
 // ── The three pages together ──
 const NAMES = { groups: [
   { id: "banks", names: [{ name: "Mock Bank", moves: { m1: { act: -3.2 } } }], moves: { m1: { act: -3.2, imp: -7.1 } } },

@@ -148,6 +148,16 @@ test("missing data drops a line, never the page", () => {
   assert.ok(v.rows.every(r => r.lines.every(l => l[1] && !/undefined|NaN|null/.test(l[1]))), JSON.stringify(v.rows.map(r => r.lines)));
 });
 
+test("any one feed missing, empty or a single reading long never stops the page", () => {
+  const W = world();
+  for (const id of Object.keys(W)) for (const s of [undefined, { points: [] }, S1(W[id].points.slice(-1))]) {
+    const v = view({ [id]: s }), said = JSON.stringify([v.headline, v.captions, v.rows.map(r => [r.priced, r.why, r.lines]), v.settle, v.detail]);
+    assert.ok(!/undefined|NaN|Infinity/.test(said), `${id}: ${said}`);
+  }
+  assert.equal(row(view(), "ten").lines.find(l => l[0] === "Implies")[1], "4.1% for the Fed plus 0.9% for risk (Fed Board model, 18 Dec)");
+  assert.equal(row(view({ tp10y: undefined }), "ten").lines.find(l => l[0] === "Implies")[1], "4.1% for the Fed (Fed Board model, 18 Dec)");
+});
+
 test("a quiet market is called quiet, and the caption points to where the move was", () => {
   const r = (id, v, h) => ({ id, v, ...sizeOf(id, h, v) });
   const all = { m1: [r("gold", 1, "m1"), r("dxy", 0.5, "m1")], m3: [r("gold", -20, "m3")], m6: [r("gold", 1, "m6")] };

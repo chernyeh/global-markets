@@ -236,7 +236,7 @@ function tenRow(S, path, today) {
       : a < 0.2 ? "The 10-year already agrees with the Fed's own path." : `If the Fed is right, the 10-year is ${points(gap)} too ${gap > 0 ? "high" : "low"}.`,
     lines: [
       ["Price", `${pct(y.last, 2)}, ${below <= 0 ? "its highest close in a year" : `${below}bp below its one-year high of ${dayMonth(high[0])}`}`],
-      ["Implies", `${pct(impl.last)} for the Fed plus ${pct(tp.last)} for risk (Fed Board model, ${dayMon(impl.lastDate)})`],
+      ["Implies", `${pct(impl.last)} for the Fed${has(tp?.last) ? ` plus ${pct(tp.last)} for risk` : ""} (Fed Board model, ${dayMon(impl.lastDate)})`],
       path && ["The Fed", `${own}. If right, the 10-year is worth about ${pct(y.last - gap)}`],
       hiking && ["Record", `After two soft core CPIs with the Fed hiking, yields were lower three months on in ${R.lower3m} of ${R.n} cases since ${R.since}`],
     ] };
