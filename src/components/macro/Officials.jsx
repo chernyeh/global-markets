@@ -6,7 +6,7 @@ import { STANCE } from "../../data/macroSpeakers.js";
 import { cap, dayMon } from "../../words.js";
 
 const HOW = { t: "How these are read", d: "Read: the banks' own feeds (Fed, ECB, BoJ, BoE, BoC, RBNZ, Riksbank, Norges), the BIS's list of speeches, and news in six languages. AI writes the line and judges its lean from the words alone. A quote or a figure that is not in the source is left out.",
-  r: "One mark for each official's latest words in 45 days. Filled: the bank's own text or a major outlet. Hollow: a lesser outlet only, so unverified. What a committee publishes is listed, not counted.",
+  r: "One mark for each official's latest words in 45 days, red or dark blue when the view is strong. Filled: the bank's own text or a major outlet. Hollow: a lesser outlet only, so unverified. What a committee publishes is listed, not counted.",
   src: "Read by AI: open the source before you act on one" };
 
 const said = it => { const word = STANCE[it.stance].label; return it.shift ? `${word}, ${it.shift > 0 ? "firmer" : "softer"} than on ${dayMon(it.prev.date)}` : word; };
