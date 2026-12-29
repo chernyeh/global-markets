@@ -152,19 +152,26 @@ export function parseFredJson(json) {
   return asSeries((json?.observations || []).map(o => [o.date, num(o.value)]));
 }
 
+// FRED allows 120 requests a minute and may block a caller that keeps going past that
+// (fred.stlouisfed.org/docs/api/fred/errors.html, read 29 Dec 2026). A refresh asks for about 45
+// series, so two devices opening a new release, with nothing at the CDN yet, can reach it. Once
+// FRED refuses, the ids still waiting are not sent, and the answer is marked `cut`.
 async function fetchFred(ids, { signal, start }) {
   const key = process.env.FRED_API_KEY;
   if (!key) {
     const msg = "FRED_API_KEY is not set in Vercel";
     return { series: {}, errors: Object.fromEntries(ids.map(id => [id, msg])) };
   }
+  let refused = null;
   const res = await settleLimit(ids, 5, async id => {
+    if (refused) throw new Error(refused);
     const url = `https://api.stlouisfed.org/fred/series/observations?series_id=${encodeURIComponent(id)}&api_key=${encodeURIComponent(key)}&file_type=json&observation_start=${start}`;
-    return parseFredJson(await (await get(url, { signal })).json());
+    try { return parseFredJson(await (await get(url, { signal })).json()); }
+    catch (e) { if (e.message === "HTTP 429") refused = e.message; throw e; }
   });
   const series = {}, errors = {};
   ids.forEach((id, i) => { if (res[i].ok) series[id] = res[i].value; else errors[id] = res[i].error; });
-  return { series, errors };
+  return { series, errors, cut: !!refused };
 }
 
 // ─── ECB Data Portal (SDMX csvdata) ─────────────────────────────────────────
@@ -1105,11 +1112,11 @@ export default async function handler(req, res) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 25000);
   try {
-    const out = await ad.fetch(ids, { signal: ctl.signal, start });
+    const { cut, ...out } = await ad.fetch(ids, { signal: ctl.signal, start });
     const okCount = Object.keys(out.series || out.paths || {}).length;
-    // Cache successes for the source's lifetime; a total failure only briefly,
-    // so a transient outage doesn't stick at the CDN.
-    res.setHeader("Cache-Control", okCount
+    // Cache successes for the source's lifetime; a total failure, or an answer cut short by
+    // the source's rate limit, only briefly, so neither sticks at the CDN.
+    res.setHeader("Cache-Control", okCount && !cut
       ? `s-maxage=${ad.ttl}, stale-while-revalidate=${ad.ttl * 4}`
       : "s-maxage=60");
     res.status(200).json({ src, tier: ad.tier, fetchedAt: Date.now(), ...out });

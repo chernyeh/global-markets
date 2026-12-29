@@ -1,4 +1,5 @@
-// Macro monitor: alerts, the signal scorecard, data releases, holdings impact, BIS parser.
+/* global process */
+// Macro monitor: alerts, the signal scorecard, data releases, holdings impact, BIS parser, FRED's limit.
 import { Buffer } from "node:buffer";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -10,7 +11,7 @@ import { SIGNAL_MAP } from "../src/data/macroSignals.js";
 import { holdingsImpact, exposureOf } from "../src/holdingExposure.js";
 import { holdingWeights } from "../src/watchCalc.js";
 import { deflateRawSync } from "node:zlib";
-import { parseBisCsv, parseBisWide, unzipFirst } from "../api/macro.js";
+import macroApi, { parseBisCsv, parseBisWide, unzipFirst } from "../api/macro.js";
 
 const day = i => new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10);
 const series = (n, f, x = {}) => ({ points: Array.from({ length: n }, (_, i) => [day(i), f(i)]), ...x });
@@ -123,4 +124,27 @@ test("zip: the first file is read whether packed or stored, and anything else is
   };
   for (const m of [0, 8]) assert.equal(unzipFirst(zip(m)).toString("utf8"), WIDE);
   assert.throws(() => unzipFirst(Buffer.from("<html>blocked</html>")), /not a zip/);
+});
+
+test("FRED: a refusal for asking too often stops the rest, and the cut-short answer is kept for a minute only", async t => {
+  const key = process.env.FRED_API_KEY, ids = Array.from({ length: 22 }, (_, i) => `SERIES${i}`), head = {};
+  t.after(() => { if (key === undefined) delete process.env.FRED_API_KEY; else process.env.FRED_API_KEY = key; });
+  process.env.FRED_API_KEY = "test";
+  let asked = 0, allowed = 8, refusal = 429;
+  t.mock.method(globalThis, "fetch", async () => (++asked > allowed ? new Response("", { status: refusal }) : Response.json({ observations: [{ date: "2026-12-01", value: "1.5" }] })));
+  const ask = async () => {
+    let body; asked = 0;
+    await macroApi({ query: { src: "fred", ids: ids.join(",") } }, { setHeader: (k, v) => { head[k] = v; }, status() { return this; }, json(b) { body = b; } });
+    return { got: Object.keys(body.series).length, missed: Object.keys(body.errors).length, keep: head["Cache-Control"].split(",")[0], body };
+  };
+  const cut = await ask();
+  assert.deepEqual([cut.got, cut.missed, cut.keep], [8, 14, "s-maxage=60"]);
+  assert.ok(asked <= allowed + 5, `${asked} asked`);                        // no more than the five already on their way
+  assert.ok(!("cut" in cut.body));
+  allowed = 99;
+  const whole = await ask();
+  assert.deepEqual([whole.got, whole.missed, whole.keep, asked], [22, 0, "s-maxage=3600", 22]);
+  allowed = 20; refusal = 404;                                              // a series FRED doesn't have is no reason to ask again sooner
+  const gap = await ask();
+  assert.deepEqual([gap.got, gap.missed, gap.keep, asked], [20, 2, "s-maxage=3600", 22]);
 });
