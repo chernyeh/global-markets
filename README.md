@@ -689,6 +689,12 @@ except TTF, API2 coal, US HRC, rice, sugar, cattle, Lynas, China Northern RE, MO
 non-Yahoo fallback (*). A source wins only with a usable history (≥20 daily points), and a daily series with no new
 observation in 21 days is marked *stale* (Yahoo's API2 coal ticker last traded 26 Dec 2025).
 
+**FRED's limit** — 120 requests a minute ([its API errors page](https://fred.stlouisfed.org/docs/api/fred/errors.html), read
+29 Dec 2026). A refresh asks for about 45 series, or 110 when BLS is down and its items fall back to FRED, and Vercel's CDN
+keeps the answers for an hour. A new release starts with an empty CDN, so two devices opening it together can reach the limit
+(seen on 29 Dec 2026). The app then stops asking at once, and the CDN keeps that short answer for a minute instead of an
+hour; the next refresh fills the gaps.
+
 **FX** — the SGD crosses (SGD/USD, EUR, GBP, JPY, CNY, HKD, AUD, MYR, THB, IDR, PHP, INR, KRW, TWD; units per 1 SGD) and the
 Asia oil importers sit behind their own buttons on the FX card.
 
