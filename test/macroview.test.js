@@ -154,6 +154,8 @@ test("any one feed missing, empty or a single reading long never stops the page"
     const v = view({ [id]: s }), said = JSON.stringify([v.headline, v.captions, v.rows.map(r => [r.priced, r.why, r.lines]), v.settle, v.detail]);
     assert.ok(!/undefined|NaN|Infinity/.test(said), `${id}: ${said}`);
   }
+  // A close, so it can't be read as the playbook's 5.36%, which is the intraday high of 7 October.
+  assert.equal(row(view(), "ten").lines.find(l => l[0] === "Price")[1], "5.04%, 27bp below its highest close in a year, on 5 October");
   assert.equal(row(view(), "ten").lines.find(l => l[0] === "Implies")[1], "4.1% for the Fed plus 0.9% for risk (Fed Board model, 18 Dec)");
   assert.equal(row(view({ tp10y: undefined }), "ten").lines.find(l => l[0] === "Implies")[1], "4.1% for the Fed (Fed Board model, 18 Dec)");
 });

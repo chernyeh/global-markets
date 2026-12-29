@@ -148,7 +148,7 @@ const FACT = { yes: C.green, early: C.amber, mixed: C.amber, notyet: C.sub, no: 
 export function PricedRows({ rows, fulcrum, open, onToggle, onJump }) {
   const fs = useFs();
   return (
-    <div style={{ ...mono(fs), lineHeight: 1.4 }}>
+    <div style={{ ...mono(fs), lineHeight: 1.4, overflowWrap: "break-word" }}>
       {rows.map(r => {
         const hot = r.id === fulcrum;
         return (
