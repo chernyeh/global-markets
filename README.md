@@ -7,8 +7,8 @@ last used there.
 
 | Tab | Pages | What it answers |
 |---|---|---|
-| ☼ Today | Overview · Decisions due | **The effect.** One line each for macro, the economy and your names; what US shares say about the economy; then decisions due, alerts, results that failed to lift the shares, filings that could matter, top macro headlines. Every decision still waiting, with a way to put it off |
-| ◈ Macro | Monitor · Refi wall | **The cause.** What moved, what those prices assume, what settles it; then every card behind that (central banks, inflation, all prices, early warnings, commodities, playbook, calendar), folded under one answer each. Who has to refinance and whether it is getting done |
+| ☼ Today | Overview · Decisions due | **The effect.** Macro in full lines (the Fed, the ECB, the BoJ, the other central banks, their officials, markets), then one line each for the economy and your names; what US shares say about the economy; then decisions due, alerts, results that failed to lift the shares, filings that could matter, top macro headlines. Every decision still waiting, with a way to put it off |
+| ◈ Macro | Monitor · Refi wall | **The cause.** First the central banks: what markets expect of the big three, what ten others are doing, what officials say. Then what moved, what those prices assume, what settles it; then every card behind that (every meeting, inflation, all prices, early warnings, commodities, playbook, calendar), folded under one answer each. Who has to refinance and whether it is getting done |
 | 🌐 Countries | — | Country, Asia-listed and London-listed funds |
 | ◎ Watchlist | Watchlist Names · Watchlist Screen · Filings | **Your exposure.** What your names follow and which moves that doesn't explain; your names; the 1,200-stock screen; company announcements |
 | 📰 News | Breaking · Intel · Opinions · Markets | Headlines and briefs |
@@ -53,6 +53,28 @@ the same three steps, and each row links to the rows that explain it on the othe
   usual three-month move. On the Economy card: the group that moved most in the past month, for its usual size, where the
   data don't confirm it yet. On the Watchlist: the name with the most gearing in a group of three or more, if above 1.1×.
 - **Names under a row** are yours, held or watched, that have followed it for two years (below). *Yours* says what they did.
+
+**Central banks come first on Macro** (`src/banksView.js`, card `components/macro/CentralBanksCard.jsx`), because every other
+price on the page follows them. One conclusion, then three steps:
+
+1. **What markets expect** — the Fed, the ECB and the BoJ side by side: the rate, the odds of the next two decisions, what
+   is priced by the last meeting of the year and how that changed in a month. The chart holds a year of past rates and the
+   priced path. How it changed comes from the options window nearest that meeting for the Fed, the one-year forward a year
+   out for the ECB, and the 2-year government yield for the BoJ, which has no better free source.
+2. **What the other banks are doing** — BoE, BoC, RBA, RBNZ, Riksbank, Norges, SNB, BoK, MAS and BCB, a row each with a year of
+   moves (up or down) and what is priced or when the bank next decides. *Signals* name the banks that *turned* (a move the
+   other way in the past 120 days), are *stopping* (two or more moves in a year, the last within 120 days, and 5bp or less
+   priced to follow), have *paused* (two or more moves in a year, none for 90 days), are *starting* (no move for a year,
+   25bp or more priced) and decide *next*. A bank whose rate has not loaded is left out of every count. Tap a bank for why
+   it has led past cycles and its latest headlines.
+3. **What officials say** — a mark per official for their latest statement on policy in 45 days, from soft to hawkish, and the
+   statements themselves: who, whether they vote, what they said. *Changed* lists those whose stance moved against their
+   own previous statement. Tap one for the quote, the source, what they left unanswered and what to check. A **hollow**
+   mark is a remark found only in an outlet that is not on the trusted list: shown, but out of the average, the changes and
+   the alerts. *Quiet* says when a bank's rules stop its officials from speaking before a decision.
+
+Today carries the same in five lines, one each for the Fed, the ECB, the BoJ, the others and the officials. It has no hollow
+marks, so it says *(3 unverified)* when half or more of a count rests on such outlets.
 
 **What a name follows** is measured, not assumed (`src/watchLinks.js`, `api/_links.js`). A name joins a group when its
 weekly moves against its home index have followed the group's for two years: a correlation of 0.35 or more over 104 weeks,
@@ -544,7 +566,7 @@ The app was paused once (December 2026) for exceeding a Hobby-plan usage limit. 
 | `api/rss.js` | Successful answers cached at Vercel's CDN (`s-maxage=900, stale-while-revalidate=1800`); failures never cached | repeat loads of a feed within 15 min run no function |
 | `api/rss.js` + `src/rssBatch.js` | Batch mode `?urls=a\|b\|…` (≤12 feeds per call); the news board's feeds go out in sorted, stable batches | a full news load: ≈23 calls for 266 feeds |
 | `feedsFor` in `src/useNews.js` | Feeds load when a page needs them: Breaking, Intel, Opinions and Markets read all of them, Today and Macro only the outlets its headlines come from (`MACRO_SOURCES`), the other pages none | opening Today: 6–7 feed calls instead of ≈27 |
-| `src/rssBatch.js` `batchedText` | Calls made in the same moment (speaker tracker, evidence queries) coalesced into batches | 14 speaker feeds every 30 min → 2 calls |
+| `src/rssBatch.js` `batchedText` | Calls made in the same moment (speaker tracker, evidence queries) coalesced into batches | 28 speaker feeds every 30 min → 3 calls |
 | `api/rss.js` `trimFeed` | Feeds cut to their first 60 items and stripped of `<content:encoded>` | less data transferred; article pages pass through |
 | `src/watchMonitor.js`, `CountriesTab.jsx` | Timers skip while the page is hidden and catch up on return; Watchlist list re-read every 15 min (was 5) | an idle tab or phone makes no calls |
 | `src/watchMonitor.js`, `api/_links.js` | What each name follows is asked for once a week and kept in the browser; the answer is dated to the last complete week and cached at the CDN | one call a week per device |
@@ -578,15 +600,15 @@ related headlines) · *Setup* (Telegram, the app key, keys in Vercel, Source hea
 | Sina Finance (global futures, US stocks) | fallbacks for Yahoo: COMEX/NYMEX/ICE/CBOT/LME futures; S&P 500, Nasdaq, HYG, ORCL, CRWV, RSP/SPY, MP, REMX | SECONDARY-unverified | none |
 | ECB reference rates | fallback for every FX row, the SGD crosses, and DXY rebuilt with ICE's formula | PRIMARY | none |
 | Central banks' own feeds | same-day policy rates: Bank of Canada Valet (V39079), BCB SGS 432, BoE database (IUDBEDR), RBA table F1.1 (FIRMMCRTD), Norges Bank (KPRA), Riksbank SWEA (SECBREPOEFF) | PRIMARY | none |
-| BIS (WS_CBPOL) | policy rates of the lead central banks, from its bulk file (`data.bis.org`, rebuilt every few days; its query service was answering 503 to every request in December 2026 and is now the backup): RBNZ, SNB, BoK, and back-up for the six above | PRIMARY | none |
-| Central Bank Watch | market-implied Fed/ECB/BoJ meeting paths; BoE, RBA, RBNZ, SNB pricing for the lead-banks card | SECONDARY-unverified | none |
+| BIS (WS_CBPOL) | policy rates of the ten other central banks and the BoJ, from its bulk file (`data.bis.org`, rebuilt every few days; its query service was answering 503 to every request in December 2026 and is now the backup): RBNZ, SNB, BoK, and back-up for the six above | PRIMARY | none |
+| Central Bank Watch | market-implied Fed/ECB/BoJ meeting paths; BoE, RBA, RBNZ, SNB pricing for the other banks | SECONDARY-unverified | none |
 | BLS | CPI items (core-services breadth), aggregates, PPI, average gasoline price | PRIMARY | `BLS_API_KEY` |
 | Eurostat | euro-area and country HICP (ECOICOP ver.2, `prc_hicp_minr`) | PRIMARY | none |
 | GIE AGSI+ | EU gas storage and its 5-year same-day average | PRIMARY | `GIE_API_KEY` (optional, higher limits) |
 | FAO | Food Price Index and sub-indices | PRIMARY | none |
 | Sina Finance | SHFE rebar and HRC, DCE iron ore and coking coal (main contracts, daily) | SECONDARY-unverified | none |
 | Atlanta Fed Market Probability Tracker | SOFR-options distribution of the policy rate by 3-month window | PRIMARY (model) | none |
-| Fed and ECB feeds; Google News | speeches, testimony, statements, interviews (incl. German, French, Italian, Spanish press) | PRIMARY / SECONDARY | none |
+| The central banks' own feeds (Fed, ECB, BoJ, BoE, BoC, RBNZ, Riksbank, Norges Bank); the BIS's list of speeches; Google News | speeches, testimony, statements, minutes, interviews (incl. German, French, Italian, Spanish and Japanese press) | PRIMARY / SECONDARY | none |
 
 **Setup** — free keys, added in Vercel → this project → Settings → Environment Variables
 (tick Production, Preview and Development), then Deployments → latest → ⋯ → Redeploy:
@@ -600,9 +622,11 @@ related headlines) · *Setup* (Telegram, the app key, keys in Vercel, Source hea
 No BEA key is needed: PCE series come through FRED.
 
 **Central-bank tracker and Macro read** use the app's existing `ANTHROPIC_KEY`. Every 30 minutes while the
-page is open, new official and trusted-outlet items (at most 40 per run, normally a handful) are classified by
-Haiku in batches of 10: relevance, speaker, stance −2..+2, a quote that must appear verbatim in the source,
-and unanswered questions in interview transcripts. Evidence reads for signals 1, 6, 9 and 15 refresh every
+page is open, new items (at most 40 per run, a handful once the first runs have caught up) are read by Haiku in batches of
+10: is it about policy, who speaks, stance −2..+2, what they said in one line, a quote, and questions left unanswered in
+interviews. The quote must appear word for word in the source and every figure in the line must be there too, or it is
+dropped. Banks' own texts and trusted reports naming an official are read first, then up to 8 a run from other outlets for
+remarks no better source has; the ten other banks keep 12 of the 40 places. What was read is kept on the device for 120 days. Evidence reads for signals 1, 6, 9 and 15 refresh every
 6 hours and are never applied without your click. The Macro read is written on demand by the brief model
 chosen in the header, from a digest of the page's own numbers.
 
@@ -692,21 +716,22 @@ observation in 21 days is marked *stale* (Yahoo's API2 coal ticker last traded 2
 **FRED's limit** — 120 requests a minute ([its API errors page](https://fred.stlouisfed.org/docs/api/fred/errors.html), read
 29 Dec 2026). A refresh asks for about 45 series, or 110 when BLS is down and its items fall back to FRED, and Vercel's CDN
 keeps the answers for an hour. A new release starts with an empty CDN, so two devices opening it together can reach the limit
-(seen on 29 Dec 2026). The app then stops asking at once, and the CDN keeps that short answer for a minute instead of an
-hour; the next refresh fills the gaps.
+(on 29 Dec 2026 FRED refused every request for about a minute after a release; the cause was not confirmed). The app then
+stops asking at once, and the CDN keeps that short answer for a minute instead of an hour; the next refresh fills the gaps.
 
 **FX** — the SGD crosses (SGD/USD, EUR, GBP, JPY, CNY, HKD, AUD, MYR, THB, IDR, PHP, INR, KRW, TWD; units per 1 SGD) and the
 Asia oil importers sit behind their own buttons on the FX card.
 
-**Lead central banks** — under the Fed/ECB/BoJ cards: BCB, RBNZ, BoC, BoE, MAS and RBA, plus Norges Bank, Riksbank, SNB
-and Bank of Korea. Each row: policy rate and last move (the bank's own feed or the BIS — see below), moves in 12 months, the next priced meeting and total bp
-priced (Central Bank Watch, BoE/RBA/RBNZ/SNB only), and the currency's month against USD. A row opens to why the bank has
-led past cycles (dated precedents) and its latest headlines (Google News, local language where its press is, filtered for
-relevance). Flags: a *turn* (first hike after cuts or the reverse, ≤120 days old), a move after ≥9 months on hold, a
+**The ten other central banks** — BCB, RBNZ, BoC, BoE, MAS and RBA, plus Norges Bank, Riksbank, SNB and Bank of Korea, on
+the Central banks card (above). An opened row adds the currency's month against USD, why the bank has led past cycles
+(dated precedents) and its latest headlines (Google News, local language where its press is, filtered for relevance).
+**To top up by hand** in `src/data/bankDates.js`: the MAS's decisions (it steers a currency band, so no feed carries them;
+from 1 February 2027 without January's entry the row says how old it is and leaves the counts) and the decision days of the
+BoC, Norges Bank, Riksbank and BCB. For alerts and the Macro read, flags: a *turn* (first hike after cuts or the reverse, ≤120 days old), a move after ≥9 months on hold, a
 hiking/cutting *cluster* (≥3 banks in 90 days), lead banks *diverging* from Fed pricing, and a ≥5% monthly currency move.
 New moves and clusters raise alerts (pushed to Telegram from the server check); the Macro read carries a one-line summary.
 Logic: `src/macroLeadBanks.js`; registry: `src/data/macroLeadBanks.js`. If the BIS file changes shape, Source health shows
-the error and the card falls back to Central Bank Watch rates.
+the error and the card falls back to Central Bank Watch rates; the BoJ's falls back to its typed-in decisions.
 The BIS rebuilds its file every few days, so a decision could take a week or more to show; six banks (BoC, BCB, BoE, RBA,
 Norges Bank, Riksbank) are therefore also read from their own data APIs (source `cbr` in `api/macro.js`, cached 30 min).
 Those entries carry `freshest: 2` in `src/data/macroSeries.js`: both feeds are fetched and the one with the later reading
@@ -714,11 +739,12 @@ wins, so a decision shows the same day and the BIS takes over (row marked *) if 
 RBNZ, SNB and Bank of Korea have no keyless same-day API and stay on the BIS. The six feeds' formats are from their public
 documentation; they can't be opened from the build sandbox, only checked on the live site.
 
-**Central banks** — Fed, ECB and Bank of Japan cards: policy rate, next decision (BoJ dates from boj.or.jp,
+**Every meeting** — the detail behind the first step, one card each for the Fed, the ECB and the Bank of Japan: policy rate, next decision (BoJ dates from boj.or.jp,
 PRIMARY), the market-implied path (Central Bank Watch; BoJ rows matched to the BoJ's published dates), and
 how pricing has moved over 1 week, 3 and 6 months — SOFR options (Atlanta Fed) for the Fed, the ECB's AAA
 yield-curve forwards for the ECB, JGB 2y/10y (MoF) for the BoJ. The speaker tracker covers the BoJ Policy
-Board from the BoJ's feed plus Japanese and English press.
+Board from the BoJ's feed plus Japanese and English press. Who sits on each committee and who votes when is in
+`src/data/macroSpeakers.js`, with first and last days in office, so a change of guard already announced needs no edit.
 
 **Push alerts and sync (Phase 4)** — a scheduled server check (`api/alerts.js`) runs the same signal and
 alert engine as the browser, adds new FOMC statements and minutes and ECB decisions from the banks' own
@@ -753,7 +779,7 @@ review date (with a Telegram reminder, unless you put it off); a signal deferred
 
 Registry: `src/data/macroSeries.js` (indicators), `src/data/macroSignals.js` (signals, scenarios),
 `src/data/macroCalendar.js` (meetings and catalysts), `src/data/macroInflation.js` (breadth items, print rows),
-`src/data/macroSpeakers.js` (rosters, feeds, trusted outlets), `src/data/macroLeadBanks.js` (lead central banks). Tracker: `src/macroSpeech.js`; Macro read: `src/macroRead.js`. Conclusion: `src/macroView.js` (`src/macroSummary.js`, the six
+`src/data/macroSpeakers.js` (rosters, feeds, trusted outlets), `src/data/macroLeadBanks.js` (lead central banks). `src/data/bankDates.js` (decisions and dates typed in). Tracker: `src/macroSpeech.js`; Macro read: `src/macroRead.js`. Central banks card: `src/banksView.js`, `src/bankRates.js`. Conclusion: `src/macroView.js` (`src/macroSummary.js`, the six
 questions Today opened with until December 2026, is no longer shown). Logic: `src/macroData.js`, `src/macroSignals.js`,
 `src/macroAlerts.js`, `src/macroRule10.js`, `src/macroSync.js`, `src/macroMonitor.js`. Server: `api/macro.js`,
 `api/alerts.js`, `api/store.js`, `api/_supabase.js`, `api/_telegram.js`. UI: `src/components/macro/`.

@@ -4,8 +4,6 @@ import { C, MONO, SERIF, card, kickerStyle, smallMono, useFs, chipBtn, inputStyl
 import { fmtStamp } from "../../macroFormat.js";
 import { valueAtOrBefore } from "../../macroData.js";
 import { GLOSSARY } from "../../data/macroGlossary.js";
-import SpeakerPanel from "./SpeakerPanel.jsx";
-import LeadBanksCard from "./LeadBanksCard.jsx";
 import Tip from "./Tip.jsx";
 import { InfoTip } from "./SeriesTable.jsx";
 import { relOdds, bandOdds, oddsText, OUTCOMES, rankOutcomes, stepOdds, officialPath, bankOutlook, outlookItems } from "../../macroPolicy.js";
@@ -246,7 +244,7 @@ function PasteBox({ bank, cbwNext, pasted, setPasted, fs, now }) {
   );
 }
 
-function BankCard({ bank, today, now, series, path, pasted, setPasted, mpt, speech, speechBusy, onSpeechRefresh }) {
+function BankCard({ bank, today, now, series, path, pasted, setPasted, mpt }) {
   const fs = useFs();
   const B = BANKS[bank];
   const next = B.next(today);
@@ -334,8 +332,6 @@ function BankCard({ bank, today, now, series, path, pasted, setPasted, mpt, spee
       {bank === "boj" && <RateChanges title="JGB YIELDS · MoF" tip={GLOSSARY.jgbPath} fs={fs}
         rows={[{ label: "JGB 2y", s: series.jgb2 }, { label: "JGB 10y", s: series.jgb10 }]} />}
       <PasteBox bank={bank} cbwNext={first} pasted={pasted} setPasted={setPasted} fs={fs} now={now} />
-      <SpeakerPanel bank={bank} speech={speech} busy={speechBusy} onRefresh={onSpeechRefresh}
-        blackout={inWin ? `${B.winWord[0].toUpperCase()}${B.winWord.slice(1)} until ${fmtDay(win.end)} — little or no policy commentary expected` : null} />
       <div style={{ ...smallMono(fs), marginTop: 5 }}>
         Cross-check: {LINKS[bank].map(([l, u], i) => <span key={u}>{i ? " · " : ""}<a href={u} target="_blank" rel="noreferrer" style={{ color: C.blue }}>{l}</a></span>)}
       </div>
@@ -343,18 +339,19 @@ function BankCard({ bank, today, now, series, path, pasted, setPasted, mpt, spee
   );
 }
 
-export default function PolicyPanel({ today, now, series, paths, pasted, setPasted, mpt, speech, speechBusy, onSpeechRefresh }) {
+// The Fed, the ECB and the BoJ in full, under the central-bank card's summary of them.
+export default function PolicyPanel({ today, now, series, paths, pasted, setPasted, mpt }) {
   const fs = useFs();
   const mid = has(series.ffLo?.last) && has(series.ffHi?.last) ? (series.ffLo.last + series.ffHi.last) / 2 : paths?.fed?.currentRate ?? null;
   const dfr = series.dfr?.last ?? paths?.ecb?.currentRate ?? null;
   const boj = paths?.boj?.currentRate ?? null;
   const gapE = has(mid) && has(dfr) ? Math.round((mid - dfr) * 100) : null;
   const gapJ = has(mid) && has(boj) ? Math.round((mid - boj) * 100) : null;
-  const common = { today, now, series, pasted, setPasted, speech, speechBusy, onSpeechRefresh };
+  const common = { today, now, series, pasted, setPasted };
   return (
     <div style={{ marginBottom: 14 }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap", margin: "0 0 6px 2px" }}>
-        <span style={kickerStyle(fs)}>CENTRAL BANKS<InfoTip tip={{ t: "Central banks", d: "For each bank: the policy rate, the next decision, what markets price (meeting by meeting), how that pricing has moved over 1 week, 3 and 6 months, and what officials are saying.",
+        <span style={kickerStyle(fs)}>EVERY MEETING<InfoTip tip={{ t: "Every meeting", d: "For each bank: the policy rate, the next decision, what markets price (meeting by meeting), and how that pricing has moved over 1 week, 3 and 6 months.",
           r: "Hover any small-caps label for what it means. The ECB and BoJ have no free options-implied tracker like the Atlanta Fed's, so their change tables use the ECB's own yield curve and JGB yields." }} /></span>
         {(gapE !== null || gapJ !== null) && (
           <Tip tip={GLOSSARY.policyGap}>
@@ -369,7 +366,6 @@ export default function PolicyPanel({ today, now, series, paths, pasted, setPast
         <BankCard bank="ecb" path={paths?.ecb} {...common} />
         <BankCard bank="boj" path={paths?.boj} {...common} />
       </div>
-      <LeadBanksCard series={series} paths={paths} today={today} />
     </div>
   );
 }

@@ -19,6 +19,7 @@ import SourceHealth, { SourcesDown } from "./SourceHealth.jsx";
 import MacroRead from "./MacroRead.jsx";
 import SetupPanel from "./SetupPanel.jsx";
 import ColourKey from "./ColourKey.jsx";
+import CentralBanksCard from "./CentralBanksCard.jsx";
 import MacroBottomLine from "./MacroBottomLine.jsx";
 import { AsOf } from "./bottomParts.jsx";
 import DetailRows from "./DetailRows.jsx";
@@ -89,9 +90,10 @@ function Headlines({ canonical, now, onOpenTab }) {
   );
 }
 
-// Macro → Monitor: the conclusion and the three steps to it (`view`, src/macroView.js), then the
-// detail, folded under one answer per block. `goal` is the row a link from another page opens.
-export default function MacroTab({ m, view, canonical, onOpenTab, goal }) {
+// Macro → Monitor: the central banks (`banks`, src/banksView.js), what the markets say (`view`,
+// src/macroView.js), then the detail, folded under one answer per block. `goal` is the row a link
+// from another page opens.
+export default function MacroTab({ m, banks, view, canonical, onOpenTab, goal }) {
   const now = useNow();
   const today = localDay(now);
   const { series: S, results, layers, paths, pasted, userEvents } = m;
@@ -101,9 +103,7 @@ export default function MacroTab({ m, view, canonical, onOpenTab, goal }) {
 
   const yahooDown = m.health.yahoo && m.health.yahoo.ok === 0;
   const DETAIL = [
-    { id: "policy", label: "Fed, ECB, BoJ", body: () => (
-      <PolicyPanel today={today} now={now} mpt={m.mpt} speech={m.speech} speechBusy={m.speechBusy} onSpeechRefresh={() => m.runSpeech({ force: true })} series={S} paths={paths} pasted={pasted} setPasted={m.setPasted} />
-    ) },
+    { id: "policy", label: "Every meeting", body: () => <PolicyPanel today={today} now={now} mpt={m.mpt} series={S} paths={paths} pasted={pasted} setPasted={m.setPasted} /> },
     // The prints, the breadth behind them, what base effects will do next, and the euro area.
     { id: "inflation", label: "Inflation", body: () => (
       <div style={GRID(380)}>
@@ -151,6 +151,7 @@ export default function MacroTab({ m, view, canonical, onOpenTab, goal }) {
       {/* App.jsx sets *{font-family:Spectral}; inside the Macro tab children inherit their
           parent's font instead, so a <b> inside a mono figure stays mono. News cards keep the app default. */}
       <style>{`.gm-macro *{font-family:inherit}.gm-macro .gm-news *{font-family:'Spectral',Georgia,serif}`}</style>
+      <CentralBanksCard view={banks} today={today} right={<AsOf date={banks.asOf} busy={m.loading} onRefresh={m.refresh} what="the macro data" />} speech={m.speech} busy={m.speechBusy} onRead={() => m.runSpeech({ force: true })} open={open} onToggle={toggle} onJump={onOpenTab} />
       <MacroBottomLine view={view} series={S} right={<AsOf date={view.asOf} busy={m.loading} onRefresh={m.refresh} what="the macro data" />} open={open} onToggle={toggle} onJump={onOpenTab} />
       <DetailRows kicker="THE DETAIL" right="tap to open" rows={DETAIL} open={open} onToggle={toggle} status={<>
         <span>refreshed {fmtStamp(m.fetchedAt)}</span><SourcesDown health={m.health} />

@@ -216,8 +216,6 @@ export const GLOSSARY = {
     r: "No speeches → the speaker index goes quiet; that is not a signal." },
   ecbQuiet: { t: "ECB quiet period", d: "About a week before each monetary policy meeting until the press conference, Governing Council members do not comment on policy." },
   bojQuiet: { t: "BoJ quiet period", d: "Board members stop commenting on policy about two business days before a Monetary Policy Meeting until it ends. Shown as approximate: not checked against a BoJ primary document; Japanese holidays not counted." },
-  hawkDove: { t: "What officials are saying", d: "Weighted average stance of statements in the last 21 days, from −2 (argues for cuts) to +2 (argues for bigger or faster hikes), classified by Haiku from the speeches and trusted press reports.",
-    r: "Chair/Governor/President ×3, deputies and chief economist ×2, voters ×1.5. Untrusted outlets are shown but not counted. Quotes are checked word for word against the source." },
   policyGap: { t: "Fed–ECB policy gap", d: "Fed target midpoint minus the ECB deposit rate.", w: "A wider gap supports the dollar against the euro (19 Nov note: ≈140bp, widening toward ≈175–200bp by spring — an estimate)." },
 };
 

@@ -108,7 +108,7 @@ export default function App() {
   const page = {
     today: () => <TodayTab key={goal?.n} goal={goalOf("today")} bottom={bottom} m={macro} w={watch} results={results} filings={filings} desk={desk} canonical={canonical} onOpenTab={open} />,
     decisions: () => <DecisionsTab d={desk} w={watch} m={macro} onOpenTab={open} />,
-    macro: () => <MacroTab key={goal?.n} goal={goalOf("macro")} view={bottom.macro} m={macro} canonical={canonical} onOpenTab={open} />,
+    macro: () => <MacroTab key={goal?.n} goal={goalOf("macro")} view={bottom.macro} banks={bottom.banks} m={macro} canonical={canonical} onOpenTab={open} />,
     refi: () => <RefiTab m={macro} />,
     countries: () => <CountriesTab />,
     names: () => <WatchTab {...watchTab} />,

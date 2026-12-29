@@ -9,7 +9,8 @@
 import { SIGNALS, SCENARIOS } from "./data/macroSignals.js";
 import { FOMC_MEETINGS, ECB_MEETINGS, BOJ_MEETINGS, buildCalendar, daysUntil } from "./data/macroCalendar.js";
 import { breadth } from "./macroInflation.js";
-import { withShifts, hawkDove, rosterFor } from "./macroSpeech.js";
+import { withShifts, hawkDove, roleOn, rosterFor, voteYear } from "./macroSpeech.js";
+import { BANK_NAME, ROSTERS, votesIn } from "./data/macroSpeakers.js";
 import { monthlyChanges, round1 } from "./macroData.js";
 import { fmtChg } from "./macroFormat.js";
 import { leadStats, leadSummary, fmtD, sgnBp } from "./macroLeadBanks.js";
@@ -104,16 +105,19 @@ export function buildMacroDigest({ series: S, results, layers = null, tally, sce
   if (b.latest) lines.push(`  Core-services breadth above 3% (3m ann., ${b.latest.month}): ${f(b.latest.w, 0)}% by weight, ${f(b.latest.n, 0)}% by count, ${f(b.latest.exOer, 0)}% ex-OER`);
   if (S.ezHicp?.points?.length) lines.push(`  Euro HICP ${f(S.ezHicp.last, 1)}%, core ${f(S.ezCore?.last, 1)}%, services ${f(S.ezServ?.last, 1)}% (Eurostat, ${S.ezHicp.lastDate.slice(0, 7)}); Italy ${f(S.itHicp?.last, 1)}%`);
 
-  const items = withShifts(Object.values(speech?.items || {})).filter(it => it.relevant);
+  const items = withShifts(Object.values(speech?.items || {})).filter(it => it.relevant).sort((a, b) => b.ts - a.ts), year = voteYear(today);
+  const said = (it, who) => `  ${it.date} ${who} via ${(it.outlets || [it.outlet]).slice(0, 3).join(", ")}${it.trusted ? "" : " (unverified outlet)"}: stance ${sg(it.stance)}${it.shift ? `, shift ${sg(it.shift)} vs ${it.prev.date}` : ""} — ${it.gist || (it.quote ? `“${it.quote}”` : it.title)}`;
   for (const bank of ["fed", "ecb", "boj"]) {
     const h = hawkDove(items, bank, { now: Date.parse(`${today}T12:00:00Z`) });
-    const recent = items.filter(it => it.bank === bank).sort((a, b) => b.ts - a.ts).slice(0, 5);
+    const recent = items.filter(it => it.bank === bank).slice(0, 5);
     lines.push(`${bank.toUpperCase()} SPEAKERS (hawk–dove index −2..+2, 21 days, weighted): ${h.value === null ? "n/a" : f(h.value, 2)} from ${h.n} statements`);
     for (const it of recent) {
       const r = rosterFor(it.speaker, it.bank);
-      lines.push(`  ${it.date} ${it.speaker}${r ? ` (${r.role}${r.v26 ? ", 2026 voter" : ""})` : ""} via ${(it.outlets || [it.outlet]).slice(0, 3).join(", ")}: stance ${sg(it.stance)}${it.shift ? `, shift ${sg(it.shift)} vs ${it.prev.date}` : ""}${it.quote ? ` — “${it.quote}”` : ` — ${it.title}`}`);
+      lines.push(said(it, `${it.speaker}${r ? ` (${roleOn(r, it.date)}${r.seat ? `, ${votesIn(r, year) ? "votes" : "no vote"} in ${year}` : ""})` : ""}`));
     }
   }
+  const others = items.filter(it => !ROSTERS[it.bank]).slice(0, 8);
+  if (others.length) lines.push("OTHER CENTRAL BANKS, LATEST STATEMENTS:", ...others.map(it => said(it, `${BANK_NAME[it.bank]} ${it.speaker}`)));
 
   lines.push("NEXT 21 DAYS:");
   buildCalendar(userEvents).filter(e => !e.minor && e.date >= today && daysUntil(e.date, today) <= 21)

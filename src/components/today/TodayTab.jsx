@@ -21,17 +21,20 @@ import { useOpenRows } from "../../useGoal.js";
 import { useTranslated } from "../../useNameFeed.js";
 import { localDay, useNow } from "../../useNow.js";
 
-// ☼ Today → Overview, the cover: one line each for macro, the economy and your names; the economy
-// in full; then what needs an answer, results, filings and headlines. Macro and the Watchlist
-// give the detail behind the other two lines, one tap away.
+// ☼ Today → Overview, the cover: the central banks, the markets, the economy and your names in a
+// line each, the first two with a line under them for each bank and each price; the economy in
+// full; then what needs an answer, results, filings and headlines. Macro and the Watchlist give
+// the detail behind the rest, one tap away.
 
 const DAY = 86400000, FILING_WINDOW = 7;
 const HEAD = { display: "flex", alignItems: "center", gap: 8, minHeight: 24, marginBottom: 4 };
 
-// One conclusion per page; the ones with a page behind them open it.
-function Say({ label, text, onOpen }) {
+// One conclusion, and under it a line for each thing it rests on: { id, label, text }. Whatever
+// has a page behind it opens there, at that row.
+function Say({ label, text, onOpen, lines = [], onLine }) {
   const fs = useFs();
-  const line = { width: "100%", display: "grid", gridTemplateColumns: `${fs(62)}px minmax(0,1fr) 10px`, gap: 8, alignItems: "baseline", alignContent: "center", padding: "8px 0" };
+  const grid = { width: "100%", display: "grid", gridTemplateColumns: `${fs(62)}px minmax(0,1fr) 10px`, gap: 8, alignItems: "baseline", alignContent: "center" };
+  const line = { ...grid, padding: "8px 0" };
   const inner = (
     <>
       <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.sub, ...(onOpen ? TAP : {}) }}>{label}</span>
@@ -39,7 +42,16 @@ function Say({ label, text, onOpen }) {
       <span aria-hidden="true" style={{ fontFamily: MONO, fontSize: fs(12), color: C.red }}>{onOpen ? "›" : ""}</span>
     </>
   );
-  return <div style={{ borderTop: `1px solid ${C.line2}` }}>{onOpen ? <button type="button" className="gm-tap" onClick={onOpen} style={{ ...PLAIN, ...line }}>{inner}</button> : <div className="gm-tap" style={line}>{inner}</div>}</div>;
+  return (
+    <div style={{ borderTop: `1px solid ${C.line2}`, paddingBottom: lines.length ? 5 : 0 }}>
+      {onOpen ? <button type="button" className="gm-tap" onClick={onOpen} style={{ ...PLAIN, ...line }}>{inner}</button> : <div className="gm-tap" style={line}>{inner}</div>}
+      {lines.map(l => (
+        <button key={l.id} type="button" className="gm-tap" onClick={() => onLine(l.id)} style={{ ...PLAIN, ...grid, padding: "3px 0", fontFamily: MONO, fontSize: fs(10), lineHeight: 1.4 }}>
+          <span style={{ color: C.sub, ...TAP }}>{l.label}</span><span style={{ color: C.ink }}>{l.text}</span><span aria-hidden="true" style={{ color: C.red }}>›</span>
+        </button>
+      ))}
+    </div>
+  );
 }
 
 // What the watchlist line says before the links are in, or when the list can't be read.
@@ -134,14 +146,17 @@ export default function TodayTab({ bottom, goal, m, w, desk, results, filings, c
   const headlines = useMemo(() => rankMacroHeadlines(canonical, { now, limit: 8 }), [canonical, now]);
   const [open, toggle] = useOpenRows(goal, m.ready);
   if (!m.ready) return <div style={{ textAlign: "center", padding: 60, fontFamily: MONO, fontSize: 11, color: C.mute }}><Dots /> loading…</div>;
-  const { macro, economy, names } = bottom;
+  const { banks, macro, economy, names } = bottom, toMacro = row => onOpenTab("macro", row);
+  // The Fed is with the other banks; a price the conclusion already names needs no second line.
+  const prices = macro.rows.filter(r => r.id !== "fed" && r.say && !macro.headline?.includes(r.say)).map(r => ({ id: r.id, label: r.label, text: r.say }));
 
   return (
     <div className="gm-macro" style={{ animation: "fadeIn 0.4s ease" }}>
       <style>{`.gm-macro *{font-family:inherit}.gm-macro .gm-news *{font-family:'Spectral',Georgia,serif}.gm-stack>:first-child{border-top:0!important;margin-top:0!important;padding-top:0!important}`}</style>
       <BottomCard kicker="BOTTOM LINE" right={<AsOf date={economy.asOf || macro.asOf} busy={m.loading} onRefresh={() => { m.refresh(); w.refreshAll(); }} what="all prices and data" />}>
         <div style={{ marginTop: 5 }}>
-          <Say label="Macro" text={macro.headline || "Macro data has not loaded yet."} onOpen={() => onOpenTab("macro")} />
+          <Say label="Central banks" text={banks.headline || "Central bank rates and pricing have not loaded yet."} onOpen={() => onOpenTab("macro")} lines={banks.lines} onLine={toMacro} />
+          <Say label="Markets" text={macro.headline || "Macro data has not loaded yet."} onOpen={() => toMacro("markets")} lines={prices} onLine={toMacro} />
           <Say label="Economy" text={economy.headline || "Share prices have not loaded yet."} />
           <Say label="My names" text={namesLine(w, names)} onOpen={() => onOpenTab("names")} />
         </div>

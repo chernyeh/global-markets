@@ -9,8 +9,8 @@ import { sourceTitle } from "../../macroFormat.js";
 const HOW = { t: "How to read the bars", d: "Each move is divided by the usual size of a move over the same period, so basis points and percent compare. A bar twice as long is twice as unusual.",
   r: "Solid = in the top or bottom 5% of that series' own moves. Histories start between 1962 and 2007; high-yield spreads have three years only. Prices are green up and red down; yields and spreads are amber." };
 
-// The first card of the Macro page: the conclusion, then the three steps to it. Every word
-// and figure comes from src/macroView.js.
+// The second card of the Macro page, under the central banks: what the markets say, then the
+// three steps to it. Every word and figure comes from src/macroView.js.
 export default function MacroBottomLine({ view, series, right, open, onToggle, onJump }) {
   const text = r => (has(r.v) ? `${signed(r.v, r.unit === "%" ? 1 : 0)}${r.unit}` : "—");
   const blocks = period => {
@@ -23,7 +23,7 @@ export default function MacroBottomLine({ view, series, right, open, onToggle, o
     }) }));
   };
   return (
-    <BottomCard kicker="BOTTOM LINE" right={right} headline={view.headline || "Macro data has not loaded yet."}>
+    <BottomCard kicker="MARKETS" row="markets" right={right} headline={view.headline || "Macro data has not loaded yet."}>
       <ThreeSteps view={view} start="m3" how={HOW} hint="Bar: size against its usual move. Solid: unusual" blocks={blocks} open={open} onToggle={onToggle} onJump={onJump} />
     </BottomCard>
   );

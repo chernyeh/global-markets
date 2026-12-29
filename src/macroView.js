@@ -16,6 +16,7 @@ import { USUAL, BAA_AVERAGE, BOND_TRIGGER_RECORD } from "./data/usualMoves.js";
 import { has, cap, signed, count, plural, listOf, monthOf, dayMonth, dayMon, monYear, quarterOf, points, rateMoves } from "./words.js";
 import { monthlyChanges, round1 } from "./macroData.js";
 import { bankOutlook, rankOutcomes } from "./macroPolicy.js";
+import { bankPriced, rateNow, sameWay } from "./bankRates.js";
 import { breadth, gasBaseEffects } from "./macroInflation.js";
 import { GAS_DEFAULTS } from "./data/macroInflation.js";
 import { DECISIONS } from "./data/macroSignals.js";
@@ -24,7 +25,6 @@ import { SIGNALS } from "./data/macroSignals.js";
 import { TILE_GROUPS } from "./data/macroSeries.js";
 import { buildCalendar, keyDates } from "./data/macroCalendar.js";
 
-const DAY = 86400000;
 const pct = (v, dp = 1) => `${v.toFixed(dp)}%`;
 const upDown = (v, unit) => `${signed(v)}${unit}`;
 
@@ -80,25 +80,10 @@ export function moveCaption(all, period) {
 }
 
 // ─── 2. What that prices in ──────────────────────────────────────────────────
-// The Fed's rate now: the middle of its target range, or the effective rate.
-function rateNow(S) {
-  const lo = S.ffLo?.last, hi = S.ffHi?.last;
-  return has(lo) && has(hi) ? (lo + hi) / 2 : S.effr?.last ?? null;
-}
-// Was the last move, within a year, in this direction? Then the next one is one "more".
-function sameWay(S, dir, today) {
-  const p = S.ffHi?.points || [];
-  for (let i = p.length - 1; i > 0; i--) {
-    const d = p[i][1] - p[i - 1][1];
-    if (Math.abs(d) >= 0.1) return Math.sign(d) === dir && Date.parse(today) - Date.parse(p[i][0]) <= 365 * DAY;
-  }
-  return false;
-}
-
 // The Fed's own path: today's rate, its median for each year-end, a year to reach the longer
 // run, then flat. `average` is what a ten-year yield should contain if that path came true.
 export function fedPath(S, today) {
-  const now = rateNow(S), lr = S.fedMedLr?.last;
+  const now = rateNow("fed", S), lr = S.fedMedLr?.last;
   const ends = (S.fedMed?.points || []).map(([d, v]) => [`${d.slice(0, 4)}-12-31`, v]).filter(p => p[0] >= today);
   if (!has(now) || !has(lr) || !ends.length) return null;
   const last = Number(ends[ends.length - 1][0].slice(0, 4));
@@ -115,18 +100,8 @@ const usual3m = id => USUAL[id].m3.usual;
 // the price's own unit, it is the past three months' move times the part not yet borne out.
 const OPEN = { yes: 0, early: 0.5, mixed: 0.5, notyet: 1, no: 1 };
 
-// What markets price for the Fed, in steps of 25bp, by the last meeting of a year: the one to
-// set against the Fed's own median for that year-end. more: it carries on the way it was going.
-export function fedPriced(S, paths, today) {
-  const o = bankOutlook(paths?.fed, "fed"), now = rateNow(S);
-  const end = o?.rows.filter(r => r.date.slice(5) >= "09").at(-1) || o?.rows.at(-1);
-  if (!end || !has(now)) return null;
-  const steps = (end.level - now) / 0.25;
-  return { o, now, end, steps, more: sameWay(S, Math.sign(steps), today) };
-}
-
 function fedRow(S, paths, path, today) {
-  const F = fedPriced(S, paths, today);
+  const F = bankPriced("fed", S, paths, today);
   if (!F) return null;
   const { o, now, end, steps, more } = F, priced = cap(rateMoves(steps, { more }));
   const own = end.date.slice(5) >= "09" ? path?.ends.find(e => e[0].slice(0, 4) === end.date.slice(0, 4)) : null;
@@ -225,7 +200,7 @@ function tenRow(S, path, today) {
   const f = gap === null ? null : a < 0.2 ? "yes" : a < 0.4 ? "mixed" : "no";
   const win = y.points.filter(p => p[0] >= addDays(y.lastDate, -365)), high = win.reduce((m, p) => (p[1] > m[1] ? p : m));
   const below = Math.round((high[1] - y.last) * 100);
-  const hiking = sameWay(S, 1, today), R = BOND_TRIGGER_RECORD;
+  const hiking = sameWay("fed", 1, S, null, today), R = BOND_TRIGGER_RECORD;
   const ends = path?.ends || [], lastEnd = ends.at(-1), mid = ends.find(e => e[0].slice(0, 4) > today.slice(0, 4));
   const own = !path ? null : [mid && `${pct(mid[1])} for ${mid[0].slice(0, 4)}`, lastEnd && lastEnd !== mid && `${pct(lastEnd[1])} for ${lastEnd[0].slice(0, 4)}`, `${pct(path.lr)} after`].filter(Boolean).join(", ");
   return { id: "ten", label: "10-year", series: "ust10y", f,
