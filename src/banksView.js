@@ -209,6 +209,7 @@ function signalsOf(rows) {
 function othersCaption(others, today) {
   const banks = others.filter(b => b.known), n = count(banks.length);
   if (!banks.length) return { text: "The other banks' rates have not loaded.", short: null };
+  if (banks.length * 2 < others.length) return { text: `Rates for only ${n} of the ${count(others.length)} other banks have loaded: too few to show a trend.`, short: null };
   const now = movedIn(banks, today), before = movedIn(banks, addDays(today, -91)), sum = k => now[k].length + before[k].length;
   if (!sum("up") && !sum("down")) return { text: `None of the ${n} has moved in six months.`, short: `None of ${n} has moved in six months` };
   const [side, other] = sum("down") > sum("up") ? ["down", "up"] : ["up", "down"], a = now[side].length, b = before[side].length, c = now[other].length;

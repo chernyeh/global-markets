@@ -82,6 +82,13 @@ test("the other banks: who turned, who is stopping, paused or starting, and who 
   assert.equal(v.others.caption, "Tightening is spreading: three of the seven in the past 90 days, up from two in the 90 days before. None eased.");
 });
 
+test("no trend is read from a few banks while the rest are still loading", () => {
+  const S = world(), first = Object.fromEntries(Object.entries(S).filter(([k]) => !k.startsWith("pr"))), v = view({ S: first });
+  assert.equal(v.others.caption, "Rates for only one of the ten other banks have loaded: too few to show a trend.");
+  assert.doesNotMatch(JSON.stringify(v.lines), /Tightening|Easing/);
+  assert.match(view({ S: { ...first, prCA: S.prCA, prGB: S.prGB, prAU: S.prAU, prNO: S.prNO } }).others.caption, /^Tightening is \w+: three of the five /);
+});
+
 test("Singapore moves a slope, not a rate, and drops out of the count once a decision is missing", () => {
   const mas = other(view(), "mas");
   assert.equal(mas.rate, "S$NEER"); assert.equal(mas.known, true); assert.equal(mas.ahead, "next in Jan");
