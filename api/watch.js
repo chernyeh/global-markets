@@ -30,6 +30,8 @@
 //                                     (api/_filings.js: SEC EDGAR, TDnet, HKEXnews, else Google News; 30 min)
 //   GET    ?kind=results&names=[...]  the latest results' direction and what the shares did, same list with the benchmark
 //                                     as a sixth item (api/_results.js: Google News + Yahoo closes; 6 h)
+//   GET    ?kind=links&symbols=A,B&w= which part of the market each name follows (api/_links.js), to the last complete
+//                                     week; w= is that week, so the CDN's copy lasts exactly as long (Yahoo + FRED, 1 day)
 //   GET    ?kind=lookup&symbol=       name and currency for a ticker (add form)
 
 import { fetchSourceDirect, fetchYahooHistory, yahooJson, get } from "./macro.js";
@@ -46,6 +48,7 @@ import { fpeHistory } from "../src/stockValuation.js";
 import { isPageTitle } from "../src/headlineJunk.js";
 import { filingsFor, MAX_NAMES } from "./_filings.js";
 import { resultsFor } from "./_results.js";
+import { linksFor } from "./_links.js";
 
 export const config = { maxDuration: 30 };
 
@@ -229,6 +232,14 @@ export default async function handler(req, res) {
       const ok = Object.keys(out).length;
       res.setHeader("Cache-Control", ok ? (kind === "quotes" ? "s-maxage=300, stale-while-revalidate=900" : kind === "phist" ? "s-maxage=43200, stale-while-revalidate=86400" : "s-maxage=14400, stale-while-revalidate=43200") : "s-maxage=60");
       res.status(200).json({ [kind]: out, errors, fetchedAt: Date.now() });
+      return;
+    }
+    if (kind === "links") {
+      const syms = symbolsOf(req.query.symbols);
+      if (!syms.length) { res.status(400).json({ error: "symbols query param required" }); return; }
+      const out = await linksFor(syms, ctl.signal);
+      res.setHeader("Cache-Control", out.complete ? "s-maxage=86400, stale-while-revalidate=604800" : "s-maxage=300");
+      res.status(200).json({ ...out, fetchedAt: Date.now() });
       return;
     }
     if (kind === "news") {

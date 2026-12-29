@@ -7,7 +7,7 @@
 // here on opening the tab, on window focus and every 5 minutes.
 //
 // Refresh cadence: list 5 min · prices 10 min (CDN 5 min) · valuations 4 h ·
-// news 30 min while the tab is open. Alerts never need a decision: dismiss
+// what each name follows (api/_links.js) once a week · news 30 min while the tab is open. Alerts never need a decision: dismiss
 // with ×; a level fires once per crossing and a big move once per day.
 
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
@@ -17,9 +17,11 @@ import { callClaude, MODEL_CLASSIFY, mapLimit } from "./api.js";
 import { evaluateWatchAlerts, DEFAULT_PREFS } from "./watchCalc.js";
 import { buildRows } from "./watchRows.js";
 import { usdRates, netCashView } from "./netCash.js";
+import { LINK_TICKERS, homeOf, lastWeek, lineOf } from "./watchLinks.js";
+import { BELLWETHER_TICKERS } from "./data/bellwethers.js";
 
 const REMOVED_DAYS = 30, UNDO_MS = 15000;
-const LIST_MS = 15 * 60 * 1000, QUOTES_MS = 10 * 60 * 1000, FUND_MS = 4 * 60 * 60 * 1000, NEWS_MS = 30 * 60 * 1000, BS_MS = 24 * 60 * 60 * 1000, PH_MS = 12 * 60 * 60 * 1000;
+const LIST_MS = 15 * 60 * 1000, QUOTES_MS = 10 * 60 * 1000, FUND_MS = 4 * 60 * 60 * 1000, NEWS_MS = 30 * 60 * 1000, BS_MS = 24 * 60 * 60 * 1000, PH_MS = 12 * 60 * 60 * 1000, LINKS_RETRY_MS = 60 * 60 * 1000;
 const T = t => String(t || "").toUpperCase().trim();
 
 export async function watchApi(kind, { method = "GET", body, query = {} } = {}) {
@@ -92,6 +94,7 @@ export function useWatchMonitor({ appKey, active, articles, S }) {
   const [bs, setBs] = useState({});
   const [ph, setPh] = useState({});
   const [fh, setFh] = useState({ at: 0, h: {} });
+  const [links, setLinks] = useState(null);
   const [newsBusy, setNewsBusy] = useState(false);
   const [alerts, setAlerts] = useState([]);
   const [dismissed, setDismissed] = useState([]);
@@ -102,15 +105,17 @@ export function useWatchMonitor({ appKey, active, articles, S }) {
   const alertStateRef = useRef(null);
   const listRef = useRef(null), fundAtRef = useRef(0);
   useEffect(() => { listRef.current = list; }, [list]);
+  const linksRef = useRef(null), linksTried = useRef({ key: "", at: 0 });
   const listAtRef = useRef(0), newsAtRef = useRef(0), quotesBusy = useRef(false), newsRun = useRef(false);
 
   // Restore the last session so the board draws at once.
   useEffect(() => {
-    Promise.all([sGet(SK.watchList), sGet(SK.watchQuotes), sGet(SK.watchFund), sGet(SK.watchAlertState), sGet(SK.watchAlerts), sGet(SK.watchDismissed), sGet(SK.watchRemoved), sGet(SK.watchBs), sGet(SK.watchPh), sGet(SK.watchFh)])
-      .then(([l, q, f, st, al, dis, rm, b, p, fw]) => {
+    Promise.all([sGet(SK.watchList), sGet(SK.watchQuotes), sGet(SK.watchFund), sGet(SK.watchAlertState), sGet(SK.watchAlerts), sGet(SK.watchDismissed), sGet(SK.watchRemoved), sGet(SK.watchBs), sGet(SK.watchPh), sGet(SK.watchFh), sGet(SK.watchLinks)])
+      .then(([l, q, f, st, al, dis, rm, b, p, fw, lk]) => {
         if (b) setBs(b);
         if (p) setPh(p);
         if (fw?.h) setFh(fw);
+        if (lk?.links) { linksRef.current = lk; setLinks(lk); }
         setRemoved(Array.isArray(rm) ? rm.filter(e => Date.now() - e.at < REMOVED_DAYS * 86400000) : []);
         if (l?.list) { setList(l.list); setListAt(l.at); }
         if (q?.quotes) { setQuotes(q.quotes); setQuotesMeta({ at: q.at, errors: q.errors || {}, error: null }); }
@@ -141,7 +146,9 @@ export function useWatchMonitor({ appKey, active, articles, S }) {
     const rows = buildRows(l, {}, {}, {}, []);
     // Decisions due also needs a price for names with an open review or deferral that are on neither list.
     const waiting = [...Object.keys(l.deferrals || {}), ...Object.values(l.theses || {}).filter(t => t.next_review_date).map(t => T(t.ticker))];
-    return [...new Set([...rows.map(r => r.ticker), ...rows.map(r => r.benchSym).filter(Boolean), ...waiting])].sort();
+    // The bottom line sets each name, and each group it may follow, against the same prices (src/linksView.js).
+    const linked = [...LINK_TICKERS, ...rows.flatMap(r => [lineOf(r.ticker), homeOf(r.ticker)])].filter(Boolean);
+    return [...new Set([...rows.map(r => r.ticker), ...rows.map(r => r.benchSym).filter(Boolean), ...waiting, ...linked])].sort();
   }, []);
 
   const loadQuotes = useCallback(async (l = listRef.current) => {
@@ -166,13 +173,30 @@ export function useWatchMonitor({ appKey, active, articles, S }) {
     if (!l) return;
     if (!force && fundAtRef.current && Date.now() - fundAtRef.current < FUND_MS) return;
     try {
-      const syms = buildRows(l, {}, {}, {}, []).map(r => r.ticker).sort();
+      // With the companies whose results test each group first (src/data/bellwethers.js), for their dates.
+      const syms = [...new Set([...buildRows(l, {}, {}, {}, []).map(r => r.ticker), ...BELLWETHER_TICKERS])].sort();
       const j = await watchApi("fund", { query: { symbols: syms.join(",") } });
       const at = Date.now();
       fundAtRef.current = at;
       setFund(j.fund || {}); setFundMeta({ at, errors: j.errors || {}, error: null });
       sSet(SK.watchFund, { fund: j.fund || {}, errors: j.errors || {}, at });
     } catch (e) { setFundMeta(m => ({ ...m, error: e.message })); }
+  }, []);
+
+  // What each name follows: asked for once a week, and when the list changes. A partial answer
+  // (a source down) is tried again an hour later and never replaces a whole one for the same names.
+  const loadLinks = useCallback(async (l = listRef.current) => {
+    if (!l) return;
+    const key = buildRows(l, {}, {}, {}, []).map(r => r.ticker).sort().join(","), week = lastWeek(new Date().toISOString().slice(0, 10));
+    const have = linksRef.current, tried = linksTried.current;
+    if (!key || (have?.key === key && have.end === week && have.complete) || (tried.key === key && Date.now() - tried.at < LINKS_RETRY_MS)) return;
+    linksTried.current = { key, at: Date.now() };
+    try {
+      const j = await watchApi("links", { query: { symbols: key, w: week } });
+      if (!j.links || (!j.complete && have?.complete && have.key === key)) return;
+      const next = { ...j, key, at: Date.now() };
+      linksRef.current = next; setLinks(next); sSet(SK.watchLinks, next);
+    } catch { /* tried again in an hour */ }
   }, []);
 
   const loadNews = useCallback(async (rows, { only } = {}) => {
@@ -200,18 +224,18 @@ export function useWatchMonitor({ appKey, active, articles, S }) {
     (async () => {
       const l = await loadList();
       if (stop || !l) return;
-      loadQuotes(l); loadFund(l);
+      loadQuotes(l); loadFund(l); loadLinks(l);
     })();
     // Timers only while the page is on screen (a hidden tab or a phone in a
     // pocket otherwise keeps calling the server all day); coming back catches up.
     const shown = () => typeof document === "undefined" || document.visibilityState === "visible";
     let qAt = Date.now();
     const tl = setInterval(() => { if (shown()) loadList(); }, LIST_MS);
-    const tq = setInterval(() => { if (shown()) { qAt = Date.now(); loadQuotes(); loadFund(); } }, QUOTES_MS);
+    const tq = setInterval(() => { if (shown()) { qAt = Date.now(); loadQuotes(); loadFund(); loadLinks(); } }, QUOTES_MS);
     const onFocus = () => {
       if (!shown()) return;
       if (Date.now() - listAtRef.current > LIST_MS) loadList();
-      if (Date.now() - qAt > QUOTES_MS) { qAt = Date.now(); loadQuotes(); loadFund(); }
+      if (Date.now() - qAt > QUOTES_MS) { qAt = Date.now(); loadQuotes(); loadFund(); loadLinks(); }
     };
     window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onFocus);
@@ -343,9 +367,9 @@ export function useWatchMonitor({ appKey, active, articles, S }) {
     const { item: row } = await watchApi("item", { method: "POST", body: item });
     if (meta && Object.keys(meta).length) await watchApi("meta", { method: "POST", body: { patches: { [T(item.ticker)]: meta } } });
     const l = await loadList();
-    if (l) { loadQuotes(l); loadFund(l, true); loadNews(buildRows(l, {}, {}, {}, []), { only: [T(item.ticker)] }); }
+    if (l) { loadQuotes(l); loadFund(l, true); loadLinks(l); loadNews(buildRows(l, {}, {}, {}, []), { only: [T(item.ticker)] }); }
     return { item: row };
-  }), [run, loadList, loadQuotes, loadFund, loadNews]);
+  }), [run, loadList, loadQuotes, loadFund, loadLinks, loadNews]);
 
   const updateName = useCallback((row, item, meta) => run(async () => {
     if (item && row.watch?.id) await watchApi("item", { method: "PATCH", query: { id: row.watch.id }, body: item });
@@ -406,7 +430,7 @@ export function useWatchMonitor({ appKey, active, articles, S }) {
   }, [loadList, loadQuotes, loadFund, loadNews]);
 
   return {
-    ready, list, listErr, listAt, rows, quotes, quotesMeta, fundMeta, news, newsBusy, busy, bsLoaded: Object.keys(bs).length,
+    ready, list, listErr, listAt, rows, quotes, quotesMeta, fund, fundMeta, links, news, newsBusy, busy, bsLoaded: Object.keys(bs).length,
     alerts: allAlerts, unread: allAlerts.length, dismiss,
     addName, updateName, removeName, undo, undoRemove, removed, restoreName, forgetRemoved, setPrefs, refreshAll, reload: loadList,
     prefs: { ...DEFAULT_PREFS, ...(list?.prefs || {}) },
