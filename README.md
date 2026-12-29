@@ -32,7 +32,8 @@ every pull request (`.github/workflows/checks.yml`); merging to `main` deploys.
 once with HTTP 403 and `x-vercel-mitigated: challenge`. Seen on 29 December 2026 with two fresh browsers opened together, and
 with a second one opened about a minute after the first; a single visit (about 55 calls, 80 with the app key) went through.
 Every call to `/api/*` goes through `ask()`, which waits as long as the answer's `retry-after` says (30 seconds then) and
-asks again, three tries at most, so the page fills in by itself. A page whose code has gone, because the app was open
+asks again, three tries at most, so the page fills in by itself. The files that start the app load before `ask()` exists, so
+`index.html` carries the base styles itself and, if the start-up script is refused, says so and reloads after half a minute. A page whose code has gone, because the app was open
 across a release, loads the app afresh once and comes back to the same page; if it still fails, the page says so and the
 rest of the app keeps working.
 

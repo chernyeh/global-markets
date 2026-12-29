@@ -5,6 +5,27 @@
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>global-markets</title>
+    <!-- Kept in the page itself, so the host can't refuse it on its own (README, "When the server turns the app away") -->
+    <style>
+      *, *::before, *::after { box-sizing: border-box; }
+      body { margin: 0; font-family: 'Spectral', Georgia, serif; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    </style>
+    <script>
+      // The app's own start-up file was refused or did not arrive: say so, wait half a minute and
+      // load again by itself, three times in ten minutes at most.
+      addEventListener("error", function (e) {
+        var s = e.target;
+        if (!s || s.tagName !== "SCRIPT" || !s.src || new URL(s.src).origin !== location.origin) return;
+        var key = "gm_start_v1", now = Date.now(), t = null;
+        try { t = JSON.parse(sessionStorage.getItem(key)); if (!t || now - t.at > 600000) t = { at: now, n: 0 }; t.n++; sessionStorage.setItem(key, JSON.stringify(t)); } catch { t = null; }
+        var again = t && t.n <= 3, show = function () {
+          document.getElementById("root").innerHTML = '<p role="alert" style="padding:80px 24px;text-align:center;font-size:17px;line-height:1.5">' +
+            (again ? "The app did not load. Trying again in half a minute." : "The app did not load. Wait a minute, then reload the page.") + "</p>";
+        };
+        if (document.getElementById("root")) show(); else addEventListener("DOMContentLoaded", show);
+        if (again) setTimeout(function () { location.reload(); }, 32000);
+      }, true);
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&family=DM+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
