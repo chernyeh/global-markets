@@ -20,7 +20,7 @@ import { breadth, gasBaseEffects } from "./macroInflation.js";
 import { GAS_DEFAULTS } from "./data/macroInflation.js";
 import { DECISIONS } from "./data/macroSignals.js";
 import { decisionVerdict } from "./macroDecisions.js";
-import { groupCounts } from "./macroSummary.js";
+import { SIGNALS } from "./data/macroSignals.js";
 import { TILE_GROUPS } from "./data/macroSeries.js";
 import { buildCalendar, keyDates } from "./data/macroCalendar.js";
 
@@ -46,7 +46,7 @@ const ITEMS = {
   copper: { label: "Copper", say: "copper" },
 };
 
-export function moveRows(S, period) {
+function moveRows(S, period) {
   return MOVE_BLOCKS.flatMap(b => b.ids).map(id => {
     const it = ITEMS[id];
     const v = moveOver(S[id]?.points, PERIOD[period].days, it.bp ? { bp: true, scale: it.bp } : {});
@@ -115,13 +115,20 @@ const usual3m = id => USUAL[id].m3.usual;
 // the price's own unit, it is the past three months' move times the part not yet borne out.
 const OPEN = { yes: 0, early: 0.5, mixed: 0.5, notyet: 1, no: 1 };
 
-function fedRow(S, paths, path, today) {
+// What markets price for the Fed, in steps of 25bp, by the last meeting of a year: the one to
+// set against the Fed's own median for that year-end. more: it carries on the way it was going.
+export function fedPriced(S, paths, today) {
   const o = bankOutlook(paths?.fed, "fed"), now = rateNow(S);
-  // The last meeting of a year is the one to set against the Fed's median for that year-end.
   const end = o?.rows.filter(r => r.date.slice(5) >= "09").at(-1) || o?.rows.at(-1);
   if (!end || !has(now)) return null;
-  const steps = (end.level - now) / 0.25, more = sameWay(S, Math.sign(steps), today);
-  const priced = cap(rateMoves(steps, { more }));
+  const steps = (end.level - now) / 0.25;
+  return { o, now, end, steps, more: sameWay(S, Math.sign(steps), today) };
+}
+
+function fedRow(S, paths, path, today) {
+  const F = fedPriced(S, paths, today);
+  if (!F) return null;
+  const { o, now, end, steps, more } = F, priced = cap(rateMoves(steps, { more }));
   const own = end.date.slice(5) >= "09" ? path?.ends.find(e => e[0].slice(0, 4) === end.date.slice(0, 4)) : null;
   let f = null, why = path ? "No Fed projection for that date" : "The Fed's projections aren't loaded", gap = null, projects = "";
   if (own) {
@@ -133,7 +140,7 @@ function fedRow(S, paths, path, today) {
   }
   const top = rankOutcomes(o.next.odds, 0)[0], y = S.ust2y, m1 = moveOver(y?.points, 30, { bp: true });
   const jobs = [has(S.unrate?.last) && `Unemployment ${pct(S.unrate.last)}`, has(S.payrolls?.chg1m) && `payrolls ${signed(S.payrolls.chg1m * 1000).replace(/\B(?=(\d{3})+$)/, ",")} in ${monthOf(S.payrolls.lastDate)}`].filter(Boolean);
-  return { id: "fed", label: "The Fed", names: "ust2y", priced, f, why,
+  return { id: "fed", label: "The Fed", series: "ust2y", priced, f, why,
     size: gap === null ? 0 : Math.abs(gap) / usual3m("ust2y"),
     say: `Markets price ${priced.toLowerCase()}. ${f === "yes" ? "So does the Fed." : projects ? `The Fed projects ${projects}.` : ""}`.trim(),
     lines: [
@@ -164,7 +171,7 @@ function inflationRow(S, pasted) {
   const swing = top && low ? top.contrib - low.contrib : 0;
   const m3 = moveOver(be.points, 91, { bp: true });
   const way = !has(cpi) || cpi > be.last + 0.3 ? 0 : cpi < be.last - 0.3 ? 1 : 2;
-  return { id: "infl", label: "Inflation", names: "bei10y", priced: `${["Back to", "Up to", "Stays near"][way]} ${pct(be.last)} a year`, f, why,
+  return { id: "infl", label: "Inflation", series: "bei10y", priced: `${["Back to", "Up to", "Stays near"][way]} ${pct(be.last)} a year`, f, why,
     size: Math.abs(m3 ?? 0) / usual3m("bei10y") * OPEN[f],
     say: `Markets price inflation ${["back at", "rising to", "staying near"][way]} ${pct(be.last)}. ${{ yes: "The data agree.", early: "So far one soft month supports that.", notyet: "The data don't show it yet.", no: "The data disagree." }[f]}`,
     lines: [
@@ -201,7 +208,7 @@ function creditRow(S) {
   }
   const m3 = moveOver(p, 91, { bp: true, scale: 1 }), baa = has(S.baa10y?.last) ? S.baa10y.last * 100 : null;
   const range = widened < 10 ? "near its six-month low" : `from ${Math.round(low[1])}bp on ${dayMonth(low[0])}`;
-  return { id: "credit", label: "Credit", names: "hyOas", priced, f, why,
+  return { id: "credit", label: "Credit", series: "hyOas", priced, f, why,
     size: Math.abs(m3 ?? 0) / usual3m("hyOas") * (OPEN[f] ?? 0),
     say: `Credit prices ${priced.charAt(0).toLowerCase()}${priced.slice(1)}. ${saw}`.trim(),
     lines: [
@@ -221,7 +228,7 @@ function tenRow(S, path, today) {
   const hiking = sameWay(S, 1, today), R = BOND_TRIGGER_RECORD;
   const ends = path?.ends || [], lastEnd = ends.at(-1), mid = ends.find(e => e[0].slice(0, 4) > today.slice(0, 4));
   const own = !path ? null : [mid && `${pct(mid[1])} for ${mid[0].slice(0, 4)}`, lastEnd && lastEnd !== mid && `${pct(lastEnd[1])} for ${lastEnd[0].slice(0, 4)}`, `${pct(path.lr)} after`].filter(Boolean).join(", ");
-  return { id: "ten", label: "10-year", names: "ust10y", f,
+  return { id: "ten", label: "10-year", series: "ust10y", f,
     priced: `A ${pct(impl.last)} Fed rate, on average, for ten years`,
     why: path ? `The Fed's own path averages ${pct(path.average)}` : "The Fed's projections aren't loaded",
     size: a * 100 / usual3m("ust10y"), gap,
@@ -273,8 +280,8 @@ function commodityAnswer(S) {
   return moved.length ? `In three months: ${moved.map(({ s, v }) => `${s.label.replace(/ [($¢£€¥].*$/, "")} ${signed(v)}%`).join(", ")}` : "Prices not loaded";
 }
 
-export function detailAnswers({ S, results, layers, paths, userEvents = [], today }) {
-  const w = breadth(S).latest, g = groupCounts(results || {}).peak;
+function detailAnswers({ S, results, layers, paths, userEvents = [], today }) {
+  const w = breadth(S).latest, peak = SIGNALS.filter(s => s.group === "peak");
   const core = S.coreCpi?.points?.length ? monthlyChanges(S.coreCpi.points).at(-1)?.yoy : null;
   const lit = (layers?.layers || []).filter(L => L.counts.live && L.counts.bearish).sort((a, b) => b.counts.bearish / b.counts.live - a.counts.bearish / a.counts.live || b.counts.bearish - a.counts.bearish)[0];
   const next = buildCalendar(userEvents).find(e => !e.minor && e.date >= today);
@@ -288,7 +295,7 @@ export function detailAnswers({ S, results, layers, paths, userEvents = [], toda
       : cut?.status === "partial" && near ? `AI and private credit: ${near[1]} of the ${near[2]} signs that say cut`
       : lit ? `${lit.name}: ${lit.counts.bearish} of ${lit.counts.live} signs on` : layers?.layers?.some(L => L.counts.live) ? "No warning sign is on" : "Not loaded",
     commodities: commodityAnswer(S),
-    playbook: `${g.met} of ${g.total} checks say yields have peaked`,
+    playbook: `${peak.filter(s => results?.[s.id]?.status === "met").length} of ${peak.length} checks say yields have peaked`,
     calendar: next ? `Next: ${next.label.replace(/ (—|·|\().*$/, "")}, ${dayMonth(next.date)}` : "Nothing dated ahead",
   };
 }

@@ -1,6 +1,6 @@
-// Watchlist bottom line: six questions answered from the board's own numbers
-// (no model involved) — same shape as the Macro tab's (src/macroSummary.js),
-// drawn by components/macro/BottomLine.jsx.
+// The Watchlist's daily checks: six questions answered from the board's own numbers
+// (no model involved), drawn by components/macro/BottomLine.jsx. What the list rides
+// on, the page's bottom line, is src/linksView.js.
 
 import { basket } from "./watchCalc.js";
 
@@ -16,7 +16,7 @@ const many = (shortItems, fullItems = shortItems, n = 3) =>
 const detailOf = m => (m ? { detail: m.text, detailAll: m.all, detailShown: m.shown } : {});
 const extraOf = (label, m) => (m ? { extra: `${label}${m.text}`, extraLabel: label, extraAll: m.all, extraShown: m.shown } : {});
 
-export function watchBottomLine(rows, { today, newsLoaded }) {
+export function dailyChecks(rows, { today, newsLoaded }) {
   const priced = rows.filter(r => r.q?.last);
   const out = [];
 

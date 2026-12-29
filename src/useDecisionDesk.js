@@ -123,7 +123,7 @@ export function useDecisionDesk({ w, m, view }) {
   const waiting = [...groups.now, ...groups.later];
   return {
     today, ...groups, open, waiting: waiting.length, byTicker, saveError, toast, closeToast: () => setToast(null),
-    macroDue: groups.now.filter(x => x.kind === "macro").map(x => x.d), screenDue: waiting.some(x => x.kind === "screen"),
+    screenDue: waiting.some(x => x.kind === "screen"),
     putOff, bringBack, pauseAll, resume, decide, undoDecision,
   };
 }

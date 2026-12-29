@@ -57,6 +57,7 @@ const HEAD = [
 const GROUP_BY = [
   { id: "country", label: "country", tip: "Country in Gloomberg (the company's), else the market the ticker lists on. Each country line is an equal-weighted basket." },
   { id: "group", label: "group", tip: "Your own groups, each read as an equal-weighted basket." },
+  { id: "follows", label: "follows", tip: "What each name's shares have followed for two years, measured once a week: the rows of the bottom line above." },
   { id: "purpose", label: "why tracked" }, { id: "sector", label: "sector" }, { id: "none", label: "none" },
 ];
 const FILTERS = [{ id: "all", label: "all" }, { id: "held", label: "held" }, { id: "thesis", label: "thesis" }, ...PURPOSES.map(p => ({ id: p.id, label: p.label, tip: p.tip }))];
@@ -149,7 +150,7 @@ function Row({ r, res, fs, cols, open, onToggle, onRemove, busy }) {
 }
 
 // Catch-all buckets aren't baskets, so they carry no averages.
-const CATCH_ALL = new Set(["Ungrouped", "Untagged", "No sector", "No country", "All names"]);
+const CATCH_ALL = new Set(["No steady link", "Ungrouped", "Untagged", "No sector", "No country", "All names"]);
 
 function GroupRow({ label, rows, fs, cols }) {
   const b = CATCH_ALL.has(label) ? { n: rows.length, priced: rows.filter(r => r.q).length } : basket(rows);
@@ -168,7 +169,7 @@ function GroupRow({ label, rows, fs, cols }) {
   );
 }
 
-export default function NamesBoard({ w, rows, results }) {
+export default function NamesBoard({ w, rows, results, groups: linked }) {
   const fs = useFs();
   const { cols, minW } = useMemo(() => layout(Math.max(1, fs(100) / 100)), [fs]);
   const [groupBy, setGroupBy] = useState("country");
@@ -195,7 +196,9 @@ export default function NamesBoard({ w, rows, results }) {
       if (vb === null) return -1;
       return (va < vb ? -1 : va > vb ? 1 : 0) * sort.dir;
     };
-    const keyOf = r => groupBy === "group" ? r.group || "Ungrouped"
+    const follows = new Map((linked || []).flatMap(g => g.names.map(n => [n.t, g.label])));
+    const keyOf = r => groupBy === "follows" ? follows.get(r.ticker) || "No steady link"
+      : groupBy === "group" ? r.group || "Ungrouped"
       : groupBy === "purpose" ? (r.purposes.length ? r.purposes.join(" + ") : "Untagged")
       : groupBy === "country" ? r.country || "No country" : groupBy === "sector" ? r.sector || "No sector" : "All names";
     const m = new Map();
@@ -203,7 +206,7 @@ export default function NamesBoard({ w, rows, results }) {
     const last = CATCH_ALL;
     return [...m.entries()].map(([k, rs]) => [k, rs.sort(cmp)])
       .sort((a, b) => (last.has(a[0]) - last.has(b[0])) || b[1].length - a[1].length || a[0].localeCompare(b[0]));
-  }, [shown, groupBy, sort]);
+  }, [shown, groupBy, sort, linked]);
 
   const headClick = k => { if (k === "spark" || k === "rm") return; setSort(s => (s.k === k ? { k, dir: -s.dir } : { k, dir: k === "name" || k === "level" || k === "perng" ? 1 : -1 })); };
 
@@ -212,7 +215,7 @@ export default function NamesBoard({ w, rows, results }) {
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
         <span style={kickerStyle(fs)}>NAMES · {shown.length}{shown.length !== rows.length ? ` of ${rows.length}` : ""}</span>
         <span style={smallMono(fs)}>group by</span>
-        {GROUP_BY.map(g => <Tip key={g.id} underline={false} tip={g.tip}><button onClick={() => setGroupBy(g.id)} style={chipBtn(groupBy === g.id, C.ink)}>{g.label}</button></Tip>)}
+        {GROUP_BY.filter(g => g.id !== "follows" || linked?.length).map(g => <Tip key={g.id} underline={false} tip={g.tip}><button onClick={() => setGroupBy(g.id)} style={chipBtn(groupBy === g.id, C.ink)}>{g.label}</button></Tip>)}
         <span style={{ ...smallMono(fs), marginLeft: 6 }}>show</span>
         {FILTERS.map(f => (
           <Tip key={f.id} underline={false} tip={f.tip}><button onClick={() => setFilter(f.id)} style={chipBtn(filter === f.id, C.ink)}>{f.label}</button></Tip>

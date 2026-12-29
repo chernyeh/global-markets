@@ -15,6 +15,7 @@ import { files } from "./filings.js";
 import { useMacroMonitor } from "./macroMonitor.js";
 import { useWatchMonitor } from "./watchMonitor.js";
 import { useDecisionDesk } from "./useDecisionDesk.js";
+import { useBottomLines } from "./useBottomLines.js";
 import { useNameFeed } from "./useNameFeed.js";
 import { useNews, feedsFor } from "./useNews.js";
 import { useTopicDials } from "./useTopicDials.js";
@@ -52,6 +53,7 @@ export default function App() {
   const results = useNameFeed({ kind: "results", storeKey: SK.results, staleMs: 12 * HOUR, rows: rows.filter(r => !r.skipNews), active: view === "today" || view === "names" });
 
   const desk = useDecisionDesk({ w: watch, m: macro, view });   // what is waiting for a decision, less what you put off
+  const bottom = useBottomLines({ m: macro, w: watch, results });   // the conclusions of Macro, Today and the Watchlist, and the links between them
 
   const [fontScale, setFontScale] = useState(1.0);
   const [synthModel, setSynthModelState] = useState(DEFAULT_SYNTH_MODEL);
@@ -101,15 +103,16 @@ export default function App() {
     borderBottom: active ? "2px solid #c0392b" : "2px solid transparent", fontWeight: active ? 600 : 400,
     cursor: "pointer", fontFamily: MONO, fontSize: 11, whiteSpace: "nowrap", transition: "all 0.15s", flexShrink: 0 });
 
+  // One element for both, so the Screen keeps its state while you look at the names.
+  const watchTab = { view, w: watch, m: macro, desk, bottom: bottom.names, results, setAppKey: macro.setAppKey, goal: goalOf("names"), jump: goal?.n, onOpenTab: open };
   const page = {
-    today: () => <TodayTab m={macro} w={watch} results={results} filings={filings} desk={desk} canonical={canonical} onOpenTab={open} />,
+    today: () => <TodayTab key={goal?.n} goal={goalOf("today")} bottom={bottom} m={macro} w={watch} results={results} filings={filings} desk={desk} canonical={canonical} onOpenTab={open} />,
     decisions: () => <DecisionsTab d={desk} w={watch} m={macro} onOpenTab={open} />,
-    macro: () => <MacroTab key={goal?.n} goal={goalOf("macro")} m={macro} canonical={canonical} onOpenTab={open} />,
+    macro: () => <MacroTab key={goal?.n} goal={goalOf("macro")} view={bottom.macro} m={macro} canonical={canonical} onOpenTab={open} />,
     refi: () => <RefiTab m={macro} />,
     countries: () => <CountriesTab />,
-    // One element for both, so the Screen keeps its state while you look at the names.
-    names: () => <WatchTab view={view} w={watch} m={macro} results={results} setAppKey={macro.setAppKey} />,
-    screen: () => <WatchTab view={view} w={watch} m={macro} results={results} setAppKey={macro.setAppKey} />,
+    names: () => <WatchTab {...watchTab} />,
+    screen: () => <WatchTab {...watchTab} />,
     filings: () => <FilingsTab w={watch} feed={filings} setAppKey={macro.setAppKey} />,
     breaking: () => <BreakingTab n={news} d={dials} series={macro.series} />,
     newsbriefs: () => <NewsBriefsTab canonical={canonical} {...brief} generateBrief={generateBriefUnlimited} generateWorldBrief={generateWorldBriefing} />,

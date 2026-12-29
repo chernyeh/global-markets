@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from "react";
 import BottomLine from "../macro/BottomLine.jsx";
+import { AsOf } from "../macro/bottomParts.jsx";
 import AlertRow, { Dismiss } from "../macro/AlertRow.jsx";
 import ColourKey from "../macro/ColourKey.jsx";
 import Tip from "../macro/Tip.jsx";
@@ -7,12 +8,16 @@ import { Dots } from "../helpers.jsx";
 import { timeAgo } from "../../format.js";
 import { C, MONO, SERIF, card, kickerStyle, smallMono, chipBtn, inputStyle, useFs } from "../macro/macroStyles.js";
 import { fmtStamp } from "../../macroFormat.js";
-import { watchBottomLine } from "../../watchSummary.js";
+import { dailyChecks } from "../../watchSummary.js";
 import { radarLine } from "../../radarSummary.js";
 import { SK, sGet } from "../../storage.js";
+import { linksStatus } from "../../linksView.js";
+import { useOpenRows } from "../../useGoal.js";
 import { localDay, useNow } from "../../useNow.js";
+import LinksCard from "./LinksCard.jsx";
 import NamesBoard from "./NamesBoard.jsx";
 import AddName from "./AddName.jsx";
+import HoldingsImpact from "./HoldingsImpact.jsx";
 import ResultsCheck from "./ResultsCheck.jsx";
 import { fmtDay, LANG_TAG } from "./watchFormat.js";
 
@@ -156,7 +161,10 @@ function Health({ w }) {
   );
 }
 
-export default function NamesView({ w, results, setAppKey }) {
+// Watchlist → Watchlist Names: what the list rides on (src/linksView.js), then the daily checks and
+// alerts, what macro means for what you hold, the board, results, dates and news. `goal` is the row a
+// link from another page opens.
+export default function NamesView({ w, m, desk, view, results, setAppKey, goal, onOpenTab }) {
   const fs = useFs();
   const [adding, setAdding] = useState(false);
   const now = useNow();
@@ -166,7 +174,8 @@ export default function NamesView({ w, results, setAppKey }) {
   // The Watchlist Screen's last run adds a seventh question (it runs only while its own view is open).
   const [radarSum, setRadarSum] = useState(null);
   useEffect(() => { sGet(SK.radarSummary).then(setRadarSum); }, []);
-  const summary = useMemo(() => [...watchBottomLine(rows, { today, newsLoaded }), radarLine(radarSum)], [rows, today, newsLoaded, radarSum]);
+  const checks = useMemo(() => [...dailyChecks(rows, { today, newsLoaded }), radarLine(radarSum)], [rows, today, newsLoaded, radarSum]);
+  const [open, toggle] = useOpenRows(goal, w.ready && !!w.list && view.ready);
 
   if (!w.ready) return <div style={{ textAlign: "center", padding: 60, fontFamily: MONO, fontSize: 11, color: C.mute }}><Dots /> loading watchlist…</div>;
   if (!w.list && ["no-key", "bad-key"].includes(w.listErr)) return <KeyPrompt state={w.listErr} setAppKey={setAppKey} />;
@@ -177,29 +186,29 @@ export default function NamesView({ w, results, setAppKey }) {
   return (
     <div className="gm-macro" style={{ animation: "fadeIn 0.3s ease" }}>
       <style>{".gm-macro *{font-family:inherit}"}</style>
-      <div style={{ ...card, padding: "14px 16px", marginBottom: 14 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, flexWrap: "wrap", marginBottom: 6 }}>
+      <LinksCard view={view} status={linksStatus({ rows, err: w.linksErr })} open={open} onToggle={toggle} onJump={onOpenTab}
+        right={<AsOf lead={`${rows.length} name${rows.length === 1 ? "" : "s"}`} date={lastPx} onRefresh={w.refreshAll} what="prices, valuations and news" />} />
+
+      <div style={{ ...card, padding: "12px 16px", marginBottom: 14 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, marginBottom: 6 }}>
           <div style={{ minWidth: 0 }}>
-            <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
-              <span style={{ fontFamily: SERIF, fontSize: fs(16), color: C.ink, fontWeight: 700 }}>Watchlist Names</span>
-            </div>
+            <div style={kickerStyle(fs)}>DAILY CHECKS</div>
             <div style={{ ...smallMono(fs), marginTop: 1 }}>
-              {rows.length} names ({l.watch.length} watchlist · {l.hold.length} held · {rows.filter(r => r.thesis).length} with thesis) · prices to {lastPx ? fmtDay(lastPx) : "—"} · <Tip tip={SYNC_TIP} underline={false}>synced {fmtStamp(w.listAt)}</Tip> · <ColourKey />
+              {l.watch.length} watchlist · {l.hold.length} held · {rows.filter(r => r.thesis).length} with thesis · <Tip tip={SYNC_TIP} underline={false}>synced {fmtStamp(w.listAt)}</Tip> · <ColourKey />
               {w.alerts.length > 0 && <span style={{ color: C.red }}> · {w.alerts.length} alert{w.alerts.length > 1 ? "s" : ""}</span>}
             </div>
           </div>
-          <div style={{ display: "flex", gap: 6 }}>
-            <button onClick={() => setAdding(a => !a)} style={{ ...chipBtn(adding, C.red), padding: "4px 10px", fontSize: 10, ...(adding ? {} : { color: C.red, borderColor: `${C.red}66` }) }}>+ add name</button>
-            <button onClick={w.refreshAll} style={{ ...chipBtn(false, C.ink), padding: "4px 10px", fontSize: 10 }}>⟳ refresh</button>
-          </div>
+          <button onClick={() => setAdding(a => !a)} style={{ ...chipBtn(adding, C.red), padding: "4px 10px", fontSize: 10, whiteSpace: "nowrap", ...(adding ? {} : { color: C.red, borderColor: `${C.red}66` }) }}>+ add name</button>
         </div>
-        <BottomLine rows={summary} />
+        <BottomLine rows={checks} title={null} />
         <Alerts w={w} />
       </div>
 
       {adding && <AddName w={w} onClose={() => setAdding(false)} />}
 
-      <NamesBoard w={w} rows={rows} results={results} />
+      <HoldingsImpact w={w} m={m} desk={desk} today={today} onOpenTab={onOpenTab} />
+
+      <NamesBoard w={w} rows={rows} results={results} groups={view.groups} />
 
       <ResultsCheck w={w} feed={results} today={today} />
 

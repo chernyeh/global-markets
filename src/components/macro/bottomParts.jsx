@@ -1,14 +1,13 @@
-import { C, MONO, SERIF, UNUSUAL, card, kickerStyle, useFs } from "./macroStyles.js";
+import { C, MONO, PLAIN, SERIF, TAP, UNUSUAL, card, kickerStyle, useFs } from "./macroStyles.js";
 import Tip from "./Tip.jsx";
+import { Dots } from "../helpers.jsx";
 import { PERIODS, scaleOf } from "../../moves.js";
-import { ANSWER } from "../../words.js";
+import { ANSWER, dayMon } from "../../words.js";
 
 // The parts of a bottom-line card, shared by Macro, Today and the Watchlist, so the three
 // pages read the same way: the conclusion, what moved, what that prices in, what settles it.
 
 const mono = fs => ({ fontFamily: MONO, fontSize: fs(10), lineHeight: 1.45 });
-const PLAIN = { border: "none", background: "none", padding: 0, margin: 0, color: "inherit", textAlign: "left", cursor: "pointer" };
-const TAP = { textDecoration: "underline dotted #b5b5b5", textUnderlineOffset: 4 };   // the app's mark for "more here"
 
 export function BottomCard({ kicker, right, headline, children, style }) {
   const fs = useFs();
@@ -21,6 +20,21 @@ export function BottomCard({ kicker, right, headline, children, style }) {
       {headline && <p style={{ margin: "5px 0 11px", fontFamily: SERIF, fontSize: fs(16), lineHeight: 1.28, fontWeight: 600, color: C.ink }}>{headline}</p>}
       {children}
     </section>
+  );
+}
+
+// When the figures are from, and the button that reads them again.
+export function AsOf({ lead, date, busy, onRefresh, what }) {
+  const fs = useFs();
+  return (
+    <>
+      {lead && `${lead}, `}
+      <span style={{ whiteSpace: "nowrap" }}>
+        {date ? `closes to ${dayMon(date)}` : "no data yet"}
+        <button type="button" className="gm-hit" onClick={onRefresh} disabled={busy} aria-label={`Refresh ${what}`} title={`Refresh ${what}`}
+          style={{ ...PLAIN, paddingLeft: 10, color: C.red, fontSize: fs(12), lineHeight: 1, opacity: busy ? 0.6 : 1 }}>{busy ? <Dots /> : "⟳"}</button>
+      </span>
+    </>
   );
 }
 
@@ -88,8 +102,8 @@ export function Bars({ blocks, floor, labelW = 87, valueW = 42 }) {
     <div style={{ ...mono(fs), lineHeight: 1.35, display: "flex", flexDirection: "column", gap: 3 }}>
       {blocks.map((b, i) => [
         b.label && <span key={b.label} style={{ color: C.sub, letterSpacing: "0.06em", marginTop: i ? 5 : 0 }}>{b.label}</span>,
-        ...b.rows.map(r => (
-          <Tip key={r.id} tip={r.tip} underline={false} style={{ display: "grid", gridTemplateColumns: `${fs(labelW)}px minmax(0,1fr) ${fs(valueW)}px`, gap: 8, alignItems: "center" }}>
+        ...b.rows.map((r, j) => (
+          <Tip key={r.id} tip={r.tip} underline={false} style={{ marginTop: i && !b.label && !j ? 5 : 0, display: "grid", gridTemplateColumns: `${fs(labelW)}px minmax(0,1fr) ${fs(valueW)}px`, gap: 8, alignItems: "center" }}>
             <span style={{ color: C.ink }}>{r.label}</span>
             <Bar row={r} scale={scale} />
             <span style={{ textAlign: "right", color: Number.isFinite(r.size) ? C.ink : C.sub, whiteSpace: "nowrap" }}><span style={r.odd ? { ...UNUSUAL, margin: "0 -3px 0 0" } : undefined}>{r.text}</span></span>

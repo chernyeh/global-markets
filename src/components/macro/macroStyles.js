@@ -57,6 +57,9 @@ export const chipBtn = (active, color = C.red) => ({
   fontFamily: MONO, fontSize: 10, padding: "2px 7px", borderRadius: 3, cursor: "pointer",
   border: `1px solid ${active ? color : "#ddd"}`, background: active ? color : "#fff", color: active ? "#fff" : C.mute,
 });
+// A row or a word that is a button but should look like text, and the app's mark for "more here".
+export const PLAIN = { border: "none", background: "none", padding: 0, margin: 0, color: "inherit", textAlign: "left", cursor: "pointer" };
+export const TAP = { textDecoration: "underline dotted #b5b5b5", textUnderlineOffset: 4 };
 export const inputStyle = { fontFamily: MONO, fontSize: 10, padding: "3px 6px", border: "1px solid #ddd", borderRadius: 3, background: "#fff", color: C.ink, outline: "none" };
 
 // Diverging cell tint around a pivot (3% for inflation rates): cool below,

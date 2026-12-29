@@ -3,29 +3,51 @@ import ArticleCard from "../ArticleCard.jsx";
 import { Dots } from "../helpers.jsx";
 import AlertInbox from "../macro/AlertInbox.jsx";
 import AlertRow, { Dismiss } from "../macro/AlertRow.jsx";
-import BottomLine from "../macro/BottomLine.jsx";
 import ColourKey from "../macro/ColourKey.jsx";
-import HoldingsImpact from "../macro/HoldingsImpact.jsx";
+import { AsOf, BottomCard } from "../macro/bottomParts.jsx";
 import { SourcesDown } from "../macro/SourceHealth.jsx";
-import { InfoTip } from "../macro/SeriesTable.jsx";
 import Tip from "../macro/Tip.jsx";
 import ResultsCheck from "../watch/ResultsCheck.jsx";
-import { C, MONO, SERIF, card, chipBtn, kickerStyle, smallMono, useFs } from "../macro/macroStyles.js";
-import { EVENT_TYPES, buildCalendar, daysUntil, fmtDay } from "../../data/macroCalendar.js";
+import EconomyCard from "./EconomyCard.jsx";
+import { C, MONO, PLAIN, SERIF, TAP, card, chipBtn, kickerStyle, smallMono, useFs } from "../macro/macroStyles.js";
+import { fmtDay } from "../../data/macroCalendar.js";
 import { files, shortName, typeInfo } from "../../filings.js";
-import { fmtDate, fmtStamp } from "../../macroFormat.js";
+import { fmtStamp } from "../../macroFormat.js";
 import { rankMacroHeadlines } from "../../macroHeadlines.js";
 import { addDays } from "../../decisionDesk.js";
-import { bottomLine } from "../../macroSummary.js";
+import { linksStatus } from "../../linksView.js";
 import { titleOf } from "../../useDecisionDesk.js";
+import { useOpenRows } from "../../useGoal.js";
 import { useTranslated } from "../../useNameFeed.js";
 import { localDay, useNow } from "../../useNow.js";
 
-// ☼ Today → Overview, the cover: the bottom line and anything needing an answer, what it means for
-// what you hold, then results, filings, dates and headlines. Detail is one tap away.
+// ☼ Today → Overview, the cover: one line each for macro, the economy and your names; the economy
+// in full; then what needs an answer, results, filings and headlines. Macro and the Watchlist
+// give the detail behind the other two lines, one tap away.
 
-const DAY = 86400000, AHEAD_DAYS = 21, FILING_WINDOW = 7;
+const DAY = 86400000, FILING_WINDOW = 7;
 const HEAD = { display: "flex", alignItems: "center", gap: 8, minHeight: 24, marginBottom: 4 };
+
+// One conclusion per page; the ones with a page behind them open it.
+function Say({ label, text, onOpen }) {
+  const fs = useFs();
+  const line = { width: "100%", display: "grid", gridTemplateColumns: `${fs(62)}px minmax(0,1fr) 10px`, gap: 8, alignItems: "baseline", alignContent: "center", padding: "8px 0" };
+  const inner = (
+    <>
+      <span style={{ fontFamily: MONO, fontSize: fs(10), color: C.sub, ...(onOpen ? TAP : {}) }}>{label}</span>
+      <span style={{ fontFamily: SERIF, fontSize: fs(13.5), lineHeight: 1.32, fontWeight: 600, color: C.ink }}>{text}</span>
+      <span aria-hidden="true" style={{ fontFamily: MONO, fontSize: fs(12), color: C.red }}>{onOpen ? "›" : ""}</span>
+    </>
+  );
+  return <div style={{ borderTop: `1px solid ${C.line2}` }}>{onOpen ? <button type="button" className="gm-tap" onClick={onOpen} style={{ ...PLAIN, ...line }}>{inner}</button> : <div className="gm-tap" style={line}>{inner}</div>}</div>;
+}
+
+// What the watchlist line says before the links are in, or when the list can't be read.
+function namesLine(w, names) {
+  if (names.ready) return names.headline;
+  if (w.list) return linksStatus({ rows: w.rows, err: w.linksErr });
+  return ["no-key", "bad-key"].includes(w.listErr) ? "Enter the app key to see your names here." : w.listErr ? "Your watchlist did not load." : "Loading your names.";
+}
 
 function NameAlerts({ w, onOpenTab }) {
   const fs = useFs();
@@ -69,45 +91,6 @@ function DecisionsLine({ d, onOpenTab }) {
   );
 }
 
-// Macro dates, results and ex-dividend dates on one line each, soonest first.
-function Ahead({ w, m, today }) {
-  const fs = useFs();
-  const events = useMemo(() => {
-    const until = localDay(Date.parse(`${today}T12:00:00`) + AHEAD_DAYS * DAY);
-    const out = buildCalendar(m.userEvents).filter(e => (e.end || e.date) >= today && e.date <= until && !e.minor).map(e => {
-      const t = EVENT_TYPES[e.type] || EVENT_TYPES.us;
-      return { d: e.date < today ? today : e.date, on: e.date < today, approx: e.approx, tag: t.label, c: t.color, text: e.label, note: e.end ? `to ${fmtDay(e.end)}` : "" };
-    });
-    for (const r of w.rows || []) {
-      const n = r.nextResults, x = r.exDiv;
-      if (n?.date >= today && n.date <= until) out.push({ d: n.date, tag: "RESULTS", c: C.red, held: !!r.hold, text: shortName(r), note: n.est ? "Yahoo est." : n.src });
-      if (x?.ex_date >= today && x.ex_date <= until) out.push({ d: x.ex_date, tag: "EX-DIV", c: C.green, held: !!r.hold, text: shortName(r), note: x.amount ? `${x.currency || ""} ${x.amount}`.trim() : "" });
-    }
-    return out.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0) || !!b.on - !!a.on);
-  }, [m.userEvents, w.rows, today]);
-  return (
-    <div style={{ ...card, padding: "12px 14px", minWidth: 0 }}>
-      <div style={HEAD}>
-        <span style={kickerStyle(fs)}>NEXT {AHEAD_DAYS} DAYS<InfoTip tip={{ t: "What is coming", d: "Policy meetings, data releases and your own dates from the Macro calendar; results and declared ex-dividend dates for your names.", r: "● = you hold it. Yahoo est. = Yahoo's estimate, not a company announcement. The full 45 days are on Macro and Watchlist Names." }} /></span>
-      </div>
-      <div style={{ borderTop: `2px solid ${C.ink}` }}>
-        {events.map((e, i) => {
-          const left = daysUntil(e.d, today), first = !i || events[i - 1].d !== e.d || events[i - 1].on !== e.on;
-          return (
-            <div key={`${e.d}|${e.tag}|${e.text}`} style={{ display: "grid", gridTemplateColumns: `${fs(46)}px ${fs(52)}px minmax(0,1fr) auto`, gap: 8, alignItems: "baseline", padding: "3px 0", borderBottom: `1px solid ${C.line2}` }}>
-              <span style={{ fontFamily: MONO, fontSize: fs(10), fontWeight: 600, color: C.ink }}>{!first ? "" : e.on ? "now" : `${e.approx ? "≈" : ""}${fmtDay(e.d)}`}</span>
-              <span style={{ fontFamily: MONO, fontSize: fs(10), fontWeight: 700, color: e.c }}>{e.tag}</span>
-              <span style={{ fontFamily: SERIF, fontSize: fs(12.5), color: C.ink, minWidth: 0 }}>{e.held && <span title="You hold this" style={{ color: C.gold }}>● </span>}{e.text}{e.note && <span style={{ ...smallMono(fs), marginLeft: 5 }}>{e.note}</span>}</span>
-              <span style={smallMono(fs, left <= 2 ? C.red : C.mute)}>{!first || e.on ? "" : left <= 0 ? "today" : `${left}d`}</span>
-            </div>
-          );
-        })}
-        {!events.length && <div style={{ ...smallMono(fs), padding: "8px 0" }}>Nothing dated in the next {AHEAD_DAYS} days.</div>}
-      </div>
-    </div>
-  );
-}
-
 function FilingsBrief({ w, feed, onOpenTab }) {
   const fs = useFs();
   const rows = useMemo(() => (w.rows || []).filter(files), [w.rows]);
@@ -142,50 +125,44 @@ function FilingsBrief({ w, feed, onOpenTab }) {
   );
 }
 
-export default function TodayTab({ m, w, desk, results, filings, canonical, onOpenTab }) {
+// `bottom` holds the conclusions of the three pages (src/useBottomLines.js); `goal` is the row a
+// link from another page opens.
+export default function TodayTab({ bottom, goal, m, w, desk, results, filings, canonical, onOpenTab }) {
   const fs = useFs();
   const now = useNow();
   const today = localDay(now);
-  const { series: S, results: R, layers, paths, mpt, userEvents } = m, due = desk.macroDue;
-  const summary = useMemo(() => bottomLine({ S, results: R, layers, paths, mpt, today, userEvents, due }).filter(r => r.id !== "next"),   // the dates have their own card below
-    [S, R, layers, paths, mpt, today, userEvents, due]);
   const headlines = useMemo(() => rankMacroHeadlines(canonical, { now, limit: 8 }), [canonical, now]);
+  const [open, toggle] = useOpenRows(goal, m.ready);
   if (!m.ready) return <div style={{ textAlign: "center", padding: 60, fontFamily: MONO, fontSize: 11, color: C.mute }}><Dots /> loading…</div>;
-  const attention = m.unread + w.alerts.length;
+  const { macro, economy, names } = bottom;
 
   return (
     <div className="gm-macro" style={{ animation: "fadeIn 0.4s ease" }}>
-      <style>{`.gm-macro *{font-family:inherit}.gm-macro .gm-news *{font-family:'Spectral',Georgia,serif}`}</style>
-      <div style={{ ...card, padding: "14px 16px", marginBottom: 14 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, flexWrap: "wrap", marginBottom: 6 }}>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
-              <span style={{ fontFamily: SERIF, fontSize: fs(16), color: C.ink, fontWeight: 700 }}>Today</span>
-              <span style={{ fontFamily: SERIF, fontSize: fs(12.5), color: C.sub }}>{new Date(now).toLocaleDateString("en-SG", { weekday: "long", day: "numeric", month: "long" })}</span>
-            </div>
-            <div style={{ ...smallMono(fs), marginTop: 1 }}>
-              {S.ust10y?.lastDate ? `data to ${fmtDate(S.ust10y.lastDate)}` : "no data yet"} · refreshed {fmtStamp(m.fetchedAt)} · <SourcesDown health={m.health} />
-              {attention > 0 && <span style={{ color: C.red }}> · {attention} new alert{attention > 1 ? "s" : ""}</span>}
-              {" · "}<ColourKey />
-            </div>
-          </div>
-          <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-            {m.fetchError && <Tip underline={false} tip={{ t: "Refresh failed", d: m.fetchError }}><span style={smallMono(fs, C.red)}>⚠ refresh failed</span></Tip>}
-            <button onClick={() => { m.refresh(); w.refreshAll(); }} disabled={m.loading} style={{ ...chipBtn(false, C.ink), padding: "4px 10px", fontSize: 10, opacity: m.loading ? 0.6 : 1 }}>{m.loading ? <Dots /> : "⟳ refresh"}</button>
-          </div>
+      <style>{`.gm-macro *{font-family:inherit}.gm-macro .gm-news *{font-family:'Spectral',Georgia,serif}.gm-stack>:first-child{border-top:0!important;margin-top:0!important;padding-top:0!important}`}</style>
+      <BottomCard kicker="BOTTOM LINE" right={<AsOf date={economy.asOf || macro.asOf} busy={m.loading} onRefresh={() => { m.refresh(); w.refreshAll(); }} what="all prices and data" />}>
+        <div style={{ marginTop: 5 }}>
+          <Say label="Macro" text={macro.headline || "Macro data has not loaded yet."} onOpen={() => onOpenTab("macro")} />
+          <Say label="Economy" text={economy.headline || "Share prices have not loaded yet."} />
+          <Say label="My names" text={namesLine(w, names)} onOpen={() => onOpenTab("names")} />
         </div>
-        <BottomLine rows={summary} />
+      </BottomCard>
+
+      <EconomyCard view={economy} open={open} onToggle={toggle} onJump={onOpenTab} />
+
+      <div className="gm-stack" style={{ ...card, padding: "12px 16px", marginBottom: 14 }}>
         <DecisionsLine d={desk} onOpenTab={onOpenTab} />
         <AlertInbox m={m} today={today} onOpenTab={onOpenTab} />
         <NameAlerts w={w} onOpenTab={onOpenTab} />
+        <div style={{ ...smallMono(fs), display: "flex", flexWrap: "wrap", gap: "1px 14px", borderTop: `1px solid ${C.line2}`, marginTop: 8, paddingTop: 6 }}>
+          <span>refreshed {fmtStamp(m.fetchedAt)}</span><SourcesDown health={m.health} />
+          {m.fetchError && <Tip tip={{ t: "Refresh failed", d: m.fetchError }}><span style={{ color: C.red }}>⚠ refresh failed</span></Tip>}
+          <ColourKey />
+        </div>
       </div>
-
-      <HoldingsImpact w={w} m={m} desk={desk} today={today} onOpenTab={onOpenTab} />
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(380px,100%),1fr))", gap: 14, marginBottom: 14, alignItems: "start" }}>
         <ResultsCheck w={w} feed={results} today={today} compact onOpenTab={onOpenTab} />
         <FilingsBrief w={w} feed={filings} onOpenTab={onOpenTab} />
-        <Ahead w={w} m={m} today={today} />
       </div>
 
       <div className="gm-news" style={{ ...card, padding: "12px 14px" }}>

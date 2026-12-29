@@ -1,10 +1,9 @@
-import { C, MONO, kickerStyle, smallMono, useFs } from "./macroStyles.js";
+import { C, MONO, PLAIN, kickerStyle, smallMono, useFs } from "./macroStyles.js";
 import { showRow } from "../../useGoal.js";
 
 // The detail under a bottom line: one answer per block of cards. A tap splits the list open
 // and the cards appear at full width below their answer; they load only when opened.
 //   rows: [{ id, label, answer, body: () => node }]
-const PLAIN = { border: "none", background: "none", margin: 0, cursor: "pointer", textAlign: "left" };
 // The list looks like one white card, cut in two wherever a row is open. It is a flat list all
 // the same, so opening one block never resets what you typed in another.
 const strip = (top, end) => ({ background: "#fff", borderStyle: "solid", borderColor: C.line, borderWidth: `${top ? 1 : 0}px 1px ${end ? 1 : 0}px`,

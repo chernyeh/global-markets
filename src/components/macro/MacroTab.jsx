@@ -20,15 +20,14 @@ import MacroRead from "./MacroRead.jsx";
 import SetupPanel from "./SetupPanel.jsx";
 import ColourKey from "./ColourKey.jsx";
 import MacroBottomLine from "./MacroBottomLine.jsx";
+import { AsOf } from "./bottomParts.jsx";
 import DetailRows from "./DetailRows.jsx";
 import Tip from "./Tip.jsx";
 import { fedDoneSuggestion } from "../../macroSpeech.js";
-import { macroView } from "../../macroView.js";
 import { C, MONO, SERIF, card, kickerStyle, smallMono, useFs, chipBtn } from "./macroStyles.js";
 import { fmtStamp } from "../../macroFormat.js";
 import { useOpenRows } from "../../useGoal.js";
 import { localDay, useNow } from "../../useNow.js";
-import { dayMon } from "../../words.js";
 
 // Card notes, shown behind the "i" next to each title.
 const NOTES = {
@@ -89,26 +88,17 @@ function Headlines({ canonical, now, onOpenTab }) {
   );
 }
 
-// Macro → Monitor: the conclusion and the three steps to it (src/macroView.js), then the
+// Macro → Monitor: the conclusion and the three steps to it (`view`, src/macroView.js), then the
 // detail, folded under one answer per block. `goal` is the row a link from another page opens.
-export default function MacroTab({ m, canonical, onOpenTab, goal }) {
-  const fs = useFs();
+export default function MacroTab({ m, view, canonical, onOpenTab, goal }) {
   const now = useNow();
   const today = localDay(now);
   const { series: S, results, layers, paths, pasted, userEvents } = m;
-  const view = useMemo(() => macroView({ S, results, layers, paths, pasted, userEvents, today }), [S, results, layers, paths, pasted, userEvents, today]);
   const [open, toggle] = useOpenRows(goal, m.ready);
 
   if (!m.ready) return <div style={{ textAlign: "center", padding: 60, fontFamily: MONO, fontSize: 11, color: C.mute }}><Dots /> loading macro monitor…</div>;
 
   const yahooDown = m.health.yahoo && m.health.yahoo.ok === 0;
-  const refresh = (
-    <span style={{ whiteSpace: "nowrap" }}>
-      {view.asOf ? `closes to ${dayMon(view.asOf)}` : "no data yet"}
-      <button type="button" className="gm-hit" onClick={m.refresh} disabled={m.loading} aria-label="Refresh the macro data" title="Refresh the macro data"
-        style={{ border: "none", background: "none", padding: "0 0 0 10px", cursor: "pointer", color: C.red, fontSize: fs(12), lineHeight: 1, opacity: m.loading ? 0.6 : 1 }}>{m.loading ? <Dots /> : "⟳"}</button>
-    </span>
-  );
   const DETAIL = [
     { id: "policy", label: "Fed, ECB, BoJ", body: () => (
       <PolicyPanel today={today} now={now} mpt={m.mpt} speech={m.speech} speechBusy={m.speechBusy} onSpeechRefresh={() => m.runSpeech({ force: true })} series={S} paths={paths} pasted={pasted} setPasted={m.setPasted} />
@@ -156,7 +146,7 @@ export default function MacroTab({ m, canonical, onOpenTab, goal }) {
       {/* App.jsx sets *{font-family:Spectral}; inside the Macro tab children inherit their
           parent's font instead, so a <b> inside a mono figure stays mono. News cards keep the app default. */}
       <style>{`.gm-macro *{font-family:inherit}.gm-macro .gm-news *{font-family:'Spectral',Georgia,serif}`}</style>
-      <MacroBottomLine view={view} series={S} right={refresh} open={open} onToggle={toggle} onJump={onOpenTab} />
+      <MacroBottomLine view={view} series={S} right={<AsOf date={view.asOf} busy={m.loading} onRefresh={m.refresh} what="the macro data" />} open={open} onToggle={toggle} onJump={onOpenTab} />
       <DetailRows kicker="THE DETAIL" right="tap to open" rows={DETAIL} open={open} onToggle={toggle} status={<>
         <span>refreshed {fmtStamp(m.fetchedAt)}</span><SourcesDown health={m.health} />
         {m.fetchError && <Tip tip={{ t: "Refresh failed", d: m.fetchError }}><span style={{ color: C.red }}>⚠ refresh failed</span></Tip>}

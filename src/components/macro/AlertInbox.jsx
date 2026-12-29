@@ -7,8 +7,7 @@ import Tip from "./Tip.jsx";
 
 const DECIDED = { acted: ["✓ acted", C.green], deferred: ["⏸ deferred", C.goldDark], no_action: ["— no action", C.sub] };
 
-// Sits inside the header card under the Bottom line, as the Watchlist's alerts
-// do, with the same rows (AlertRow). ACT alerts ask what you did — acted,
+// Sits under the Economy card on Today, with the same rows as the Watchlist's alerts (AlertRow). ACT alerts ask what you did — acted,
 // deferred with a review date, or no action — for the decision log; WATCH and
 // INFO close with ×. Closed alerts stay in the history.
 export default function AlertInbox({ m, today, onOpenTab }) {
@@ -33,7 +32,7 @@ export default function AlertInbox({ m, today, onOpenTab }) {
   return (
     <div style={{ borderTop: `1px solid ${C.line2}`, marginTop: 8, paddingTop: 8 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 3 }}>
-        <Tip underline={false} tip={{ t: "Alerts", d: "Checked in the app every 10 minutes while it is open; the scheduled server check pushes to Telegram when the app is closed. Alerts fire when a signal changes status, a stress layer turns, a market makes an outsized daily move, or a central bank moves. A data feed failing is not an alert: it shows as “feeds down” at the top of this page and on the source line at the foot.",
+        <Tip underline={false} tip={{ t: "Alerts", d: "Checked in the app every 10 minutes while it is open; the scheduled server check pushes to Telegram when the app is closed. Alerts fire when a signal changes status, a stress layer turns, a market makes an outsized daily move, or a central bank moves. A data feed failing is not an alert: it shows as “feeds down” under the alerts, and at the foot of Macro → Calendar.",
           r: "ACT alerts ask what you did (acted, deferred with a review date, or no action) for the decision log. WATCH and INFO close with ×. Closed alerts stay in the history." }}>
           <span style={{ ...kickerStyle(fs), ...(unread ? {} : { color: C.ink }) }}>ALERTS{unread ? ` · ${unread}` : ""}</span>
         </Tip>

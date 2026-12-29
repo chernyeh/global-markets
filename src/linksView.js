@@ -2,7 +2,7 @@
 // WATCHLIST BOTTOM LINE — what your list rides on, and what its links don't explain (pure)
 // ═══════════════════════════════════════════════════════════════════════════════
 // The links come from the server once a week (src/watchLinks.js); this sets the latest moves
-// against them. A name's move is against its home index, as the links were measured; "implied"
+// against them. `groups` is what the names board and the other two pages build on. A name's move is against its home index, as the links were measured; "implied"
 // is the group's own move times the name's gearing; a gap is unusual at twice its usual size.
 // Macro and Today take their "Yours" lines from here too, so the three pages agree.
 
@@ -14,7 +14,7 @@ import { GROUPS, homeOf, lineOf } from "./watchLinks.js";
 
 const FIELD = { m1: "chg1m", m3: "chg3m", m6: "chg6m" };
 const ODD = 2;                     // twice the usual gap
-const NAME_MAX = 20;
+const NAME_MAX = 20, TITLE_MAX = 62;
 
 // label: the row · of: in the headline · follows: what the link is to · than: the same, short ·
 // yours: the names as the subject of a sentence · to: the rows it leads to on the other pages
@@ -93,17 +93,18 @@ function reasonOf(n, results, today) {
   const res = results?.[n.t], from = addDays(today, -32);
   if (res?.d && res.d >= from) return { text: `Results ${dayMon(res.d)}${res.basis ? `: ${res.basis.split(", ")[0]}` : ""}`, link: res.head?.link || null };
   const items = n.row.newsItems || [], it = items.find(x => x.lang === "en") || items[0];
-  if (it) return { text: it.title.length > 74 ? `${it.title.slice(0, 72).replace(/\s+\S*$/, "")}…` : it.title, link: it.link, src: it.outlet || null };
+  if (it) return { text: it.title.length > TITLE_MAX ? `${it.title.slice(0, TITLE_MAX - 2).replace(/\s+\S*$/, "")}…` : it.title, link: it.link, src: it.outlet || null };
   return n.row.newsState || n.row.skipNews ? { text: "No headline names it this week", link: null } : { text: "", link: null };
 }
 
-// The first results date in each group still to come: whoever reports first tests the rest.
+// The first results date in each group still to come: whoever reports first tests the rest, a
+// bellwether before a name of yours on the same day.
 function testsOf(groups, dates, today) {
   const end = addDays(today, 60);
   return groups.map(g => {
     const own = g.names.map(n => ({ name: n.name, date: n.row.nextResults?.date, est: !!n.row.nextResults?.est }));
     const bell = g.luxury ? [] : Object.entries(BELLWETHERS[g.id] || {}).map(([t, name]) => ({ name, date: dates?.[t]?.earn, est: !!dates?.[t]?.earnEst }));
-    const first = [...own, ...(g.names.length > 1 ? bell : [])].filter(x => x.date && x.date >= today && x.date <= end).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))[0];
+    const first = [...(g.names.length > 1 ? bell : []), ...own].filter(x => x.date && x.date >= today && x.date <= end).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))[0];
     return first ? { ...first, g } : null;
   }).filter(Boolean);
 }
@@ -131,9 +132,14 @@ function noteOf(g, rates) {
   return `Follows ${g.follows}${loose}${down ? ". Also falls when the 10-year rises" : up ? ". Also rises with the 10-year" : ""}`;
 }
 
+// What stands in for the conclusion until the links are in.
+export function linksStatus({ rows, err = null }) {
+  return !rows?.length ? "No names on the list yet." : err ? "What your names follow did not load. It is tried again every hour." : "Working out what your names follow. This takes a few seconds.";
+}
+
 export function linksView({ rows, quotes, links, results = null, dates = null, fulcrum = null, today }) {
   const total = (rows || []).length, asOf = (rows || []).map(r => r.q?.lastDate).filter(Boolean).sort().pop() || null;
-  if (!links?.links) return { ready: false, total, asOf };
+  if (!links?.links) return { ready: false, total, asOf, groups: [] };
   const groups = linkedGroups({ rows, quotes, links });
   const linked = groups.reduce((s, g) => s + g.names.length, 0);
   const thin = (links.thin || []).filter(t => rows.some(r => r.ticker === t)).length, rest = total - linked;
@@ -143,7 +149,7 @@ export function linksView({ rows, quotes, links, results = null, dates = null, f
   const stray = groups.flatMap(g => g.names).filter(n => isOdd(n.moves.m1)).sort((a, b) => Math.abs(b.moves.m1.z) - Math.abs(a.moves.m1.z)).slice(0, 4)
     .map(n => ({ t: n.t, name: n.name, act: n.moves.m1.act, imp: n.moves.m1.imp, why: reasonOf(n, results, today) }));
   return {
-    ready: true, total, linked, asOf, headline: headlineOf(groups, fulcrum),
+    ready: true, total, linked, asOf, groups, headline: headlineOf(groups, fulcrum),
     economy: bars.filter(b => !b.macro), macro: bars.filter(b => b.macro), captions: each(h => captionOf(groups, h)),
     stray, settle: settleOf(groups, dates, today),
     closing: `${linked} of ${total} ${plural(total, "name")} ${linked === 1 ? "follows" : "follow"} something here.${rest ? ` The other ${rest} ${rest === 1 ? "shows" : "show"} no steady link${thin ? `; ${count(thin)} ${thin === 1 ? "is" : "are"} too new to measure` : ""}.` : ""}`,

@@ -95,6 +95,7 @@ export function useWatchMonitor({ appKey, active, articles, S }) {
   const [ph, setPh] = useState({});
   const [fh, setFh] = useState({ at: 0, h: {} });
   const [links, setLinks] = useState(null);
+  const [linksErr, setLinksErr] = useState(null);
   const [newsBusy, setNewsBusy] = useState(false);
   const [alerts, setAlerts] = useState([]);
   const [dismissed, setDismissed] = useState([]);
@@ -193,10 +194,11 @@ export function useWatchMonitor({ appKey, active, articles, S }) {
     linksTried.current = { key, at: Date.now() };
     try {
       const j = await watchApi("links", { query: { symbols: key, w: week } });
+      setLinksErr(null);
       if (!j.links || (!j.complete && have?.complete && have.key === key)) return;
       const next = { ...j, key, at: Date.now() };
       linksRef.current = next; setLinks(next); sSet(SK.watchLinks, next);
-    } catch { /* tried again in an hour */ }
+    } catch (e) { setLinksErr(e.message); }   // tried again in an hour
   }, []);
 
   const loadNews = useCallback(async (rows, { only } = {}) => {
@@ -430,7 +432,7 @@ export function useWatchMonitor({ appKey, active, articles, S }) {
   }, [loadList, loadQuotes, loadFund, loadNews]);
 
   return {
-    ready, list, listErr, listAt, rows, quotes, quotesMeta, fund, fundMeta, links, news, newsBusy, busy, bsLoaded: Object.keys(bs).length,
+    ready, list, listErr, listAt, rows, quotes, quotesMeta, fund, fundMeta, links, linksErr, news, newsBusy, busy, bsLoaded: Object.keys(bs).length,
     alerts: allAlerts, unread: allAlerts.length, dismiss,
     addName, updateName, removeName, undo, undoRemove, removed, restoreName, forgetRemoved, setPrefs, refreshAll, reload: loadList,
     prefs: { ...DEFAULT_PREFS, ...(list?.prefs || {}) },
