@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import Tip from "../macro/Tip.jsx";
 import { C, MONO, SERIF, card, kickerStyle, smallMono, chipBtn, inputStyle, useFs, useNarrow } from "../macro/macroStyles.js";
 import { fmtPct, fmtPp, fmtBig, fmtDayY, ok } from "../watch/watchFormat.js";
+import { ask } from "../../api.js";
 import { timeAgo } from "../../format.js";
 import { SK, sGet, sSet } from "../../storage.js";
 import { isStale } from "../../watchCalc.js";
@@ -119,7 +120,7 @@ const domTier = r => DOMS[r.dom]?.tier;
 const domLine = d => (DOMS[d] ? `Domicile ${DOMS[d].name} (${d}) — US dividends inside the fund: ${DOMS[d].us}; paid out to Singapore: ${DOMS[d].out}; estate tax: ${DOMS[d].estate}` : null);
 
 async function getJson(url) {
-  const r = await fetch(url);
+  const r = await ask(url);
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
   return j;

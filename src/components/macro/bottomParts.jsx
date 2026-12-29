@@ -30,7 +30,7 @@ export function AsOf({ lead, date, busy, onRefresh, what }) {
     <>
       {lead && `${lead}, `}
       <span style={{ whiteSpace: "nowrap" }}>
-        {date ? `closes to ${dayMon(date)}` : "no data yet"}
+        {date ? `prices to ${dayMon(date)}` : "no data yet"}
         <button type="button" className="gm-hit" onClick={onRefresh} disabled={busy} aria-label={`Refresh ${what}`} title={`Refresh ${what}`}
           style={{ ...PLAIN, padding: "6px 14px 6px 12px", margin: "-6px -14px -6px 0", color: C.red, fontSize: fs(12), lineHeight: 1, opacity: busy ? 0.6 : 1 }}>{busy ? <Dots /> : "⟳"}</button>
       </span>

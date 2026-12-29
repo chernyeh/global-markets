@@ -5,6 +5,8 @@
 // browser only and sent as x-gm-key; without it nothing private is read or
 // written, and the monitor keeps working from local storage as before.
 
+import { ask } from "./api.js";
+
 const KEY_LS = "gm_app_key";
 
 export function getAppKey() {
@@ -16,7 +18,7 @@ export function storeAppKey(k) {
 
 export async function storeApi(kind, { method = "GET", body, query = {} } = {}) {
   const qs = new URLSearchParams({ kind, ...query }).toString();
-  const r = await fetch(`/api/store?${qs}`, {
+  const r = await ask(`/api/store?${qs}`, {
     method, body: body === undefined ? undefined : JSON.stringify(body),
     headers: { "Content-Type": "application/json", "x-gm-key": getAppKey() },
   });

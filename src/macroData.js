@@ -7,6 +7,7 @@
 // series computed, and the latest level and changes worked out.
 
 import { MACRO_SERIES } from "./data/macroSeries.js";
+import { ask } from "./api.js";
 
 const DAY = 86400000;
 export const isoDay = ms => new Date(ms).toISOString().slice(0, 10);
@@ -61,15 +62,11 @@ const MAX_IDS = { treasury: 12, fred: 40, ecb: 12, bbk: 4, mof: 6, yahoo: 60, cb
   fao: 6, mpt: 1, sina: 8, sinag: 20, sinaus: 12, ecbfx: 60, bis: 20, cbr: 6 };
 
 async function fetchOne(req, timeoutMs) {
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), timeoutMs);
   const qs = `src=${encodeURIComponent(req.src)}&ids=${encodeURIComponent(req.ids.join(","))}${req.start ? `&start=${req.start}` : ""}`;
-  try {
-    const r = await fetch(`/api/macro?${qs}`, { signal: ctl.signal });
-    const body = await r.json().catch(() => null);
-    if (!r.ok || !body) throw new Error(body?.error || `HTTP ${r.status}`);
-    return body;
-  } finally { clearTimeout(timer); }
+  const r = await ask(`/api/macro?${qs}`, { timeoutMs });
+  const body = await r.json().catch(() => null);
+  if (!r.ok || !body) throw new Error(body?.error || `HTTP ${r.status}`);
+  return body;
 }
 
 // A source "answers" an entry only with a usable history: a daily series needs

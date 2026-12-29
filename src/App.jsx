@@ -1,13 +1,15 @@
-import { useState, useEffect, useRef, lazy, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import { FontScaleCtx } from "./context.js";
 import { Dots } from "./components/helpers.jsx";
 import OverflowMenu from "./components/OverflowMenu.jsx";
 import TodayTab from "./components/today/TodayTab.jsx";
 import HoverButton from "./components/HoverButton.jsx";
+import PageGuard from "./components/PageGuard.jsx";
 import { pillBtn } from "./ui.js";
 import { SYNTH_MODELS, DEFAULT_SYNTH_MODEL, setSynthModel } from "./api.js";
 import { SK, sGet, sSet, onStorageProblem, storageProblem } from "./storage.js";
 import { TABS, COVER, tabOf, viewFor, isView } from "./pages.js";
+import { later, reopened } from "./reopen.js";
 import { ALL_MARKET_SOURCES } from "./data/sources.js";
 import { MARKETS } from "./data/markets.js";
 import { generateBriefUnlimited, generateWorldBriefing } from "./briefs.js";
@@ -22,23 +24,23 @@ import { useTopicDials } from "./useTopicDials.js";
 
 // The shell: header, tabs and the data every page shares. Each page is its own file, and
 // all but Today are downloaded the first time they are opened. src/pages.js lists them.
-const DecisionsTab = lazy(() => import("./components/today/DecisionsTab.jsx"));
-const MacroTab = lazy(() => import("./components/macro/MacroTab.jsx"));
-const RefiTab = lazy(() => import("./components/refi/RefiTab.jsx"));
-const CountriesTab = lazy(() => import("./components/countries/CountriesTab.jsx"));
-const WatchTab = lazy(() => import("./components/watch/WatchTab.jsx"));
-const FilingsTab = lazy(() => import("./components/FilingsTab.jsx"));
-const BreakingTab = lazy(() => import("./components/BreakingTab.jsx"));
-const NewsBriefsTab = lazy(() => import("./components/NewsBriefsTab.jsx"));
-const OpinionsTab = lazy(() => import("./components/OpinionsTab.jsx"));
-const MarketsTab = lazy(() => import("./components/MarketsTab.jsx"));
+const DecisionsTab = later(() => import("./components/today/DecisionsTab.jsx"));
+const MacroTab = later(() => import("./components/macro/MacroTab.jsx"));
+const RefiTab = later(() => import("./components/refi/RefiTab.jsx"));
+const CountriesTab = later(() => import("./components/countries/CountriesTab.jsx"));
+const WatchTab = later(() => import("./components/watch/WatchTab.jsx"));
+const FilingsTab = later(() => import("./components/FilingsTab.jsx"));
+const BreakingTab = later(() => import("./components/BreakingTab.jsx"));
+const NewsBriefsTab = later(() => import("./components/NewsBriefsTab.jsx"));
+const OpinionsTab = later(() => import("./components/OpinionsTab.jsx"));
+const MarketsTab = later(() => import("./components/MarketsTab.jsx"));
 
 const HOUR = 3600 * 1000;
 const NO_ROWS = [];
 const MONO = "'DM Mono',monospace";
 
 export default function App() {
-  const [view, setView] = useState(COVER);
+  const [view, setView] = useState(() => [reopened()].find(isView) || COVER);
   const [last, setLast] = useState({});            // the view last open under each tab
   const [goal, setGoal] = useState(null);          // the row a link points to: { view, row, n }
   const tab = tabOf(view);
@@ -189,10 +191,12 @@ export default function App() {
           )}
         </header>
 
-        <Suspense fallback={waiting}>
-          {view === "markets" ? <MarketsTab n={news} headerH={headerH} />
-            : <div style={{ maxWidth: 1500, margin: "0 auto", padding: "22px 24px" }}>{page()}</div>}
-        </Suspense>
+        <PageGuard view={view} waiting={waiting}>
+          <Suspense fallback={waiting}>
+            {view === "markets" ? <MarketsTab n={news} headerH={headerH} />
+              : <div style={{ maxWidth: 1500, margin: "0 auto", padding: "22px 24px" }}>{page()}</div>}
+          </Suspense>
+        </PageGuard>
 
         <footer style={{ borderTop: "1px solid #ddd", padding: "14px 24px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <span style={{ fontFamily: MONO, fontSize: 10, color: "#182535" }}>{ALL_MARKET_SOURCES.length} sources · {MARKETS.length} markets</span>

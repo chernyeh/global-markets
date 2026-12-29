@@ -1,7 +1,7 @@
 // The Macro page's first card: what is priced, what the other banks do, what officials say.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { banksView } from "../src/banksView.js";
+import { banksView, noStatements } from "../src/banksView.js";
 import { rateNow, sameWay } from "../src/bankRates.js";
 import { BOJ_RATES, DECISION_DAYS, MAS_DECISIONS } from "../src/data/bankDates.js";
 import { addDays } from "../src/moves.js";
@@ -134,4 +134,12 @@ test("Today gets a line for each bank, the others and the officials, and nothing
   assert.deepEqual([empty.headline, empty.lines, empty.chart, empty.say.list], [null, [], null, []]);
   const unpriced = view({ paths: {} });
   assert.match(unpriced.headline, /Market pricing has not loaded\.$/); assert.equal(big(unpriced, "ecb").calls.length, 0); assert.match(big(unpriced, "ecb").line, /^2\.75% now/);
+});
+
+test("a reader that failed says nothing was read, not that nothing was found", () => {
+  assert.match(noStatements(undefined, true), /^Reading/);
+  assert.match(noStatements({ lastRun: 0, items: {} }, false), /^The first read starts/);
+  assert.equal(noStatements({ lastRun: 1, items: {}, error: "The AI reader stopped: error 503" }, false), "Nothing read yet: the last try failed.");
+  assert.match(noStatements({ lastRun: 1, items: { a: {} }, error: "2 of 28 feeds did not answer" }, false), /^No views on policy found/);
+  assert.match(noStatements({ lastRun: 1, items: {}, error: null }, false), /^No views on policy found/);
 });

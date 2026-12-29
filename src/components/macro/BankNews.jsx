@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { C, MONO, PLAIN, SERIF, smallMono, useFs } from "./macroStyles.js";
 import { Dots } from "../helpers.jsx";
+import { ask } from "../../api.js";
 import { parseRss, trusted } from "../../macroSpeech.js";
 import { fmtStamp } from "../../macroFormat.js";
 import { dayMon } from "../../words.js";
@@ -14,7 +15,7 @@ async function loadNews(bank, force = false) {
   const hit = cache.get(bank.id);
   if (!force && hit && Date.now() - hit.at < NEWS_TTL) return hit;
   const res = await Promise.allSettled(bank.news.map(async url => {
-    const r = await fetch(`/api/rss?url=${encodeURIComponent(url)}`);
+    const r = await ask(`/api/rss?url=${encodeURIComponent(url)}`);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return parseRss(await r.text());
   }));

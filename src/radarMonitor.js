@@ -19,7 +19,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { SK, sGet, sSet } from "./storage.js";
 import { getAppKey } from "./macroSync.js";
-import { callClaude, MODEL_CLASSIFY, mapLimit } from "./api.js";
+import { ask, callClaude, MODEL_CLASSIFY, mapLimit } from "./api.js";
 import { watchApi } from "./watchMonitor.js";
 import { poolTest, changeStatus, rule10, driverStatus, trapCheck, bsSummary, tierOf, rankScore, trimPrompt, advUsd, decideBy,
   isCompanyOutlet, CHANGE_CATS, RADAR_RULES, DEFAULT_WEIGHTS } from "./radarCalc.js";
@@ -41,7 +41,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 async function radarApi(kind, { method = "GET", body, query = {} } = {}) {
   const qs = new URLSearchParams({ kind, ...query }).toString();
-  const r = await fetch(`/api/radar?${qs}`, {
+  const r = await ask(`/api/radar?${qs}`, {
     method, body: body === undefined ? undefined : JSON.stringify(body),
     headers: { "Content-Type": "application/json", "x-gm-key": getAppKey() },
   });

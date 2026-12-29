@@ -1,5 +1,6 @@
 // Reading a brief's text: citation markers, the articles a bullet cites, and the tickers
 // it names with their day's move. Drawn by components/BriefRenderer.jsx.
+import { ask } from "./api.js";
 
 // ─── Citation markers ─────────────────────────────────────────────────────────
 // Models are told to cite with [REF:N], but they drift: lowercase [Ref:3],
@@ -70,7 +71,7 @@ export async function fetchQuotes(tickers) {
   );
   if (!needFetch.length) return fromCache;
   try {
-    const r = await fetch(`/api/quote?symbols=${encodeURIComponent(needFetch.join(","))}`);
+    const r = await ask(`/api/quote?symbols=${encodeURIComponent(needFetch.join(","))}`);
     if (!r.ok) return fromCache;
     const { quotes = {} } = await r.json();
     const fresh = Object.fromEntries(needFetch.map(t => [t, quotes[t] || null]));

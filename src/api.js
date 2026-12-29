@@ -45,6 +45,24 @@ export function backoff(attempt, res) {
   return (ra ? ra * 1000 : 0) + base + jitter;
 }
 
+// Every call to the app's own server (/api/*). The host turns an address away when it asks for a
+// lot at once: HTTP 403 with an x-vercel-mitigated header, and in retry-after for how long (30
+// seconds when seen in December 2026). One refusal holds every later call until then; those
+// refused ask again, spread over a few seconds. The time limit is for each try, not the wait.
+const ASK_TRIES = 3, SPREAD_MS = 5000;
+let heldUntil = 0;
+export async function ask(url, { timeoutMs, ...opts } = {}) {
+  for (let t = 1; ; t++) {
+    const left = heldUntil - Date.now();
+    if (left > 0) await sleep(left + Math.random() * SPREAD_MS);
+    const ctl = new AbortController();
+    if (timeoutMs) setTimeout(() => ctl.abort(), timeoutMs);        // no effect once the answer is in
+    const r = await fetch(url, { ...opts, signal: ctl.signal });
+    if (r.status !== 403 || !r.headers.get("x-vercel-mitigated") || t === ASK_TRIES) return r;
+    heldUntil = Math.max(heldUntil, Date.now() + Math.min(Number(r.headers.get("retry-after")) || 30, 60) * 1000);
+  }
+}
+
 // Bounded-concurrency map that preserves input order in the result array.
 export async function mapLimit(items, limit, fn) {
   const out = new Array(items.length);
@@ -79,13 +97,11 @@ export async function callClaude(prompt, maxTokens=2000, opts={}) {
     : { max_tokens: maxTokens };
   let lastErr;
   for (let attempt = 0; attempt <= retries; attempt++) {
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), timeoutMs);
     try {
-      const res = await fetch("/api/chat", {
+      const res = await ask("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        signal: ctl.signal,
+        timeoutMs,
         body: JSON.stringify({
           model: reqModel,
           ...params,
@@ -93,7 +109,6 @@ export async function callClaude(prompt, maxTokens=2000, opts={}) {
           messages: [{ role: "user", content: prompt }]
         })
       });
-      clearTimeout(timer);
 
       // Retryable upstream errors: rate limit, overload, 5xx (incl. Vercel 504).
       if (res.status === 429 || res.status === 529 || res.status >= 500) {
@@ -126,7 +141,6 @@ export async function callClaude(prompt, maxTokens=2000, opts={}) {
       }
       return text;
     } catch (e) {
-      clearTimeout(timer);
       lastErr = e;
       // Timeouts (AbortError) have already consumed the budget — don't retry.
       if (attempt < retries && e.name !== "AbortError") { await sleep(backoff(attempt)); continue; }

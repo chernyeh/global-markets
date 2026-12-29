@@ -3,6 +3,7 @@ import { HowTo, Lines, NoteBox } from "./bottomParts.jsx";
 import Mark, { MarkKey } from "./Mark.jsx";
 import { C, MONO, PLAIN, SERIF, TAP, useFs } from "./macroStyles.js";
 import { STANCE } from "../../data/macroSpeakers.js";
+import { noStatements } from "../../banksView.js";
 import { cap, dayMon } from "../../words.js";
 
 const HOW = { t: "How these are read", d: "Read: the banks' own feeds (Fed, ECB, BoJ, BoE, BoC, RBNZ, Riksbank, Norges), the BIS's list of speeches, and news in six languages. AI writes the line and judges its lean from the words alone. A quote or a figure that is not in the source is left out.",
@@ -67,7 +68,7 @@ export default function Officials({ view, speech, busy, first }) {
       })}
       {view.changed.length > 0 && !bank && <div style={{ borderTop: `1px solid ${C.line2}`, padding: "7px 0" }}><Lines lines={view.changed.map((c, i) => [i ? "\u00a0".repeat(i) : "Changed", c.text])} /></div>}
       {shown.map(it => <Statement key={it.id} it={it} open={open === it.id} onToggle={() => setOpen(o => (o === it.id ? null : it.id))} />)}
-      {!list.length && <p style={{ ...mono, margin: 0, padding: "8px 0", color: C.sub, borderTop: `1px solid ${C.line2}` }}>{busy ? "Reading the banks' sites and the press now: a minute or two the first time." : speech?.lastRun ? "No views on policy found in the past 45 days." : "The first read starts a few seconds after the page loads."}</p>}
+      {!list.length && <p style={{ ...mono, margin: 0, padding: "8px 0", color: C.sub, borderTop: `1px solid ${C.line2}` }}>{noStatements(speech, busy)}</p>}
       {list.length > first && <button type="button" className="gm-tap" onClick={() => setAll(a => !a)} style={{ ...PLAIN, ...mono, width: "100%", borderTop: `1px solid ${C.line2}`, color: C.red }}>{all ? "− show fewer" : `+ ${Math.min(list.length, 60) - first} more`}</button>}
       {speech?.error && <div style={{ color: C.amber, marginTop: 4, overflowWrap: "anywhere" }}>⚠ {speech.error.slice(0, 140)}</div>}
     </div>

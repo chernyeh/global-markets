@@ -264,7 +264,7 @@ export function useMacroMonitor() {
         if (!todo.length) break;
         await Promise.all(todo.map(async it => { it.text = await officialText(it, fetchText); }));
         const { results, errors: cErr } = await classifyItems(todo, classify);
-        if (cErr.length) failed.push(`The AI reader stopped: ${cErr[0]}`);
+        if (cErr.length) failed.push(`The AI reader stopped: ${cErr[0].replace(/^api_(?=\d)/, "error ")}. Tap ⟳ to try again`);
         Object.keys(results).forEach(id => done.add(id));
         store = mergeSpeechStore({ items: store }, todo, results, now);
         save(store);
