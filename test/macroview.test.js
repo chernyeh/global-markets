@@ -166,6 +166,7 @@ test("a quiet market is called quiet, and the caption points to where the move w
   assert.equal(moveCaption(all, "m1"), "Nothing unusual in a month. The unusual moves show over three months.");
   assert.equal(moveCaption(all, "m3"), "Gold fell unusually far.");
   assert.equal(moveCaption({ ...all, m3: all.m1 }, "m1"), "Nothing unusual in a month.");
+  assert.equal(moveCaption({ ...all, m1: [...all.m1, { id: "brent", v: null, z: null, odd: false }] }, "m1"), "Nothing unusual in the prices that have loaded.");
 });
 
 test("calendar: jobs and CPI dates are there all year, once each, and the deciding release always shows", () => {

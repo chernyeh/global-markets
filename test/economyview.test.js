@@ -96,6 +96,19 @@ test("a calm market says so, and weak data the market ignores is pointed out", (
   assert.equal(row(blind, "factories").f, "no");
 });
 
+test("what has not loaded is never called healthy", () => {
+  const without = (S, ...ids) => Object.fromEntries(Object.entries(S).filter(([k]) => !ids.includes(k))), FACTS = ["newHomes", "mortgage", "lateSmall", "lossSmall", "realSpend", "aiInvest", "capOrders"];
+  const blank = view(without(december, ...FACTS));
+  assert.equal(blank.headline, "Markets expect trouble for banks, housing and shops, not a recession. The data to check that have not loaded.");
+  assert.equal(row(blank, "banks").why, "Data not loaded"); assert.equal(blank.fulcrum, null);
+  assert.equal(view(without(december, "lateSmall")).headline, "Rates have hit housing. Markets expect banks and shops next, not a recession. The data on banks have not loaded.");
+  const few = view(without(quiet, "xrt", "smh", "xli"));
+  assert.equal(few.headline, "No weak spot in the two share groups that have loaded."); assert.deepEqual([few.captions.m1, few.captions.m6], Array(2).fill("Nothing unusual in the share groups that have loaded."));
+  assert.equal(view(without({ ...quiet, itb: slide(86, 28), newHomes: monthly(560, -15) }, "smh")).headline, "Housing has turned down.");          // chips unseen: no word on whether it spreads
+  const noJobs = row(view(without(quiet, "unrate", "claims", "claims4w", "payrolls")), "economy"); assert.deepEqual([noJobs.f, noJobs.why], [null, "Jobs data not loaded, sector warning off"]);
+  assert.equal(row(view(without(quiet, "hyOas"), { paths: {} }), "economy"), undefined);          // neither rates nor credit: nothing says what is priced
+});
+
 test("a recession is only named when credit or rates price one, beside what the Fed path really says", () => {
   const crisis = { hyOas: S1(line([TODAY, 820])) };
   const cuts = { fed: { distLevel: 3.88, meetings: ["2027-01-27", "2027-03-17", "2027-04-28", "2027-06-09", "2027-11-17"].map((date, i) => ({ date, stepBp: -25, level: 3.88 - 0.25 * (i + 1) })) } };

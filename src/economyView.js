@@ -12,7 +12,7 @@
 // the data don't confirm it yet: the one with the most to move if expectations change.
 
 import { PERIODS, PERIOD, addDays, indexAt, moveAgainst, moveOver, sizeOf } from "./moves.js";
-import { cap, dayMon, dayMonth, has, listOf, monYear, monthOf, quarterOf, signed } from "./words.js";
+import { cap, count, dayMon, dayMonth, has, listOf, monYear, monthOf, plural, quarterOf, signed } from "./words.js";
 import { keyDates } from "./data/macroCalendar.js";
 import { seasonOf } from "./data/bellwethers.js";
 import { BANK_LOSS_PEAKS, BANK_PROFIT_ON_LOANS, SECTOR_WARNING } from "./data/economyRecord.js";
@@ -63,19 +63,20 @@ function turned(S, id) {
 function shareCaption(S, moves, period) {
   const rows = moves[period].filter(r => has(r.z));
   if (!rows.length) return "Prices not loaded.";
+  const part = rows.length < moves[period].length ? "Nothing unusual in the share groups that have loaded." : null;
   const weak = weakest(rows), ahead = rows.filter(r => r.z >= 1).sort((a, b) => b.z - a.z).map(r => r.id);
   if (period === "m1") {
     // Where was the weakness in the two months before this one?
     const B = bench(S), then = addDays(B.at(-1)[0], -30);
     const was = weakest(IDS.map(id => { const v = moveAgainst(lists(S, id), B, 61, then), z = sizeOf(id, "m1", v).z; return { id, z: z === null ? null : z / Math.sqrt(61 / 30) }; }).filter(r => has(r.z)));
     const fresh = weak.filter(id => !was.includes(id)), gone = was.filter(id => !weak.includes(id));
-    if (!weak.length) return was.length ? `No group fell far behind this month. Before that the weak spots were ${sayAll(was)}.` : "No group moved far from the average stock this month.";
+    if (!weak.length) return part || (was.length ? `No group fell far behind this month. Before that the weak spots were ${sayAll(was)}.` : "No group moved far from the average stock this month.");
     if (fresh.length && gone.length) return `The weak spot has moved, from ${sayAll(gone)} to ${sayAll(fresh)}.`;
     if (fresh.length) return was.length ? `Weakness has spread, from ${sayAll(was)} to ${sayAll(fresh)}.` : `A new weak spot this month: ${sayAll(fresh)}.`;
     return `The weak ${weak.length > 1 ? "spots are" : "spot is"} still ${sayAll(weak)}.`;
   }
   const { words } = PERIOD[period];
-  if (!weak.length && !ahead.length) return `Nothing unusual in ${words}.`;
+  if (!weak.length && !ahead.length) return part || `Nothing unusual in ${words}.`;
   if (period === "m6" && weak.length) {
     const by = new Map();
     for (const id of weak) { const d = turned(S, id); if (d) by.set(d.slice(0, 7), [...(by.get(d.slice(0, 7)) || []), id]); }
@@ -147,6 +148,7 @@ const PRICED = {
   chips:     ["Slower AI spending", "AI spending as planned", "Faster AI spending"],
   factories: ["Growth slows", "Steady growth", "Growth holds up"],
 };
+const GROUPS = ["housing", "banks", "shoppers", "chips", "factories"];
 const ROW_LABEL = { housing: "Housing", banks: "Banks", shoppers: "Shoppers", chips: "AI chips", factories: "Factories", economy: "Economy" };
 const FEARED = { housing: "housing", banks: "banks", shoppers: "shops", chips: "AI spending", factories: "factories" };
 function agree(dir, s) {
@@ -201,18 +203,18 @@ export function sectorGap(S) {
 
 function economyRow(S, paths, today) {
   const F = bankPriced("fed", S, paths, today), G = sectorGap(S), u = S.unrate?.points || [], hy = S.hyOas?.last;
-  if (!F && !u.length) return null;
+  if (!F && !has(hy)) return null;                                         // no price to read it from
   const rise = u.length ? u.at(-1)[1] - Math.min(...u.slice(-12).map(p => p[1])) : null;
   const c = S.claims4w?.points || [], c0 = c.length ? c[Math.max(0, indexAt(c, addDays(c.at(-1)[0], -350)))] : null, claims = c0 ? (c.at(-1)[1] / c0[1] - 1) * 100 : null;
-  const hold = (rise === null || rise < 0.3) && (claims === null || claims < 15);
+  const jobs = rise !== null || claims !== null, hold = !(rise >= 0.3) && !(claims >= 15);
   const recession = hy >= 700 || F?.steps <= -4;
   const fed = !F ? "" : F.steps >= 0.4 ? `${F.more ? "more " : ""}Fed hikes` : F.steps <= -0.4 ? `${F.more ? "more " : ""}Fed cuts` : "the Fed on hold";
   const bad = [!hold, !!G?.on].filter(Boolean).length;
-  const f = !G && !u.length ? null : recession ? ["no", "mixed", "yes"][bad] : ["yes", "mixed", "no"][bad];
+  const f = !jobs ? null : recession ? ["no", "mixed", "yes"][bad] : ["yes", "mixed", "no"][bad];
   const pay = S.payrolls?.chg1m, week = S.claims?.last;
   return { id: "economy", label: ROW_LABEL.economy, dir: recession ? -1 : 0, f, size: 0, recession,
     priced: [recession ? "A recession" : "No recession", fed].filter(Boolean).join(", "),
-    why: `${hold ? "Jobs hold" : "Jobs are weakening"}${G ? `, sector warning ${G.on ? "on" : "off"}` : ""}`,
+    why: `${!jobs ? "Jobs data not loaded" : hold ? "Jobs hold" : "Jobs are weakening"}${G ? `, sector warning ${G.on ? "on" : "off"}` : ""}`,
     lines: [
       F && ["Price", `Fed at ${F.end.level.toFixed(2)}% by ${monYear(F.end.date)}, from ${F.now.toFixed(2)}%`],
       G && ["Warning", `Banks, builders and shops ${Math.abs(G.v).toFixed(0)}% ${G.v < 0 ? "behind" : "ahead of"} safe havens in six months${G.on ? (G.since ? `, past 10% since ${dayMonth(G.since)}` : "") : ". The warning starts at 10% behind"}`],
@@ -225,21 +227,24 @@ function economyRow(S, paths, today) {
 // ─── The sentence ────────────────────────────────────────────────────────────
 // Hit: the price fell and the data agree. Feared: the price fell and the data don't show it yet,
 // this month's falls first and only failing those the ones still standing from three months.
+// A fall whose data have not loaded is still a fall, and a group whose prices have not is not fine.
 function headlineOf(rows, econ) {
   if (!rows.length) return null;
-  const down = rows.filter(r => r.dir < 0 && r.f).sort((a, b) => b.size - a.size), hit = down.filter(r => r.f === "yes"), open = down.filter(r => r.f !== "yes");
+  const big = r => r.size || (r.f ? 0 : Math.abs(r.month)), whole = rows.length === GROUPS.length;
+  const down = rows.filter(r => r.dir < 0).sort((a, b) => big(b) - big(a)), hit = down.filter(r => r.f === "yes"), open = down.filter(r => r.f !== "yes");
   const now = open.filter(r => r.month <= -1), feared = now.length ? now : open;
   const say = r => FEARED[r.id], have = rs => `${cap(listOf(rs.map(say)))} ${rs.length > 1 || /s$/.test(say(rs[0])) ? "have" : "has"}`;
   const first = !hit.length ? ""
     : hit.length === 1 && hit[0].id === "housing" ? (hit[0].rate >= 0.25 ? "Rates have hit housing." : "Housing has turned down.")
       : `${have(hit)} turned down, in the data too.`;
   const end = econ?.recession ? ", and a recession" : ", not a recession";
-  const second = feared.length ? `Markets expect ${hit.length ? `${listOf(feared.map(say))} next` : `trouble for ${listOf(feared.map(say))}`}${econ ? end : ""}.` : econ ? (econ.recession ? "Markets price a recession." : "Markets don't expect it to spread.") : "";
+  const second = feared.length ? `Markets expect ${hit.length ? `${listOf(feared.map(say))} next` : `trouble for ${listOf(feared.map(say))}`}${econ ? end : ""}.` : econ ? (econ.recession ? "Markets price a recession." : whole ? "Markets don't expect it to spread." : "") : "";
+  const unread = feared.filter(r => !r.f), note = !unread.length ? "" : `The data ${unread.length === feared.length && !hit.length ? "to check that" : `on ${listOf(unread.map(say))}`} have not loaded.`;
   if (!hit.length && !feared.length) {
     const blind = rows.filter(r => r.f === "no");
-    return [blind.length ? `${have(blind)} weakened in the data, and shares don't show it.` : "No part of the economy looks weak to the market.", econ?.recession ? "Yet credit and rates price a recession." : ""].filter(Boolean).join(" ");
+    return [blind.length ? `${have(blind)} weakened in the data, and shares don't show it.` : whole ? "No part of the economy looks weak to the market." : `No weak spot in the ${count(rows.length)} share ${plural(rows.length, "group")} that ${rows.length > 1 ? "have" : "has"} loaded.`, econ?.recession ? "Yet credit and rates price a recession." : ""].filter(Boolean).join(" ");
   }
-  return [first, second].filter(Boolean).join(" ");
+  return [first, second, note].filter(Boolean).join(" ");
 }
 
 // ─── What settles it ─────────────────────────────────────────────────────────
@@ -260,7 +265,7 @@ function settleOf(rows, fulcrum, dates, today) {
 export function economyView({ S, paths = {}, dates = null, today }) {
   const moves = Object.fromEntries(PERIODS.map(p => [p.id, shareMoves(S, p.id)]));
   const captions = Object.fromEntries(PERIODS.map(p => [p.id, shareCaption(S, moves, p.id)]));
-  const shares = ["housing", "banks", "shoppers", "chips", "factories"].map(id => shareRow(S, moves, id)).filter(Boolean).map(r => ({ ...r, lines: r.lines.filter(Boolean) }));
+  const shares = GROUPS.map(id => shareRow(S, moves, id)).filter(Boolean).map(r => ({ ...r, lines: r.lines.filter(Boolean) }));
   const econ = economyRow(S, paths, today);
   const order = [...shares].sort((a, b) => b.size - a.size), lead = order[0]?.size >= 0.5 ? order[0] : null;
   if (lead) {

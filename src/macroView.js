@@ -71,6 +71,7 @@ export function moveCaption(all, period) {
   if (!rows.length) return "Prices not loaded.";
   const odd = rows.filter(r => r.odd), big = rows.filter(r => !r.odd && Math.abs(r.z) >= 1).sort((a, b) => Math.abs(b.z) - Math.abs(a.z));
   if (!odd.length && !big.length) {
+    if (rows.length < all[period].length) return "Nothing unusual in the prices that have loaded.";
     const where = PERIODS.find(p => p.id !== period && all[p.id].some(r => r.odd));
     return `Nothing unusual in ${PERIOD[period].words}.${where ? ` The unusual moves show over ${where.words}.` : ""}`;
   }

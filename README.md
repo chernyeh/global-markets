@@ -47,6 +47,8 @@ the same three steps, and each row links to the rows that explain it on the othe
   they do. `src/useBottomLines.js` works out all three once, so the pages can't disagree.
 - **Do the facts agree?** *Yes*, *early signs*, *not yet*, *mixed* or *no*, each with the figure it rests on. Tap a row for
   the price, what it implies, the facts, what your names did and the links to the other pages.
+- **What has not loaded is never called healthy.** A fall in shares is still reported when the data to check it are missing, and
+  a card says "no weak spot" or "nothing unusual" only about what it has seen.
 - **Unusual** (a solid bar) is the top or bottom 5% of that series' own history over the same one, three or six months.
   `scripts/usual-moves.mjs` measures the history and writes `src/data/usualMoves.js`; run it again once a year or so.
 - **Fulcrum** is the one with the most to move if expectations change. On Macro: the price furthest from the facts for its
