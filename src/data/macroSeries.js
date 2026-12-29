@@ -279,6 +279,37 @@ export const MACRO_SERIES = {
   ewRatio:{ group: "equity", label: "Equal- vs cap-weight", unit: "x", dp: 4, chg: "pct", derived: { op: "div", a: "rsp", b: "spy", sameSrc: true },
             note: "RSP ÷ SPY. Rising = breadth improving (equal-weight beating the cap-weighted index)." },
 
+  // ── The bottom lines on Macro and Today (src/macroView.js, src/economyView.js) ──
+  // Not shown in the tables. Share groups are read against RSP above; KRE sits with the Refi wall.
+  itb:    { hidden: true, label: "Homebuilders (ITB)", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "ITB"], ["sinaus", "ITB"]] },
+  xrt:    { hidden: true, label: "Retailers (XRT)", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "XRT"]] },
+  xli:    { hidden: true, label: "Industrials (XLI)", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "XLI"]] },
+  smh:    { hidden: true, label: "AI chips (SMH)", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "SMH"]] },
+  xlp:    { hidden: true, label: "Staples (XLP)", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "XLP"]] },
+  xlu:    { hidden: true, label: "Utilities (XLU)", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "XLU"]] },
+  xlv:    { hidden: true, label: "Health care (XLV)", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "XLV"]] },
+  odfl:   { hidden: true, label: "Old Dominion", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "ODFL"]] },
+  jbht:   { hidden: true, label: "J.B. Hunt", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "JBHT"]] },
+  lstr:   { hidden: true, label: "Landstar", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "LSTR"]] },
+  wern:   { hidden: true, label: "Werner", unit: "$", dp: 2, chg: "pct", src: [["yahoo", "WERN"]] },
+  // The Fed's own median path: one point a year, dated 1 January, for the rate at that year's
+  // end; the longer run is dated by meeting (Summary of Economic Projections).
+  fedMed:   { hidden: true, label: "Fed's median rate, year-end", unit: "%", dp: 1, freq: "M", src: [["fred", "FEDTARMD"]] },
+  fedMedLr: { hidden: true, label: "Fed's median rate, longer run", unit: "%", dp: 1, freq: "M", src: [["fred", "FEDTARMDLR"]] },
+  baa10y:   { hidden: true, label: "Baa spread over the 10-year", unit: "%", dp: 2, chg: "bp", src: [["fred", "BAA10Y"]] },
+  // Banks outside the 100 largest: loans 30+ days late, and net losses written off (annual rate), % of loans.
+  lateSmall:{ hidden: true, label: "Late payments, smaller banks", unit: "%", dp: 2, chg: "bp", freq: "M", period: "Q", src: [["fred", "DRALOBS"]] },
+  lossSmall:{ hidden: true, label: "Loan losses, smaller banks", unit: "%", dp: 2, chg: "bp", freq: "M", period: "Q", src: [["fred", "CORALOBS"]] },
+  newHomes: { hidden: true, label: "New-home sales, '000 a year", unit: "idx", dp: 0, chg: "pct", freq: "M", src: [["fred", "HSN1F"]] },
+  mortgage: { hidden: true, label: "30-year mortgage rate", unit: "%", dp: 2, chg: "bp", freq: "L", startDays: 450, src: [["fred", "MORTGAGE30US"]] },
+  realSpend:{ hidden: true, label: "Real consumer spending", unit: "idx", dp: 0, chg: "pct", freq: "M", src: [["fred", "PCEC96"]] },
+  capOrders:{ hidden: true, label: "Core equipment orders", unit: "idx", dp: 0, chg: "pct", freq: "M", src: [["fred", "NEWORDER"]] },
+  aiInvest: { hidden: true, label: "US investment in computers", unit: "idx", dp: 0, chg: "pct", freq: "M", period: "Q", src: [["fred", "B935RC1Q027SBEA"]],
+              note: "BEA national accounts, private investment in computers and peripheral equipment, $bn a year." },
+  claims:   { hidden: true, label: "Jobless claims, week", unit: "idx", dp: 0, chg: "pct", freq: "L", startDays: 450, src: [["fred", "ICSA"]] },
+  payrolls: { hidden: true, label: "US payrolls, '000", unit: "idx", dp: 0, chg: "abs", freq: "M", src: [["fred", "PAYEMS"]] },
+  unrate:   { hidden: true, label: "US unemployment", unit: "%", dp: 1, chg: "abs", freq: "M", src: [["fred", "UNRATE"]] },
+
   // ── FX ───────────────────────────────────────────────────────────────────
   // Fallbacks: ECB reference rates (PRIMARY, daily 14:15 CET fix; crosses are the
   // ratio of two ECB rates) ahead of FRED's H.10 rates, which arrive a week late.
