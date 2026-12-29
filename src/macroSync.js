@@ -40,3 +40,11 @@ export function mergeServerAlerts(local = [], server = [], readServer = []) {
   }
   return out.sort((a, b) => b.at - a.at);
 }
+
+// Telegram reaches you when the bot has its token, is linked to your chat and isn't paused.
+export const telegramOn = status => !!(status?.env?.TELEGRAM_BOT_TOKEN && status.telegram?.linked && !status.telegram.paused);
+// The Setup row's one-line answer on Macro.
+export function setupAnswer({ appKey, sync }) {
+  const key = !appKey ? "not entered" : sync.authorised ? "accepted" : sync.status ? "not accepted" : "being checked";
+  return `Telegram alerts ${telegramOn(sync.status) ? "on" : "off"}, app key ${key}`;
+}

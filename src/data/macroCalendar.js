@@ -12,6 +12,10 @@
 // BoJ: Monetary Policy Meeting schedule for 2026 and 2027, read 22 Nov 2026 from
 //   https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm (PRIMARY). The decision
 //   comes on the second day; "Outlook Report" meetings publish new forecasts.
+// US jobs report and CPI: the BLS's own schedule for 2027, read 29 Dec 2026. The BLS
+//   confirms each date about a week ahead, so check it near the time.
+//   https://www.bls.gov/schedule/news_release/empsit.htm (PRIMARY)
+//   https://www.bls.gov/schedule/news_release/cpi.htm (PRIMARY)
 // Catalysts: the playbook's dated list (rev 54), the 19 Nov note's calendar and
 //   the Market Stress Monitor spec's dated events (27 Nov; Asia data, BDC and
 //   Nvidia filings). The spec calls Nvidia's late-Feb filing a 10-Q; Nvidia's
@@ -48,10 +52,20 @@ export const ECB_MEETINGS = [
 // series id and measure, the reference month, and which way is "good news"
 // (lower inflation). Consensus is pasted on the calendar row.
 const rel = (id, kind, ref, label, market = "us") => ({ id, kind, ref, label, market, better: "lower" });
+const JOBS_DAYS = { "2026-12": "2027-01-08", "2027-01": "2027-02-05", "2027-02": "2027-03-05", "2027-03": "2027-04-02", "2027-04": "2027-05-07",
+  "2027-05": "2027-06-04", "2027-06": "2027-07-02", "2027-07": "2027-08-06", "2027-08": "2027-09-03", "2027-09": "2027-10-08", "2027-10": "2027-11-05", "2027-11": "2027-12-03" };
+const CPI_DAYS = { "2026-11": "2026-12-10", "2026-12": "2027-01-13", "2027-01": "2027-02-11", "2027-02": "2027-03-10", "2027-03": "2027-04-13", "2027-04": "2027-05-12",
+  "2027-05": "2027-06-10", "2027-06": "2027-07-14", "2027-07": "2027-08-11", "2027-08": "2027-09-14", "2027-09": "2027-10-14", "2027-10": "2027-11-10", "2027-11": "2027-12-10" };
+const CPI_NOTE = { "2026-11": " — the day after the FOMC", "2027-01": " — start-of-year price resets" };
+const REF_MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const refMonth = ref => REF_MONTH[Number(ref.slice(5)) - 1];
+
+// `tag` marks the few releases the bottom lines wait for (keyDates, below).
 export const MACRO_EVENTS = [
+  ...Object.entries(JOBS_DAYS).map(([ref, date]) => ({ date, type: "us", tag: "jobs", label: `US ${refMonth(ref)} jobs report` })),
+  ...Object.entries(CPI_DAYS).map(([ref, date]) => ({ date, type: "us", tag: "cpi", label: `US ${refMonth(ref)} CPI${CPI_NOTE[ref] || ""}`, release: rel("coreCpi", "mom", ref, "core CPI m/m") })),
   { date: "2026-11-25", type: "us",   label: "US October PCE inflation", release: rel("corePce", "mom", "2026-10", "core PCE m/m") },
   { date: "2026-12-02", type: "eu",   label: "Euro-area November flash HICP", approx: true, release: rel("ezCore", "level", "2026-11", "euro core HICP y/y", "eu") },
-  { date: "2026-12-10", type: "us",   label: "US November CPI — the day after the FOMC", release: rel("coreCpi", "mom", "2026-11", "core CPI m/m") },
   { date: "2026-12-10", type: "asia", label: "TSMC November revenue", approx: true },
   { date: "2026-12-11", type: "asia", label: "Korea exports, 1–10 December (chip exports, daily average)" },
   { date: "2026-12-15", end: "2027-01-31", type: "asia", label: "1Q27 DRAM contract negotiations — do prices still rise?", approx: true },
@@ -62,13 +76,11 @@ export const MACRO_EVENTS = [
   { date: "2027-01-05", type: "cred", label: "Q4 non-traded BDC tender results (shareholder letters)", approx: true },
   { date: "2026-12-15", type: "us",   label: "US November PPI", approx: true, release: rel("ppiCore", "mom", "2026-11", "core PPI m/m") },
   { date: "2027-01-10", type: "geo",  label: "US–China truce expires unless extended" },
-  { date: "2027-01-13", type: "us",   label: "US December CPI", approx: true, release: rel("coreCpi", "mom", "2026-12", "core CPI m/m") },
   { date: "2027-01-21", type: "ust",  label: "New 10y TIPS auction" },
   { date: "2027-01-26", end: "2027-02-06", type: "earn", label: "Hyperscaler Q4 calls — 2027 capex vs ≈$900–935bn consensus", approx: true },
   { date: "2027-01-31", type: "asia", label: "Korea's deferral of forced margin sales ends" },
   { date: "2027-02-03", type: "ust",  label: "Treasury February refunding — coupon sizes", approx: true },
   { date: "2027-02-07", type: "eu",   label: "Lagarde leaves the ECB" },
-  { date: "2027-02-11", type: "us",   label: "US January CPI — start-of-year price resets", approx: true, release: rel("coreCpi", "mom", "2027-01", "core CPI m/m") },
   { date: "2027-02-15", end: "2027-03-15", type: "cred", label: "BDC 10-Ks — non-accruals and payment-in-kind income", approx: true },
   { date: "2027-02-25", type: "earn", label: "Nvidia Q4 results and 10-K — neocloud commitments and guarantees", approx: true },
   { date: "2027-03-01", end: "2027-06-30", type: "us", label: "Oil base effects pull headline CPI down (≈1–1.5pp, note estimate)", approx: true },
@@ -148,6 +160,14 @@ export const fmtDay = d => `${Number(d.slice(8, 10))} ${MON[Number(d.slice(5, 7)
 export const fmtRange = (a, b) => (a.slice(0, 7) === b.slice(0, 7)
   ? `${Number(a.slice(8, 10))}–${fmtDay(b)}` : `${fmtDay(a)} – ${fmtDay(b)}`);
 export const daysUntil = (d, today) => Math.round((ms(d) - ms(today)) / DAY);
+
+// The next few dates the bottom lines wait for: US jobs and CPI, and the three central banks.
+export function keyDates(today, n = 4) {
+  const of = (list, day, tag, label) => list.filter(m => m[day] >= today && !m.noDecision).map(m => ({ date: m[day], tag, label }));
+  return [...MACRO_EVENTS.filter(e => e.tag && e.date >= today).map(e => ({ date: e.date, tag: e.tag, label: e.tag === "jobs" ? "US jobs" : "US CPI" })),
+    ...of(FOMC_MEETINGS, "end", "fed", "Fed"), ...of(ECB_MEETINGS, "date", "ecb", "ECB"), ...of(BOJ_MEETINGS, "end", "boj", "BoJ")]
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).slice(0, n);
+}
 
 // Every calendar item, sorted: meetings, communication windows, catalysts and
 // the reader's own events.

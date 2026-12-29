@@ -46,6 +46,7 @@ export const SK = {
   watchBs:        "gm_watch_bs_v1",
   watchPh:        "gm_watch_ph_v2",   // valuation history (api/_phist.js); v2 adds EV multiples, yields, ROE
   watchFh:        "gm_watch_fh_v1",   // forward P/E as recorded (gm_kv "watch_fpe")
+  watchLinks:     "gm_watch_links_v1",   // which part of the market each name follows (api/_links.js), weekly
   // Countries tab (src/components/countries/)
   countryQuotes:  "gm_country_quotes_v1",
   countryView:    "gm_country_view_v1",
@@ -67,7 +68,7 @@ export const SK = {
 const RETIRED = ["gm_watchhits_v4", "gm_em_cluster_v1", "gm_em_fetch_v1", SK.watchlist];
 // Kept in IndexedDB: the large ones, all of which can be downloaded again …
 const DOWNLOADS = new Set([SK.articles, SK.summaries, SK.macroData, SK.macroSpeech, SK.macroRead,
-  SK.watchList, SK.watchQuotes, SK.watchFund, SK.watchBs, SK.watchPh, SK.watchFh, SK.filings, SK.results,
+  SK.watchList, SK.watchQuotes, SK.watchFund, SK.watchBs, SK.watchPh, SK.watchFh, SK.watchLinks, SK.filings, SK.results,
   SK.countryQuotes, SK.asiaQuotes, SK.radarUni, SK.radarScreen, SK.radarFund, SK.radarBs, SK.radarState]);
 // … except the Screen's own record (your marks on its names), which "Clear cache" leaves alone.
 const YOURS = new Set([SK.radarState]);

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { C, MONO, SERIF, card, kickerStyle, smallMono, useFs, chipBtn, inputStyle } from "./macroStyles.js";
 import { fmtStamp } from "../../macroFormat.js";
+import { telegramOn } from "../../macroSync.js";
 
 // What each Vercel environment variable unlocks (names only; values never reach the browser).
 const ENV = [
@@ -28,7 +29,7 @@ export default function SetupPanel({ m }) {
   const tg = st?.telegram || null;
   const run = st?.server || null;
   const missing = ENV.filter(([k]) => !env[k]).length;
-  const pushOn = !!(env.TELEGRAM_BOT_TOKEN && tg?.linked && !tg?.paused);
+  const pushOn = telegramOn(st);
 
   const act = async (label, fn) => {
     setBusy(label); setMsg(null);

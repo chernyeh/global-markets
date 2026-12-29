@@ -23,21 +23,19 @@ const Lines = ({ items, fs, color }) => (
   </span>
 );
 
-// Six plain questions, answered from the page's own numbers (src/macroSummary.js,
-// src/watchSummary.js). Question on the left (hover for how it is worked out),
+// Plain questions, answered from the page's own numbers (src/watchSummary.js, src/radarSummary.js,
+// src/refiWall.js). Question on the left (hover for how it is worked out),
 // answer and the figures behind it on the right. A row may carry its full list
 // (detailAll / extraAll) when the line shows only the first few, and a dated
 // list (`list`) stacked one entry per line at every width.
-export default function BottomLine({ rows }) {
+export default function BottomLine({ rows, title = "BOTTOM LINE" }) {
   const fs = useFs();
   const [open, setOpen] = useState({});
   const toggle = k => setOpen(o => ({ ...o, [k]: !o[k] }));
   return (
     <div>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap", marginBottom: 3 }}>
-        <span style={kickerStyle(fs)}>BOTTOM LINE</span>
-      </div>
-      <div role="table" aria-label="Bottom line">
+      {title && <div style={{ ...kickerStyle(fs), marginBottom: 3 }}>{title}</div>}
+      <div role="table" aria-label={title || "Questions"}>
         {rows.map(r => (
           <div role="row" key={r.id} style={{ display: "flex", flexWrap: "wrap", gap: "1px 12px", padding: "4px 0", borderTop: `1px solid ${C.line2}`, alignItems: "baseline" }}>
             <span role="rowheader" style={{ flex: "0 0 210px", maxWidth: "100%", fontFamily: MONO, fontSize: fs(10), color: C.sub }}>

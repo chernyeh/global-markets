@@ -19,10 +19,15 @@ import SourceHealth, { SourcesDown } from "./SourceHealth.jsx";
 import MacroRead from "./MacroRead.jsx";
 import SetupPanel from "./SetupPanel.jsx";
 import ColourKey from "./ColourKey.jsx";
+import MacroBottomLine from "./MacroBottomLine.jsx";
+import { AsOf } from "./bottomParts.jsx";
+import DetailRows from "./DetailRows.jsx";
 import Tip from "./Tip.jsx";
 import { fedDoneSuggestion } from "../../macroSpeech.js";
 import { C, MONO, SERIF, card, kickerStyle, smallMono, useFs, chipBtn } from "./macroStyles.js";
-import { fmtDate, fmtStamp } from "../../macroFormat.js";
+import { fmtStamp } from "../../macroFormat.js";
+import { setupAnswer } from "../../macroSync.js";
+import { useOpenRows } from "../../useGoal.js";
 import { localDay, useNow } from "../../useNow.js";
 
 // Card notes, shown behind the "i" next to each title.
@@ -39,108 +44,119 @@ const NOTES = {
 const REGIME = { t: "The regime (playbook, 20 Nov)", d: "An inflation shock with a credit-bust tail — 2022's energy-and-rates shock, 2000's concentration in AI, 2007's early credit cracks.",
   w: "In this template the equity low comes when bond yields peak, not when the Fed cuts: watch the 10-year and core services inflation, not rate-cut odds." };
 
-// Macro → Monitor: the signals and scenarios, then the policy read, then the data behind
-// them, then the news that explains the moves. The bottom line, the alerts and what it
-// means for your holdings are on Today.
-export default function MacroTab({ m, canonical, onOpenTab }) {
+const GRID = min => ({ display: "grid", gridTemplateColumns: `repeat(auto-fit,minmax(min(${min}px,100%),1fr))`, gap: 14, marginBottom: 14, alignItems: "start" });
+
+// The playbook's regime and the optional AI read, then what to do (the board), its record,
+// and what is likely (the odds, whose evidence counts come from the board).
+function Playbook({ m, now, today }) {
   const fs = useFs();
-  const now = useNow();
-  const today = localDay(now);
-
-  const S = m.series;
-  const yahooDown = m.health.yahoo && m.health.yahoo.ok === 0;
-  const dataTo = S.ust10y?.lastDate;
-
   // AI evidence reads for the signals you set: #1 from the classified Fed
   // statements; #6, #9 and #15 from their news queries.
   const suggestions = useMemo(() => {
     const s1 = fedDoneSuggestion(Object.values(m.speech?.items || {}));
     return { ...(m.speech?.evidence || {}), ...(s1 ? { s1 } : {}) };
   }, [m.speech]);
+  return (
+    <>
+      <div style={{ ...card, padding: "12px 14px", marginBottom: 14 }}>
+        <Tip tip={REGIME}><span style={{ fontFamily: SERIF, fontSize: fs(12.5), color: C.sub }}>Regime: inflation shock with a credit-bust tail</span></Tip>
+        <MacroRead read={m.read} busy={m.readBusy} onGenerate={m.generateRead} />
+      </div>
+      <SignalsBoard results={m.results} onSetManual={m.setManual} pasted={m.pasted} setPasted={m.setPasted} now={now} today={today} suggestions={suggestions} />
+      <SignalScorecard m={m} />
+      <div style={{ ...card, padding: "12px 14px", marginBottom: 14 }}>
+        <ScenarioStrip tally={m.tally} scen={m.scen} onSave={m.setScenWeights} flipsSinceWeights={m.flipsSinceWeights} />
+      </div>
+    </>
+  );
+}
 
+function Headlines({ canonical, now, onOpenTab }) {
+  const fs = useFs();
   // Ranked by relevance, not recency — see src/macroHeadlines.js.
   const headlines = useMemo(() => rankMacroHeadlines(canonical, { now }), [canonical, now]);
+  return (
+    <div className="gm-news" style={{ ...card, padding: "12px 14px", minWidth: 0 }}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginBottom: 4 }}>
+        <span style={kickerStyle(fs)}>RELATED HEADLINES · LAST 24H</span>
+        <InfoTip tip={{ t: "How these are chosen", d: "Stories from your news feeds whose headline is about rates and central banks, macro data, oil, credit, FX, or a playbook signal (10-year, real yields, term premium, core inflation, the Fed path, the curve, Brent, OAT–Bund, tariffs and US–China, USD/SGD, credit stress, hyperscaler capex).",
+          r: "Ranked by relevance, not time: a playbook term, a hard figure in the headline, the AI's macro read and source quality push a story up; opinion, stock lists and personal-finance pieces push it down, and older stories slip. At most two per source; the same story from two outlets shows once. Your Breaking-tab dials apply: a hidden topic stays hidden. The tag on each card says why it is here." }} />
+        <button onClick={() => onOpenTab("breaking")} style={{ ...chipBtn(false, C.ink), marginLeft: "auto" }}>all news → Breaking</button>
+      </div>
+      {headlines.length ? headlines.map(({ a, why }, i) => <ArticleCard key={a.id || i} art={a} why={why} />)
+        : <div style={{ ...smallMono(fs), padding: "10px 0" }}>No macro headlines in the last 24 hours yet — feeds load in the background.</div>}
+    </div>
+  );
+}
+
+// Macro → Monitor: the conclusion and the three steps to it (`view`, src/macroView.js), then the
+// detail, folded under one answer per block. `goal` is the row a link from another page opens.
+export default function MacroTab({ m, view, canonical, onOpenTab, goal }) {
+  const now = useNow();
+  const today = localDay(now);
+  const { series: S, results, layers, paths, pasted, userEvents } = m;
+  const [open, toggle] = useOpenRows(goal, m.ready);
 
   if (!m.ready) return <div style={{ textAlign: "center", padding: 60, fontFamily: MONO, fontSize: 11, color: C.mute }}><Dots /> loading macro monitor…</div>;
+
+  const yahooDown = m.health.yahoo && m.health.yahoo.ok === 0;
+  const DETAIL = [
+    { id: "policy", label: "Fed, ECB, BoJ", body: () => (
+      <PolicyPanel today={today} now={now} mpt={m.mpt} speech={m.speech} speechBusy={m.speechBusy} onSpeechRefresh={() => m.runSpeech({ force: true })} series={S} paths={paths} pasted={pasted} setPasted={m.setPasted} />
+    ) },
+    // The prints, the breadth behind them, what base effects will do next, and the euro area.
+    { id: "inflation", label: "Inflation", body: () => (
+      <div style={GRID(380)}>
+        <InflationCard series={S} />
+        <BreadthCard series={S} />
+        <GasBaseCard series={S} assume={pasted?.gasAssume} setAssume={v => m.setPasted("gasAssume", v)} />
+        <EuroHicpCard series={S} />
+      </div>
+    ) },
+    // Cards of unequal height, so they flow into balanced columns (3 at 1280px and up, 2 on a
+    // tablet, 1 on a phone) rather than a grid, which left a blank area under the short ones.
+    { id: "prices", label: "All prices", body: () => (
+      <div style={{ columnWidth: 398, columnGap: 14 }}>
+        {TABLE_PANELS.map(p => (
+          <div key={p.id} style={{ breakInside: "avoid", paddingBottom: 14 }}><SeriesTable label={p.label} ids={p.ids} more={p.more} series={S} note={NOTES[p.id]} /></div>
+        ))}
+      </div>
+    ) },
+    { id: "warnings", label: "Early warnings", body: () => <StressLayers layers={layers} results={results} /> },
+    { id: "commodities", label: "Commodities", body: () => (
+      <div style={{ marginBottom: 14 }}>
+        <CommodityTiles groups={TILE_GROUPS} series={S}
+          onlineNote={yahooDown ? "Yahoo did not answer this refresh — tiles show Sina, ECB or FRED fallbacks (*) where listed, or the last stored value" : null} />
+      </div>
+    ) },
+    { id: "playbook", label: "Playbook", body: () => <Playbook m={m} now={now} today={today} /> },
+    { id: "calendar", label: "Calendar", body: () => (
+      <>
+        <div style={GRID(420)}>
+          <MacroCalendar today={today} userEvents={userEvents} setUserEvents={m.setUserEvents} series={S} pasted={pasted} setPasted={m.setPasted} />
+          <Headlines canonical={canonical} now={now} onOpenTab={onOpenTab} />
+        </div>
+      </>
+    ) },
+    { id: "setup", label: "Setup", answer: setupAnswer(m), body: () => (
+      <>
+        <SetupPanel m={m} />
+        <div style={{ ...card, padding: "8px 14px", marginBottom: 14 }}><SourceHealth health={m.health} /></div>
+      </>
+    ) },
+  ].map(r => ({ answer: view.detail[r.id], ...r }));
 
   return (
     <div className="gm-macro" data-macro style={{ animation: "fadeIn 0.4s ease" }}>
       {/* App.jsx sets *{font-family:Spectral}; inside the Macro tab children inherit their
           parent's font instead, so a <b> inside a mono figure stays mono. News cards keep the app default. */}
       <style>{`.gm-macro *{font-family:inherit}.gm-macro .gm-news *{font-family:'Spectral',Georgia,serif}`}</style>
-      {/* Header: regime + scenarios */}
-      <div style={{ ...card, padding: "14px 16px", marginBottom: 14 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, flexWrap: "wrap", marginBottom: 6 }}>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
-              <span style={{ fontFamily: SERIF, fontSize: fs(16), color: C.ink, fontWeight: 700 }}>Macro & Policy Monitor</span>
-              <Tip tip={REGIME}><span style={{ fontFamily: SERIF, fontSize: fs(12.5), color: C.sub }}>Regime: inflation shock with a credit-bust tail</span></Tip>
-            </div>
-            <div style={{ ...smallMono(fs), marginTop: 1 }}>
-              {dataTo ? `data to ${fmtDate(dataTo)}` : "no data yet"} · refreshed {fmtStamp(m.fetchedAt)} · <SourcesDown health={m.health} />
-              {" · "}<ColourKey />
-            </div>
-          </div>
-          <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-            {m.fetchError && <Tip underline={false} tip={{ t: "Refresh failed", d: m.fetchError }}><span style={smallMono(fs, C.red)}>⚠ refresh failed</span></Tip>}
-            <button onClick={m.refresh} disabled={m.loading} style={{ ...chipBtn(false, C.ink), padding: "4px 10px", fontSize: 10, opacity: m.loading ? 0.6 : 1 }}>
-              {m.loading ? <Dots /> : "⟳ refresh"}
-            </button>
-          </div>
-        </div>
-        <MacroRead read={m.read} busy={m.readBusy} onGenerate={m.generateRead} />
-      </div>
-
-      {/* What to do (the board), then what is likely (the odds, whose evidence counts come from the board). */}
-      <SignalsBoard results={m.results} onSetManual={m.setManual} pasted={m.pasted} setPasted={m.setPasted} now={now} today={today} suggestions={suggestions} />
-      <StressLayers layers={m.layers} results={m.results} />
-      <SignalScorecard m={m} />
-      <div style={{ ...card, padding: "12px 14px", marginBottom: 14 }}>
-        <ScenarioStrip tally={m.tally} scen={m.scen} onSave={m.setScenWeights} flipsSinceWeights={m.flipsSinceWeights} />
-      </div>
-
-      <PolicyPanel today={today} now={now} mpt={m.mpt} speech={m.speech} speechBusy={m.speechBusy} onSpeechRefresh={() => m.runSpeech({ force: true })} series={S} paths={m.paths} pasted={m.pasted} setPasted={m.setPasted} />
-
-      {/* Cards of unequal height, so they flow into balanced columns (3 at 1280px and up, 2 on a
-          tablet, 1 on a phone) rather than a grid, which left a blank area under the short ones. */}
-      <div style={{ columnWidth: 398, columnGap: 14 }}>
-        {TABLE_PANELS.map(p => (
-          <div key={p.id} style={{ breakInside: "avoid", paddingBottom: 14 }}><SeriesTable label={p.label} ids={p.ids} more={p.more} series={S} note={NOTES[p.id]} /></div>
-        ))}
-        <div style={{ breakInside: "avoid", paddingBottom: 14 }}><EuroHicpCard series={S} /></div>
-      </div>
-
-      {/* Inflation detail: the prints, the breadth behind them, and what base effects will do next */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(380px,100%),1fr))", gap: 14, marginBottom: 14, alignItems: "start" }}>
-        <InflationCard series={S} />
-        <BreadthCard series={S} />
-        <GasBaseCard series={S} assume={m.pasted?.gasAssume} setAssume={v => m.setPasted("gasAssume", v)} />
-      </div>
-
-      <div style={{ marginBottom: 14 }}>
-        <CommodityTiles groups={TILE_GROUPS} series={S}
-          onlineNote={yahooDown ? "Yahoo did not answer this refresh — tiles show Sina, ECB or FRED fallbacks (*) where listed, or the last stored value" : null} />
-      </div>
-
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(420px,100%),1fr))", gap: 14, marginBottom: 14, alignItems: "start" }}>
-        <MacroCalendar today={today} userEvents={m.userEvents} setUserEvents={m.setUserEvents} series={S} pasted={m.pasted} setPasted={m.setPasted} />
-        <div className="gm-news" style={{ ...card, padding: "12px 14px", minWidth: 0 }}>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginBottom: 4 }}>
-            <span style={kickerStyle(fs)}>RELATED HEADLINES · LAST 24H</span>
-            <InfoTip tip={{ t: "How these are chosen", d: "Stories from your news feeds whose headline is about rates and central banks, macro data, oil, credit, FX, or a playbook signal (10-year, real yields, term premium, core inflation, the Fed path, the curve, Brent, OAT–Bund, tariffs and US–China, USD/SGD, credit stress, hyperscaler capex).",
-              r: "Ranked by relevance, not time: a playbook term, a hard figure in the headline, the AI's macro read and source quality push a story up; opinion, stock lists and personal-finance pieces push it down, and older stories slip. At most two per source; the same story from two outlets shows once. Your Breaking-tab dials apply: a hidden topic stays hidden. The tag on each card says why it is here." }} />
-            <button onClick={() => onOpenTab("breaking")} style={{ ...chipBtn(false, C.ink), marginLeft: "auto" }}>all news → Breaking</button>
-          </div>
-          {headlines.length ? headlines.map(({ a, why }, i) => <ArticleCard key={a.id || i} art={a} why={why} />)
-            : <div style={{ ...smallMono(fs), padding: "10px 0" }}>No macro headlines in the last 24 hours yet — feeds load in the background.</div>}
-        </div>
-      </div>
-
-      <SetupPanel m={m} />
-
-      <div style={{ ...card, padding: "8px 14px" }}>
-        <SourceHealth health={m.health} />
-      </div>
+      <MacroBottomLine view={view} series={S} right={<AsOf date={view.asOf} busy={m.loading} onRefresh={m.refresh} what="the macro data" />} open={open} onToggle={toggle} onJump={onOpenTab} />
+      <DetailRows kicker="THE DETAIL" right="tap to open" rows={DETAIL} open={open} onToggle={toggle} status={<>
+        <span>refreshed {fmtStamp(m.fetchedAt)}</span><SourcesDown health={m.health} />
+        {m.fetchError && <Tip tip={{ t: "Refresh failed", d: m.fetchError }}><span style={{ color: C.red }}>⚠ refresh failed</span></Tip>}
+        <ColourKey />
+      </>} />
     </div>
   );
 }

@@ -401,6 +401,9 @@ export function applyUnadjustedSplits(s, splits, offMs = 0) {
 
 export const fetchYahooHistory = (ids, signal) =>
   fetchYahoo([...new Set(ids)].filter(s => ADAPTERS.yahoo.re.test(s)).slice(0, 100), { signal, range: "5y", interval: "1wk" });
+// Longer daily histories (api/_links.js: three years, for what each watchlist name follows).
+export const fetchYahooDaily = (ids, range, signal) =>
+  fetchYahoo([...new Set(ids)].filter(s => ADAPTERS.yahoo.re.test(s)).slice(0, 200), { signal, range });
 
 // ─── Central Bank Watch: market-implied meeting paths ───────────────────────
 // Parsed strictly from its server-rendered table; if the layout changes the

@@ -1,16 +1,16 @@
 import { useState } from "react";
-import { C, SERIF, kickerStyle, smallMono, useFs, chipBtn } from "./macroStyles.js";
+import { C, PLAIN, SERIF, kickerStyle, smallMono, useFs, chipBtn } from "./macroStyles.js";
 import { fmtDate } from "../../macroFormat.js";
+import { telegramOn } from "../../macroSync.js";
 import { DecisionForm } from "./DecisionLog.jsx";
 import AlertRow, { Dismiss } from "./AlertRow.jsx";
 import Tip from "./Tip.jsx";
 
 const DECIDED = { acted: ["✓ acted", C.green], deferred: ["⏸ deferred", C.goldDark], no_action: ["— no action", C.sub] };
 
-// Sits inside the header card under the Bottom line, as the Watchlist's alerts
-// do, with the same rows (AlertRow). ACT alerts ask what you did — acted,
-// deferred with a review date, or no action — for the decision log; WATCH and
-// INFO close with ×. Closed alerts stay in the history.
+// Sits under the Economy card on Today, with the same rows as the Watchlist's alerts (AlertRow).
+// ACT alerts ask what you did — acted, deferred with a review date, or no action — for the
+// decision log; WATCH and INFO close with ×. Closed alerts stay in the history.
 export default function AlertInbox({ m, today, onOpenTab }) {
   const { alerts, unread, markRead, notify, toggleNotify, decisions, logDecision, results } = m;
   const fs = useFs();
@@ -19,7 +19,6 @@ export default function AlertInbox({ m, today, onOpenTab }) {
   const list = all ? alerts : alerts.filter(a => !a.read).slice(0, 6);
   const canNotify = typeof Notification !== "undefined";
   const byAlert = Object.fromEntries(decisions.filter(d => d.alert_id).map(d => [d.alert_id, d]));
-  const pushOn = !!(m.sync.status?.telegram?.linked && !m.sync.status?.telegram?.paused && m.sync.status?.env?.TELEGRAM_BOT_TOKEN);
 
   const decide = async (a, f) => {
     const sigRef = a.kind === "signal" || a.kind === "fortify";
@@ -33,11 +32,13 @@ export default function AlertInbox({ m, today, onOpenTab }) {
   return (
     <div style={{ borderTop: `1px solid ${C.line2}`, marginTop: 8, paddingTop: 8 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 3 }}>
-        <Tip underline={false} tip={{ t: "Alerts", d: "Checked in the app every 10 minutes while it is open; the scheduled server check pushes to Telegram when the app is closed. Alerts fire when a signal changes status, a stress layer turns, a market makes an outsized daily move, or a central bank moves. A data feed failing is not an alert: it shows as “feeds down” at the top of this page and on the source line at the foot.",
+        <Tip underline={false} tip={{ t: "Alerts", d: "Checked in the app every 10 minutes while it is open; the scheduled server check pushes to Telegram when the app is closed. Alerts fire when a signal changes status, a stress layer turns, a market makes an outsized daily move, or a central bank moves. A data feed failing is not an alert: it shows as “feeds down” under the alerts, with the detail in Macro → Setup.",
           r: "ACT alerts ask what you did (acted, deferred with a review date, or no action) for the decision log. WATCH and INFO close with ×. Closed alerts stay in the history." }}>
           <span style={{ ...kickerStyle(fs), ...(unread ? {} : { color: C.ink }) }}>ALERTS{unread ? ` · ${unread}` : ""}</span>
         </Tip>
-        <span style={smallMono(fs, pushOn ? C.green : C.mute)}>{pushOn ? "Telegram push on" : "Telegram push off — see Setup"}</span>
+        {telegramOn(m.sync.status) ? <span style={smallMono(fs, C.green)}>Telegram push on</span> : (
+          <button type="button" className="gm-jump" onClick={() => onOpenTab("macro", "setup")} style={{ ...PLAIN, ...smallMono(fs, C.sub) }}>Telegram push off, see <span style={{ color: C.red, textDecoration: "underline", textDecorationColor: `${C.red}66`, textUnderlineOffset: 3 }}>Setup ›</span></button>
+        )}
         <span style={{ marginLeft: "auto", display: "flex", gap: 4, flexWrap: "wrap" }}>
           {canNotify && <button onClick={toggleNotify} style={chipBtn(notify, C.ink)}>{notify ? "browser alerts on" : "browser alerts off"}</button>}
           {unread > 0 && <button onClick={() => markRead("all")} style={chipBtn(false, C.ink)}>dismiss all</button>}

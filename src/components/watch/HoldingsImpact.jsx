@@ -4,13 +4,13 @@ import { DECISIONS } from "../../data/macroSignals.js";
 import { DRIVER_STATUS } from "../../radarCalc.js";
 import { coreName } from "../../data/watchMarkets.js";
 import { fmtDate } from "../../macroFormat.js";
-import { C, MONO, SERIF, card, chipBtn, kickerStyle, smallMono, useFs, useNarrow } from "./macroStyles.js";
-import Tip from "./Tip.jsx";
-import { InfoTip } from "./SeriesTable.jsx";
+import { C, MONO, SERIF, card, chipBtn, kickerStyle, smallMono, useFs, useNarrow } from "../macro/macroStyles.js";
+import Tip from "../macro/Tip.jsx";
+import { InfoTip } from "../macro/SeriesTable.jsx";
 
-// What the board means for the names you own: the playbook's equity call first,
-// then your exposures ranked by the money behind them, then (one click
-// away) every holding. The mapping is in src/holdingExposure.js.
+// What the board means for the names you own: the playbook's equity call and how concentrated
+// you are; one tap away, your exposures ranked by the money behind them, or every holding.
+// The mapping is in src/holdingExposure.js.
 
 const TONE = { good: C.green, bad: C.red, warn: C.amber, wait: C.ink };
 const NET = {
@@ -98,25 +98,10 @@ const TIP = {
 export default function HoldingsImpact({ w, m, desk, today, onOpenTab }) {
   const fs = useFs();
   const narrow = useNarrow(860);
-  const [view, setView] = useState("driver");
+  const [view, setView] = useState(null);     // the list that is open, if any
   const { series: S, results } = m;
   const x = useMemo(() => holdingsImpact(w?.rows, S, results, today), [w?.rows, S, results, today]);
-  const head = (
-    <span style={kickerStyle(fs)}>WHAT IT MEANS FOR MY HOLDINGS<InfoTip tip={TIP} /></span>
-  );
-  if (!w?.list) {
-    const locked = ["no-key", "bad-key"].includes(w?.listErr);
-    return (
-      <div style={{ ...card, padding: "10px 14px", marginBottom: 14, display: "flex", gap: 10, alignItems: "baseline", flexWrap: "wrap" }}>
-        {head}
-        <span style={{ fontFamily: SERIF, fontSize: fs(12), color: C.sub }}>
-          {locked ? "Your holdings are private: enter the app key to see which of them each trigger touches." : w?.listErr ? `Holdings not loaded: ${w.listErr}` : "loading your holdings…"}
-        </span>
-        {locked && <button onClick={() => onOpenTab("names")} style={chipBtn(false, C.ink)}>enter the key on Watchlist</button>}
-      </div>
-    );
-  }
-  if (!x.holdings.length) return null;
+  if (!w?.list || !x.holdings.length) return null;
 
   const { verdict: v, counts: c, weights: wt, groups, holdings, fx, size } = x;
   const waiting = holdings.filter(h => desk.byTicker.get(h.r.ticker)?.waiting);   // not those put off
@@ -126,16 +111,16 @@ export default function HoldingsImpact({ w, m, desk, today, onOpenTab }) {
   const parts = [part("hurt", "against"), part("helped", "for"), part("mixed", "mixed"), part("flat", "steady"), part("nodata", "no data")].filter(Boolean);
   const list = [...holdings].sort((a, b) => ORDER[a.net] - ORDER[b.net] || (b.weight || 0) - (a.weight || 0) || a.r.name.localeCompare(b.r.name));
   return (
-    <div style={{ ...card, padding: "12px 14px", marginBottom: 14 }}>
+    <div style={{ ...card, padding: "12px 16px", marginBottom: 14 }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 6, flexWrap: "wrap" }}>
-        {head}
+        <span style={kickerStyle(fs)}>WHAT IT MEANS FOR MY HOLDINGS<InfoTip tip={TIP} /></span>
         <span style={{ marginLeft: "auto", display: "flex", gap: 4 }}>
           {[["driver", "by exposure"], ["name", "by holding"]].map(([id, label]) => (
-            <button key={id} onClick={() => setView(id)} aria-pressed={view === id} style={chipBtn(view === id, C.ink)}>{label}</button>
+            <button key={id} onClick={() => setView(v => (v === id ? null : id))} aria-pressed={view === id} style={chipBtn(view === id, C.ink)}>{label}</button>
           ))}
         </span>
       </div>
-      <div style={{ border: `1px solid ${C.line}`, background: "#fcfbf8", borderRadius: 6, padding: "5px 10px 6px", margin: "4px 0 8px" }}>
+      <div style={{ border: `1px solid ${C.line}`, background: "#fcfbf8", borderRadius: 6, padding: "5px 10px 6px", margin: view ? "4px 0 8px" : "4px 0 0" }}>
         <div style={{ fontFamily: SERIF, fontSize: fs(13.5), fontWeight: 600, color: TONE[v.tone] || C.ink }}>
           Equity risk: {v.text.toLowerCase()} — touches {x.equityN === holdings.length ? `all ${holdings.length}` : `${x.equityN} of your ${holdings.length}`} holdings{x.equityW !== null && x.equityN < holdings.length ? `, ${pct(x.equityW)} of the money` : ""} <span style={{ fontWeight: 400, color: C.sub, fontSize: fs(12) }}>({act})</span>
         </div>
@@ -159,14 +144,15 @@ export default function HoldingsImpact({ w, m, desk, today, onOpenTab }) {
           </div>
         )}
       </div>
-      {view === "driver" ? <>
+      {view === "driver" && <>
         {narrow ? <div style={{ borderBottom: `2px solid ${C.ink}` }} /> : (
           <div style={{ display: "grid", gridTemplateColumns: COLS, gap: 10, borderBottom: `2px solid ${C.ink}`, padding: "2px 0" }}>
             {["EXPOSURE", "MOVE · EFFECT ON YOU", "TRIGGERS THAT MOVE IT", "HOLDINGS"].map(h => <span key={h} style={{ fontFamily: MONO, fontSize: fs(10), fontWeight: 600, letterSpacing: "0.06em", color: C.sub }}>{h}</span>)}
           </div>
         )}
         {groups.map(g => <Group key={g.id} g={g} fs={fs} narrow={narrow} />)}
-      </> : <>
+      </>}
+      {view === "name" && <>
         {narrow ? <div style={{ borderBottom: `2px solid ${C.ink}` }} /> : (
           <div style={{ display: "grid", gridTemplateColumns: HCOLS, gap: 10, borderBottom: `2px solid ${C.ink}`, padding: "2px 0" }}>
             {["HOLDING", "WEIGHT", "MACRO", "DRIVERS · 1M MOVE", "PRICE", "OPEN ITEMS"].map(h => <span key={h} style={{ fontFamily: MONO, fontSize: fs(10), fontWeight: 600, letterSpacing: "0.06em", color: C.sub, textAlign: h === "WEIGHT" ? "right" : "left" }}>{h}</span>)}
@@ -174,7 +160,7 @@ export default function HoldingsImpact({ w, m, desk, today, onOpenTab }) {
         )}
         {list.map(h => <Holding key={h.r.ticker} h={h} open={desk.byTicker.get(h.r.ticker)} fs={fs} narrow={narrow} />)}
       </>}
-      <div style={{ ...smallMono(fs), marginTop: 6 }}>conventional sensitivities, not measured betas · {size ? "% = share of invested money, cash left out" : "ranked by number of holdings: Gloomberg has no snapshot of position sizes"} · hover for detail</div>
+      {view && <div style={{ ...smallMono(fs), marginTop: 6 }}>conventional sensitivities, not measured betas · {size ? "% = share of invested money, cash left out" : "ranked by number of holdings: Gloomberg has no snapshot of position sizes"} · hover for detail</div>}
     </div>
   );
 }

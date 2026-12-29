@@ -15,6 +15,7 @@ import { files } from "./filings.js";
 import { useMacroMonitor } from "./macroMonitor.js";
 import { useWatchMonitor } from "./watchMonitor.js";
 import { useDecisionDesk } from "./useDecisionDesk.js";
+import { useBottomLines } from "./useBottomLines.js";
 import { useNameFeed } from "./useNameFeed.js";
 import { useNews, feedsFor } from "./useNews.js";
 import { useTopicDials } from "./useTopicDials.js";
@@ -39,6 +40,7 @@ const MONO = "'DM Mono',monospace";
 export default function App() {
   const [view, setView] = useState(COVER);
   const [last, setLast] = useState({});            // the view last open under each tab
+  const [goal, setGoal] = useState(null);          // the row a link points to: { view, row, n }
   const tab = tabOf(view);
   const macro = useMacroMonitor();                 // runs on every page: data, signals, alerts
   const news = useNews(view);
@@ -51,6 +53,7 @@ export default function App() {
   const results = useNameFeed({ kind: "results", storeKey: SK.results, staleMs: 12 * HOUR, rows: rows.filter(r => !r.skipNews), active: view === "today" || view === "names" });
 
   const desk = useDecisionDesk({ w: watch, m: macro, view });   // what is waiting for a decision, less what you put off
+  const bottom = useBottomLines({ m: macro, w: watch, results });   // the conclusions of Macro, Today and the Watchlist, and the links between them
 
   const [fontScale, setFontScale] = useState(1.0);
   const [synthModel, setSynthModelState] = useState(DEFAULT_SYNTH_MODEL);
@@ -64,12 +67,17 @@ export default function App() {
     });
   }, []);
 
-  const open = id => {
+  // Opens a page at the top, or at one of its rows: open("macro", "ten") unfolds the 10-year
+  // and brings it under the header (src/useGoal.js).
+  const open = (id, row) => {
     if (!isView(id)) return;
     const next = { ...last, [tabOf(id).id]: id };
     setView(id); setLast(next); sSet(SK.pages, next);
+    if (row) setGoal(g => ({ view: id, row, n: (g?.n || 0) + 1 }));
+    else if (tabOf(id) !== tab) setGoal(null);
     window.scrollTo(0, 0);
   };
+  const goalOf = id => (goal?.view === id ? goal.row : null);
   const chooseSynthModel = id => { if (SYNTH_MODELS[id]) { setSynthModel(id); setSynthModelState(id); sSet(SK.synthModel, id); } };
 
   // Sticky bars inside a page sit just below the header, whose height grows when its
@@ -95,15 +103,16 @@ export default function App() {
     borderBottom: active ? "2px solid #c0392b" : "2px solid transparent", fontWeight: active ? 600 : 400,
     cursor: "pointer", fontFamily: MONO, fontSize: 11, whiteSpace: "nowrap", transition: "all 0.15s", flexShrink: 0 });
 
+  // One element for both, so the Screen keeps its state while you look at the names.
+  const watchTab = { view, w: watch, m: macro, desk, bottom: bottom.names, results, setAppKey: macro.setAppKey, goal: goalOf("names"), jump: goal?.n, onOpenTab: open };
   const page = {
-    today: () => <TodayTab m={macro} w={watch} results={results} filings={filings} desk={desk} canonical={canonical} onOpenTab={open} />,
+    today: () => <TodayTab key={goal?.n} goal={goalOf("today")} bottom={bottom} m={macro} w={watch} results={results} filings={filings} desk={desk} canonical={canonical} onOpenTab={open} />,
     decisions: () => <DecisionsTab d={desk} w={watch} m={macro} onOpenTab={open} />,
-    macro: () => <MacroTab m={macro} canonical={canonical} onOpenTab={open} />,
+    macro: () => <MacroTab key={goal?.n} goal={goalOf("macro")} view={bottom.macro} m={macro} canonical={canonical} onOpenTab={open} />,
     refi: () => <RefiTab m={macro} />,
     countries: () => <CountriesTab />,
-    // One element for both, so the Screen keeps its state while you look at the names.
-    names: () => <WatchTab view={view} w={watch} m={macro} results={results} setAppKey={macro.setAppKey} />,
-    screen: () => <WatchTab view={view} w={watch} m={macro} results={results} setAppKey={macro.setAppKey} />,
+    names: () => <WatchTab {...watchTab} />,
+    screen: () => <WatchTab {...watchTab} />,
     filings: () => <FilingsTab w={watch} feed={filings} setAppKey={macro.setAppKey} />,
     breaking: () => <BreakingTab n={news} d={dials} series={macro.series} />,
     newsbriefs: () => <NewsBriefsTab canonical={canonical} {...brief} generateBrief={generateBriefUnlimited} generateWorldBrief={generateWorldBriefing} />,
@@ -124,6 +133,12 @@ export default function App() {
           input{outline:none}
           ::-webkit-scrollbar{display:none}
           @media(max-width:640px){.gm-model-label{display:none}}
+          /* Small buttons and text links answer to a finger's width around them */
+          .gm-hit,.gm-jump{position:relative}
+          .gm-hit::after{content:"";position:absolute;inset:-10px -2px}
+          .gm-jump::after{content:"";position:absolute;inset:-14px -8px}
+          .gm-tap{min-height:44px}
+          @media(hover:hover) and (pointer:fine){.gm-tap{min-height:34px}}
         `}</style>
 
         <header ref={headerRef} style={{ background: "#fff", borderBottom: "2px solid #1a1a1a", position: "sticky", top: 0, zIndex: 200 }}>
