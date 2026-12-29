@@ -16,7 +16,7 @@ import { cap, dayMon, dayMonth, has, listOf, monYear, monthOf, quarterOf, signed
 import { keyDates } from "./data/macroCalendar.js";
 import { seasonOf } from "./data/bellwethers.js";
 import { BANK_LOSS_PEAKS, BANK_PROFIT_ON_LOANS, SECTOR_WARNING } from "./data/economyRecord.js";
-import { fedPriced } from "./macroView.js";
+import { bankPriced } from "./bankRates.js";
 
 // ─── What moved ──────────────────────────────────────────────────────────────
 export const ECON_BLOCKS = [
@@ -200,7 +200,7 @@ export function sectorGap(S) {
 }
 
 function economyRow(S, paths, today) {
-  const F = fedPriced(S, paths, today), G = sectorGap(S), u = S.unrate?.points || [], hy = S.hyOas?.last;
+  const F = bankPriced("fed", S, paths, today), G = sectorGap(S), u = S.unrate?.points || [], hy = S.hyOas?.last;
   if (!F && !u.length) return null;
   const rise = u.length ? u.at(-1)[1] - Math.min(...u.slice(-12).map(p => p[1])) : null;
   const c = S.claims4w?.points || [], c0 = c.length ? c[Math.max(0, indexAt(c, addDays(c.at(-1)[0], -350)))] : null, claims = c0 ? (c.at(-1)[1] / c0[1] - 1) * 100 : null;

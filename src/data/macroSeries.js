@@ -360,6 +360,8 @@ export const MACRO_SERIES = {
   prSE: { hidden: true, group: "lead", label: "Riksbank policy rate", unit: "%", dp: 2, freq: "L", freshest: 2, src: [["cbr", "SE"], ["bis", "SE"]] },
   prCH: { hidden: true, group: "lead", label: "SNB policy rate", unit: "%", dp: 2, freq: "L", src: [["bis", "CH"]] },
   prKR: { hidden: true, group: "lead", label: "Bank of Korea base rate", unit: "%", dp: 2, freq: "L", src: [["bis", "KR"]] },
+  // The BoJ's own past moves, for the rate chart (typed list behind it: src/data/bankDates.js).
+  prJP: { hidden: true, group: "lead", label: "BoJ policy rate", unit: "%", dp: 2, freq: "L", src: [["bis", "JP"]] },
 
   // ── Energy ───────────────────────────────────────────────────────────────
   brent:  { group: "energy", label: "Brent", unit: "$", dp: 2, chg: "pct", move: 3, src: [["yahoo", "BZ=F"], ["sinag", "OIL"], ["fred", "DCOILBRENTEU"]],

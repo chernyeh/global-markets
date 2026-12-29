@@ -5,7 +5,8 @@ import { C, MONO, SERIF, useFs } from "./macroStyles.js";
 // Explanation on demand: hover (desktop), focus (keyboard) or tap (phone).
 // `tip` is a string or a glossary entry { t, d, w, r, src } — title, what it
 // is, why it matters for the playbook, how to read it, source. Rendered in a
-// portal so table and card overflow never clip it; kept inside the viewport.
+// portal so table and card overflow never clip it; kept inside the viewport. After a tap, a
+// mouse left elsewhere on the screen does not close it: the next tap, a scroll or Escape does.
 const W = 320;
 
 function Body({ tip, fs }) {
@@ -26,7 +27,7 @@ function Body({ tip, fs }) {
 export default function Tip({ tip, children, underline = true, style }) {
   const fs = useFs();
   const [rect, setRect] = useState(null);
-  const ref = useRef(null);
+  const ref = useRef(null), touched = useRef(false);
   const id = useId();
   const show = () => { if (ref.current) setRect(ref.current.getBoundingClientRect()); };
   const hide = () => setRect(null);
@@ -55,7 +56,8 @@ export default function Tip({ tip, children, underline = true, style }) {
   }
   return (
     <span ref={ref} tabIndex={0} aria-describedby={rect ? id : undefined}
-      onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}
+      onPointerEnter={e => { touched.current = e.pointerType !== "mouse"; }}
+      onMouseEnter={show} onMouseLeave={() => { if (!touched.current) hide(); }} onFocus={show} onBlur={hide}
       style={{ cursor: "default", outline: "none",...(underline ? { textDecoration: "underline dotted", textDecorationColor: C.ghost, textUnderlineOffset: 3 } : {}), ...style }}>
       {children}
       {box}

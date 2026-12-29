@@ -25,6 +25,10 @@ export const moveColor = (v, price = true) =>
   (v === null || v === undefined || !Number.isFinite(v) ? C.ghost : !price || v === 0 ? C.sub : v > 0 ? C.green : C.red);
 export const UNUSUAL = { fontWeight: 700, background: C.amberBg, borderRadius: 3, padding: "0 3px" };
 
+// One hue per bank for the rate chart, told apart by colour-blind eyes too, and clear of the
+// green, red and amber that mean something else here.
+export const BANK_HUE = { fed: "#2a78a8", ecb: "#b5651d", boj: "#7b4fa0" };
+
 export const TIER_COLOR = { PRIMARY: C.green, "SECONDARY-reliable": C.blue, "SECONDARY-unverified": C.amber };
 
 export const card = { background: C.card, border: `1px solid ${C.line}`, borderRadius: 10, padding: "14px 16px" };

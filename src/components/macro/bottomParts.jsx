@@ -9,10 +9,10 @@ import { ANSWER, dayMon } from "../../words.js";
 
 const mono = fs => ({ fontFamily: MONO, fontSize: fs(10), lineHeight: 1.45 });
 
-export function BottomCard({ kicker, right, headline, children, style }) {
+export function BottomCard({ kicker, right, headline, row, children, style }) {
   const fs = useFs();
   return (
-    <section style={{ ...card, padding: "14px 16px 10px", marginBottom: 14, ...style }}>
+    <section data-row={row} style={{ ...card, padding: "14px 16px 10px", marginBottom: 14, ...style }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
         <h2 style={{ ...kickerStyle(fs), margin: 0 }}>{kicker}</h2>
         {right && <span style={{ ...mono(fs), color: C.sub, textAlign: "right" }}>{right}</span>}
@@ -69,10 +69,11 @@ export function PeriodChips({ value, onChange }) {
   );
 }
 
-// One line on how to read the chart; the rest of the explanation on tap.
-export function HowTo({ tip, children }) {
+// One line on how to read the chart; the rest of the explanation on tap. `lead` is a key to the
+// marks, set before the words to tap.
+export function HowTo({ tip, lead, children }) {
   const fs = useFs();
-  return <div style={{ ...mono(fs), lineHeight: 1.4, color: C.sub, marginBottom: 6 }}><Tip tip={tip} style={{ ...TAP, display: "inline-block", padding: "4px 0", margin: "-4px 0" }}>{children}</Tip></div>;
+  return <div style={{ ...mono(fs), lineHeight: 1.4, color: C.sub, marginBottom: 6 }}>{lead}<Tip tip={tip} style={{ ...TAP, display: "inline-block", padding: "4px 0", margin: "-4px 0" }}>{children}</Tip></div>;
 }
 
 export function Caption({ children }) {

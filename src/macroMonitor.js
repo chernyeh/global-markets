@@ -16,6 +16,7 @@ import { evaluateLayers } from "./macroLayers.js";
 import { updateAlerts, emptyAlertState, unreadCount, isOutage } from "./macroAlerts.js";
 import { SCENARIOS } from "./data/macroSignals.js";
 import { collectSpeechItems, officialText, pickForClassification, classifyItems, mergeSpeechStore, speechAlerts, evidenceSuggestions } from "./macroSpeech.js";
+import { SPEECH_FEEDS } from "./data/macroSpeakers.js";
 import { buildMacroDigest, MACRO_READ_SYSTEM } from "./macroRead.js";
 import { getAppKey, storeAppKey, storeApi, mergeServerAlerts } from "./macroSync.js";
 import { callClaude, MODEL_CLASSIFY, MODEL_SYNTHESIZE, SYNTH_MODELS, getSynthModel } from "./api.js";
@@ -23,13 +24,14 @@ import { callClaude, MODEL_CLASSIFY, MODEL_SYNTHESIZE, SYNTH_MODELS, getSynthMod
 export const REFRESH_MS = 10 * 60 * 1000;
 const SYNC_MS = 30 * 60 * 1000;              // settings/alerts sync with Supabase (also on return to the tab)
 export const SPEECH_MS = 30 * 60 * 1000;     // speaker feeds re-read every 30 minutes
+const SPEECH_ROUNDS = 4;                     // of up to 40 statements each, per run
 const EVIDENCE_MS = 6 * 60 * 60 * 1000;      // signal-evidence suggestions every 6 hours
 
 // Text of any feed or page through the app's own proxy (the same one the news uses).
 // Feeds and pages through /api/rss, coalesced into batched calls (src/rssBatch.js).
 const fetchText = url => batchedText(url);
 // Classification calls use Haiku with the instructions sent as a cached system block.
-const classify = (system, prompt) => callClaude(prompt, 3000, { model: MODEL_CLASSIFY, system, throwOnError: true, timeoutMs: 45000 });
+const classify = (system, prompt) => callClaude(prompt, 4500, { model: MODEL_CLASSIFY, system, throwOnError: true, timeoutMs: 45000 });
 const emptySpeech = () => ({ items: {}, lastRun: 0, error: null, evidence: {}, evidenceAt: 0 });
 const defaultScen = () => ({ weights: Object.fromEntries(SCENARIOS.map(s => [s.id, s.weight])), setAt: null, flipsAt: 0, fromPlaybook: true });
 
@@ -248,22 +250,34 @@ export function useMacroMonitor() {
     const now = Date.now();
     try {
       const { items, errors } = await collectSpeechItems(fetchText, { now });
-      const todo = pickForClassification(items, prev.items, { now });
-      await Promise.all(todo.filter(it => it.kind === "official").slice(0, 8).map(async it => { it.text = await officialText(it, fetchText); }));
-      const { results, errors: cErr } = todo.length ? await classifyItems(todo, classify) : { results: {}, errors: [] };
-      const store = mergeSpeechStore(prev, todo, results, now);
+      const failed = errors.length ? [`${errors.length} of ${SPEECH_FEEDS.length} feeds did not answer (${errors.slice(0, 4).map(e => e.split(":")[0]).join(", ")}${errors.length > 4 ? "…" : ""})`] : [];
+      const done = new Set(), save = (store, more = {}) => {
+        const next = { ...speechRef.current, items: store, lastRun: now, error: failed.join(". ") || null,
+          counts: { seen: items.length, classified: done.size, skipped: items.length - done.size }, ...more };
+        speechRef.current = next; setSpeech(next); sSet(SK.macroSpeech, next);
+      };
+      // Forty at a time, most telling first, so a first visit or one after a few days away fills
+      // the page as it goes instead of over the next two hours.
+      let store = prev.items || {};
+      for (let round = 0; round < SPEECH_ROUNDS; round++) {
+        const todo = pickForClassification(items, store);
+        if (!todo.length) break;
+        await Promise.all(todo.map(async it => { it.text = await officialText(it, fetchText); }));
+        const { results, errors: cErr } = await classifyItems(todo, classify);
+        if (cErr.length) failed.push(`The AI reader stopped: ${cErr[0]}`);
+        Object.keys(results).forEach(id => done.add(id));
+        store = mergeSpeechStore({ items: store }, todo, results, now);
+        save(store);
+        if (cErr.length) break;
+      }
       let evidence = prev.evidence || {}, evidenceAt = prev.evidenceAt || 0;
       if (force || now - evidenceAt > EVIDENCE_MS) {
         try { evidence = await evidenceSuggestions(fetchText, classify, { now }); evidenceAt = now; } catch { /* keep the last */ }
       }
-      const failed = [...errors, ...cErr];
-      const next = { items: store, lastRun: now, evidence, evidenceAt,
-        error: failed.length ? `${failed.length} problem${failed.length > 1 ? "s" : ""}: ${failed[0]}` : null,
-        counts: { seen: items.length, classified: Object.keys(results).length, skipped: items.length - todo.length } };
-      speechRef.current = next; setSpeech(next); sSet(SK.macroSpeech, next);
-      appendAlerts(speechAlerts(new Set(Object.keys(results)), store));
+      save(store, { evidence, evidenceAt });
+      appendAlerts(speechAlerts(new Set([...done].filter(id => !prev.items?.[id])), store));
     } catch (e) {
-      const next = { ...prev, lastRun: now, error: e.message };
+      const next = { ...speechRef.current, lastRun: now, error: e.message };
       speechRef.current = next; setSpeech(next);
     } finally {
       speechBusyRef.current = false; setSpeechBusy(false);

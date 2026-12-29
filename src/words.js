@@ -39,7 +39,7 @@ export function rateMoves(steps, { more = false } = {}) {
   const a = Math.abs(steps), lo = Math.floor(a), frac = a - lo;
   if (a < 0.4) return "no change";
   const kind = steps > 0 ? "hike" : "cut", again = more ? " more" : "";
-  if (frac > 0.25 && frac < 0.75) return lo === 0 ? `perhaps one${again} ${kind}` : `${count(lo)} to ${count(lo + 1)}${again} ${kind}s`;
+  if (frac >= 0.3 && frac <= 0.7) return lo === 0 ? `perhaps one${again} ${kind}` : `${count(lo)} to ${count(lo + 1)}${again} ${kind}s`;
   const n = Math.round(a);
   return `${count(n)}${again} ${plural(n, kind)}`;
 }
