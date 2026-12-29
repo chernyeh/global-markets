@@ -26,6 +26,7 @@ import Tip from "./Tip.jsx";
 import { fedDoneSuggestion } from "../../macroSpeech.js";
 import { C, MONO, SERIF, card, kickerStyle, smallMono, useFs, chipBtn } from "./macroStyles.js";
 import { fmtStamp } from "../../macroFormat.js";
+import { setupAnswer } from "../../macroSync.js";
 import { useOpenRows } from "../../useGoal.js";
 import { localDay, useNow } from "../../useNow.js";
 
@@ -135,11 +136,15 @@ export default function MacroTab({ m, view, canonical, onOpenTab, goal }) {
           <MacroCalendar today={today} userEvents={userEvents} setUserEvents={m.setUserEvents} series={S} pasted={pasted} setPasted={m.setPasted} />
           <Headlines canonical={canonical} now={now} onOpenTab={onOpenTab} />
         </div>
+      </>
+    ) },
+    { id: "setup", label: "Setup", answer: setupAnswer(m), body: () => (
+      <>
         <SetupPanel m={m} />
         <div style={{ ...card, padding: "8px 14px", marginBottom: 14 }}><SourceHealth health={m.health} /></div>
       </>
     ) },
-  ].map(r => ({ ...r, answer: view.detail[r.id] }));
+  ].map(r => ({ answer: view.detail[r.id], ...r }));
 
   return (
     <div className="gm-macro" data-macro style={{ animation: "fadeIn 0.4s ease" }}>

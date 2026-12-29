@@ -2,9 +2,9 @@
 // WATCHLIST BOTTOM LINE — what your list rides on, and what its links don't explain (pure)
 // ═══════════════════════════════════════════════════════════════════════════════
 // The links come from the server once a week (src/watchLinks.js); this sets the latest moves
-// against them. `groups` is what the names board and the other two pages build on. A name's move is against its home index, as the links were measured; "implied"
+// against them. A name's move is against its home index, as the links were measured; "implied"
 // is the group's own move times the name's gearing; a gap is unusual at twice its usual size.
-// Macro and Today take their "Yours" lines from here too, so the three pages agree.
+// The names board and the other two pages build on the same `groups`, so all of them agree.
 
 import { coreName } from "./data/watchMarkets.js";
 import { BELLWETHERS } from "./data/bellwethers.js";

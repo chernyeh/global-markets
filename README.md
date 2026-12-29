@@ -7,10 +7,10 @@ last used there.
 
 | Tab | Pages | What it answers |
 |---|---|---|
-| ☼ Today | Overview · Decisions due | What needs a decision: the macro bottom line and alerts, alerts on your names, what the macro moves mean for your holdings, results that failed to lift the shares, filings that could matter, the next three weeks, top macro headlines; every decision still waiting, with a way to put it off |
-| ◈ Macro | Monitor · Refi wall | Playbook triggers, stress layers, rates, inflation, central banks, calendar; who has to refinance and whether it is getting done |
+| ☼ Today | Overview · Decisions due | **The effect.** One line each for macro, the economy and your names; what US shares say about the economy; then decisions due, alerts, results that failed to lift the shares, filings that could matter, top macro headlines. Every decision still waiting, with a way to put it off |
+| ◈ Macro | Monitor · Refi wall | **The cause.** What moved, what those prices assume, what settles it; then every card behind that (central banks, inflation, all prices, early warnings, commodities, playbook, calendar), folded under one answer each. Who has to refinance and whether it is getting done |
 | 🌐 Countries | — | Country, Asia-listed and London-listed funds |
-| ◎ Watchlist | Watchlist Names · Watchlist Screen · Filings | Your names, the 1,200-stock screen, company announcements |
+| ◎ Watchlist | Watchlist Names · Watchlist Screen · Filings | **Your exposure.** What your names follow and which moves that doesn't explain; your names; the 1,200-stock screen; company announcements |
 | 📰 News | Breaking · Intel · Opinions · Markets | Headlines and briefs |
 
 The tabs are listed in `src/pages.js`. A number on a tab counts alerts you haven't dealt with; the number on Decisions due
@@ -31,6 +31,61 @@ every pull request (`.github/workflows/checks.yml`); merging to `main` deploys.
 downloads that can be fetched again (headlines, prices, valuations, briefs) are in its database (IndexedDB), which has
 room for hundreds of megabytes. A save that fails shows a red strip under the header. *Clear cache* empties the
 downloads and keeps your settings.
+
+## How Macro, Today and the Watchlist fit together
+
+Macro is the cause, Today the effect on the economy, the Watchlist your exposure. Each page opens with its conclusion and
+the same three steps, and each row links to the rows that explain it on the other two.
+
+| Page | The conclusion | 1 What moved | 2 | 3 What settles it |
+|---|---|---|---|---|
+| **Macro** (`src/macroView.js`) | The price furthest from the facts, and what to wait for | 2- and 10-year yields, the dollar, the 10-year breakeven, oil, the high-yield spread, gold, copper | **What that prices in**: the Fed, inflation, credit, the 10-year | US jobs, CPI and the central banks; what each CPI outcome means for long bonds |
+| **Today**, Economy card (`src/economyView.js`) | What has turned down already, and where markets expect it next | US share groups against the average stock (RSP, the equal-weighted S&P 500) | **What that prices in**: housing, banks, shoppers, AI chips, factories, recession or not | The results season of the group in question, US jobs, CPI, the Fed |
+| **Watchlist** (`src/linksView.js`) | What your list rides on | Your names, grouped by what they follow, against their home index; the tick is the move the link implies | **What the links don't explain**: names whose move is about the company | The first results in each group |
+
+- **Nothing is typed in and no model is asked.** A rule picks every sentence from the page's own numbers, so it turns when
+  they do. `src/useBottomLines.js` works out all three once, so the pages can't disagree.
+- **Do the facts agree?** *Yes*, *early signs*, *not yet*, *mixed* or *no*, each with the figure it rests on. Tap a row for
+  the price, what it implies, the facts, what your names did and the links to the other pages.
+- **Unusual** (a solid bar) is the top or bottom 5% of that series' own history over the same one, three or six months.
+  `scripts/usual-moves.mjs` measures the history and writes `src/data/usualMoves.js`; run it again once a year or so.
+- **Fulcrum** is the one with the most to move if expectations change. On Macro: the price furthest from the facts for its
+  usual three-month move. On the Economy card: the group that moved most in the past month, for its usual size, where the
+  data don't confirm it yet. On the Watchlist: the name with the most gearing in a group of three or more, if above 1.1×.
+- **Names under a row** are yours, held or watched, that have followed it for two years (below). *Yours* says what they did.
+
+**What a name follows** is measured, not assumed (`src/watchLinks.js`, `api/_links.js`). A name joins a group when its
+weekly moves against its home index have followed the group's for two years: a correlation of 0.35 or more over 104 weeks,
+and 0.2 or more the same way in each year. That has to hold in five of the last nine weekly readings, so a name near the
+line doesn't come and go. The strongest group wins. Most names follow none, and the page says how many. The groups: US chip shares,
+retailers, homebuilders, regional banks and industrials, each against the average US stock; Japanese banks against TOPIX;
+Brent; gold miners. The same test against the 2- and 10-year yields, the breakeven and the high-yield spread gives the
+counts on Macro. Luxury houses move together but too loosely one by one, so three or more are tested as a basket. Tested
+in December 2026 on past data: of 101 links found this way, 97 kept their direction over the next six months. It is worked
+out once a week from three years of daily closes, on the server, and kept in the browser.
+
+**Declared assumptions**, each shown where it is used:
+
+- *Loan losses priced* reads the whole fall in regional bank shares as lost profit at an unchanged multiple, with pre-tax
+  profit of 2.2% of loans (the median of 147 US regional banks; `src/data/economyRecord.js`). It is an upper bound on what
+  the fall says about credit: some of it may be thinner margins or a lower multiple.
+- *Sector warning*: banks, builders and retailers 10% or more behind staples, utilities and health care over 126 sessions.
+  Since 1986 a recession began within a year in 33% of such months, against 11% of all months, but on four recessions
+  only, and seven of eleven separate warnings were false.
+- *What each move prices in* for the other groups is a direction (weaker spending, slower AI spending), not a forecast.
+
+| Item | Source | Tier |
+|---|---|---|
+| Share groups: KRE, ITB, XRT, XLI, SMH, XLP, XLU, XLV, truckers ODFL JBHT LSTR WERN, against RSP | Yahoo daily closes | SECONDARY-reliable |
+| New-home sales `HSN1F`, 30-year mortgage `MORTGAGE30US`, real spending `PCEC96`, core equipment orders `NEWORDER`, investment in computers `B935RC1Q027SBEA`, jobless claims `ICSA`, payrolls `PAYEMS`, unemployment `UNRATE` | FRED (Census, Freddie Mac, BEA, BLS, US Labor Department) | PRIMARY |
+| Late payments `DRALOBS` and loan losses `CORALOBS`, banks outside the 100 largest (quarterly) | FRED (Federal Reserve) | PRIMARY |
+| The Fed's median rate path `FEDTARMD`, `FEDTARMDLR`; Baa spread `BAA10Y` | FRED (Federal Reserve, Moody's) | PRIMARY |
+| Results dates of the companies that report first in each group (`src/data/bellwethers.js`) | Yahoo's earnings calendar; an estimate until the company confirms | SECONDARY-reliable |
+
+Files: `src/moves.js` (one way of measuring a move), `src/words.js` (numbers into words), `src/pageLinks.js` (counts and
+links between the pages), `src/useGoal.js` (opens the row a link points to), `components/macro/MacroBottomLine.jsx` and
+`ThreeSteps.jsx`, `components/today/EconomyCard.jsx`, `components/watch/LinksCard.jsx`. Tests: `test/macroview.test.js`,
+`test/economyview.test.js`, `test/watchlinks.test.js`.
 
 ## Decisions due (Today → Decisions due)
 
@@ -300,15 +355,17 @@ in `seriesStats` (`src/watchCalc.js`).
 Three pages: **Watchlist Names** (your names, below), **Watchlist Screen** (TOPIX 500, S&P 500 and ASX 200 screened
 for resets with a change underway) and **Filings** — each has its own section.
 
-**Watchlist Names** is a names board built like the Macro cover: a *Bottom line* of six questions answered from the board's own numbers
+**Watchlist Names** opens with a *Bottom line*: what your names follow and which moves that doesn't explain (see *How
+Macro, Today and the Watchlist fit together*). *Daily checks* come next, seven questions answered from the board's own numbers
 (unusual moves, which gauges moved — with a by-country line under your groups —, anything at my buy levels, anything
-at sell or risk levels, unusual news flow, what reports in the next 3 weeks, one date per line), alerts (closed with ×),
-then one row per name. The *Coming up* card runs 45 days, as the Macro calendar does. Names can be tracked as **invest**,
+at sell or risk levels, unusual news flow, what reports in the next 3 weeks, one date per line, and anything to decide on the
+Watchlist Screen), with the alerts under them (closed with ×). Then *What it means for my holdings*, folded, and
+one row per name. The *Coming up* card runs 45 days, as the Macro calendar does. Names can be tracked as **invest**,
 **gauge**, **factor** or **index** — a thesis or levels are optional — and put into **groups** that read as
 equal-weighted baskets (each group's header row shows the basket's 1D / 1W / 1M / 3M / 6M / YTD and its move against the index).
 The board groups names **by country** by default (Gloomberg's country for the company, else the listing's market;
-names with neither go under *No country*); *group*, *why tracked*, *sector* and *none* are one click away, and the
-find box matches a country too.
+names with neither go under *No country*); *group*, *follows* (what each name's shares have followed, as in the Bottom
+line), *why tracked*, *sector* and *none* are one click away, and the find box matches a country too.
 
 **Synced with Gloomberg** — the list *is* Gloomberg's: `watchlist` (read and written) plus `holdings` and the latest
 `theses` row per ticker (read only), in the same Supabase project. Adding, editing or removing a watchlist name here
@@ -351,7 +408,7 @@ crossings on, big moves off). Server state: `gm_kv` `watch_alert_state`; history
 **Unusual news flow** = at least 3 headlines in 24 hours and 2.5× the usual daily rate of the six days before. Google
 returns at most 100 items, and at that cap it returns a sample spread over the week rather than the newest 100
 (checked 25 Nov 2026), so names that hit it can't be measured: they're listed apart as "100+ a week, not measured" and
-never called unusual. On every Bottom line row, *+N more* opens the full list.
+never called unusual. On every Daily checks row, *+N more* opens the full list.
 
 **Setup** — nothing new: it uses `SUPABASE_SECRET_KEY` and `GM_APP_KEY` (enter the key once, in Macro → Setup or on
 the tab). Optional: `GLOOMBERG_USER_ID` in Vercel; without it the server takes the single user id found on Gloomberg's
@@ -380,8 +437,8 @@ into candidates, watching (one gate open — the row says which), traps and trim
 - **Decisions** — at most 5 candidates are put forward at once; each gets a decision within 14 days of first being
   flagged: **+ watchlist** (adds it to Gloomberg with the change events as the reason and, for Tokyo names, JPX's Japanese
   name for the local-language news search), **watch** (what you are waiting for and a review date — required) or
-  **pass** (reason required). An overdue decision or a passed review date shows red, and on Watchlist Names' bottom line
-  (a seventh question, read from the radar's last run). **⧉ copy note header** copies the opening fields of the
+  **pass** (reason required). An overdue decision or a passed review date shows red, and in Watchlist Names' Daily checks
+  (the seventh question, read from the radar's last run). **⧉ copy note header** copies the opening fields of the
   deep-dive template filled from the radar, with a dated timeline of the change events and their sources.
 - **Trim prompts** — your held or watchlist names in the top 10% of their 52-week range with a net negative change or a
   failed Rule-10 reaction.
@@ -425,9 +482,9 @@ Files: `api/radar.js` (endpoint), `api/_universe.js` (constituent parsers), `src
 `src/radarMonitor.js` (hook), `src/radarSummary.js` (bottom lines), `src/data/radarExposures.js` (sector drivers), UI in
 `src/components/watch/RadarView.jsx`, `RadarBoard.jsx`, `RadarDetail.jsx`.
 
-Files: `api/watch.js` (endpoint), `api/_watchlist.js` (Gloomberg reads/writes, valuations), `src/watchMonitor.js`
-(hook), `src/watchRows.js`, `src/watchCalc.js`, `src/watchSummary.js`, `src/data/watchMarkets.js`, UI in
-`src/components/watch/`.
+Files: `api/watch.js` (endpoint), `api/_watchlist.js` (Gloomberg reads/writes, valuations), `api/_links.js` and
+`src/watchLinks.js` (what each name follows), `src/watchMonitor.js` (hook), `src/watchRows.js`, `src/watchCalc.js`,
+`src/linksView.js` (bottom line), `src/watchSummary.js` (daily checks), `src/data/watchMarkets.js`, UI in `src/components/watch/`.
 
 **Valuations and quotes** come from Yahoo through Gloomberg's `yahoo-proxy` (`api/_relay.js`). The relay keeps one Yahoo
 session per region and can be refused in one while the others work, so a refusal is asked again through two more regions;
@@ -490,10 +547,11 @@ The app was paused once (December 2026) for exceeding a Hobby-plan usage limit. 
 | `src/rssBatch.js` `batchedText` | Calls made in the same moment (speaker tracker, evidence queries) coalesced into batches | 14 speaker feeds every 30 min → 2 calls |
 | `api/rss.js` `trimFeed` | Feeds cut to their first 60 items and stripped of `<content:encoded>` | less data transferred; article pages pass through |
 | `src/watchMonitor.js`, `CountriesTab.jsx` | Timers skip while the page is hidden and catch up on return; Watchlist list re-read every 15 min (was 5) | an idle tab or phone makes no calls |
+| `src/watchMonitor.js`, `api/_links.js` | What each name follows is asked for once a week and kept in the browser; the answer is dated to the last complete week and cached at the CDN | one call a week per device |
 | `src/macroMonitor.js` | Settings/alerts sync every 30 min (was 10) and on return to the tab; market data still every 10 min while visible | |
 | `supabase/alerts-schedule.sql` | The scheduled alert check runs on Vercel, called 8 times a weekday and 4 times a weekend day; measured at about 2.4 s of processor time a run on 24 Dec 2026, the rest is waiting for sources | about 8 minutes of processor time a month |
 
-## Macro monitor (Macro → Monitor; its bottom line and alerts are on Today)
+## Macro monitor (Macro → Monitor; its alerts are on Today)
 
 Tracks the signals from the Bear-Market Playbook (rev 54, 20 Nov 2026): a signals board with the
 playbook's thresholds, actions and "no action unless" guards; the four yield scenarios with your
@@ -502,12 +560,17 @@ boxes for your own source); rates, credit, FX and commodity tiles (incl. China s
 futures); a dated catalyst calendar with Rule-10 checks on data releases; in-app alerts; Telegram push
 alerts from a scheduled server check; and a decision log.
 
+The page opens with its conclusion (see *How Macro, Today and the Watchlist fit together*). *The detail* card under it has one row
+per block of cards, each with its answer: *Fed, ECB, BoJ* · *Inflation* · *All prices* · *Early warnings* (the
+stress layers) · *Commodities* · *Playbook* (the triggers, scorecard, scenario odds and AI read) · *Calendar* (with the
+related headlines) · *Setup* (Telegram, the app key, keys in Vercel, Source health). A tap opens the cards described below.
+
 **Data** — one serverless function, `api/macro.js`, fetches every source:
 
 | Source | What | Tier | Key |
 |---|---|---|---|
 | US Treasury | nominal and real par yield curves | PRIMARY | none |
-| FRED (St. Louis Fed) | term premium, credit spreads, CPI/PCE, policy rates, fallbacks | PRIMARY | `FRED_API_KEY` |
+| FRED (St. Louis Fed) | term premium, credit spreads, CPI/PCE, policy rates, fallbacks; jobs, spending, housing, orders and bank loans for the conclusions | PRIMARY | `FRED_API_KEY` |
 | ECB Data Portal | deposit rate, €STR, monthly 10y yields (OAT–Bund, BTP–Bund) | PRIMARY | none |
 | Bundesbank | daily Bund 10y | PRIMARY | none |
 | Japan MoF | JGB yields | PRIMARY | none |
@@ -543,8 +606,7 @@ and unanswered questions in interview transcripts. Evidence reads for signals 1,
 6 hours and are never applied without your click. The Macro read is written on demand by the brief model
 chosen in the header, from a digest of the page's own numbers.
 
-**Reading the page** — the header's *Bottom line* answers six questions from the page's own numbers (no
-model involved, `src/macroSummary.js`); the AI read is optional and folded. Every row name, card title and
+**Reading the page** — the AI read is optional and folded. Every row name, card title and
 small-caps label has a hover (tap on a phone) explanation from `src/data/macroGlossary.js`, so the page
 itself carries little explanatory text. The signals board is titled *Playbook triggers* and is grouped by the
 position each signal changes (`DECISIONS` / `TRADES` in `src/data/macroSignals.js`, verdicts in
@@ -558,10 +620,6 @@ Rule 10 (#17) is met when good news *fails* to lift the market, so it sits on th
 quiet. The board names signals in words (each has a `short` name: "term premium", "credit stress"); the playbook number
 shows when a row is opened. Signal numbers and ids are unchanged, so alerts, Telegram and the decision log keep their
 history. In the central-bank odds tables a row's detail sits on its date (dotted underline: hover, or tap on a phone).
-
-On the *Bottom line*, *What does the playbook say to do?* reads the board's verdicts ("Long US bonds: wait · Equity
-risk: hold", plus any specific trade met) and names what is met or partly met and your next call; *What's next?* lists
-the key dates of the next 3 weeks one per line (first 8, then *+N more*).
 
 **Stress layers** (Market Stress Monitor spec v1.0, 27 Nov 2026, from playbook rev 55) — a card under the triggers board:
 six layers ranked by lead time (L1 AI credit · L2 private credit and lenders · L3 price of money 6–9 months out · L4 AI
@@ -589,7 +647,7 @@ rebalanced daily, 100 at the start of the window — with BIZD, BIZD ÷ S&P and 
 Claims (`IC4WSA`), average hourly earnings (`CES0500000003`) and the Fed's broad dollar (`DTWEXBGS`) come from FRED;
 airline fares, electricity and gasoline CPI from BLS. No new keys.
 
-**What it means for my holdings** — a card on Today (app key needed) that maps each holding to the
+**What it means for my holdings** — a card on Watchlist Names, folded to its verdict (app key needed), that maps each holding to the
 market driver it depends on: the 10-year yield and credit spreads for REITs, USD/JPY for Japanese exporters, Brent for
 energy, the SOX for chips, and so on,
 by its sector, country and asset type in Gloomberg (`src/holdingExposure.js`). For each driver it shows the 1- and
@@ -599,7 +657,7 @@ from Gloomberg's latest daily snapshot (`holding_snapshots`, in SGD, cash left o
 percentages reach the browser, never quantities or amounts. The card also shows how concentrated the holdings are, and flags
 a position above the `suggested_max_weight_pct` in its thesis. Without a snapshot it goes back to counting holdings.
 A holding with no sector or type in Gloomberg shows as having no clear driver. The mapping is this app's own assumption,
-not a measured beta. Card: `components/macro/HoldingsImpact.jsx`.
+not a measured beta: for measured links, see the page's Bottom line. Card: `components/watch/HoldingsImpact.jsx`.
 
 **Signal scorecard** — a card under the stress layers that asks whether past signals turned out right. Each automatic
 signal has a target series and a direction it should lead to (`EXPECT` in `src/signalScore.js`), judged 1 week, 1 month
@@ -610,16 +668,15 @@ loaded. Under 5 cases it says *too few to judge*; 5–9 is only a lean. Read the
 thresholds were written in November 2026 with that year in view, and the Brent curve is rebuilt from today's far
 contract. Card: `components/macro/SignalScorecard.jsx`.
 
-**Same conventions as the Watchlist** — header order: Bottom line, then alerts (inside the header card), then the AI
-read; the triggers board follows, then the scenario odds (their evidence counts come from the board). Alerts use the
-same row on both pages (`components/macro/AlertRow.jsx`): ACT alerts ask what you did for the decision log; WATCH and
+**Same conventions as the Watchlist** — the conclusion first, then the detail behind it. Alerts use the
+same row on Today and the Watchlist (`components/macro/AlertRow.jsx`): ACT alerts ask what you did for the decision log; WATCH and
 INFO close with ×. **Colours for moves** are one rule on both pages (`macroStyles.js`, key in each header): prices —
 equities, commodities, FX — green up / red down; yields, spreads, volatility and ratios grey; an unusual move bold on
 an amber tint. Explanations sit behind the ⓘ or a tap-able tip rather than in subtitles; a selected chip is black, red
 is kept for alerts and actions; a zero move reads ±.
 
-**Data-feed failures** raise no alert. The header shows them beside the refresh time ("2 of 18 feeds down: …"), and
-Source health at the foot of the page has the detail. Outage alerts stored before 24 Dec 2026 are hidden, not deleted.
+**Data-feed failures** raise no alert. *The detail* card on Macro and the alerts card on Today show them beside the refresh time ("2 of 18 feeds down: …"), and
+Source health, under *Setup*, has the detail. Outage alerts stored before 24 Dec 2026 are hidden, not deleted.
 
 **Text size** — nothing on any tab is under 10px: `MIN_FS` in `macroStyles.js` holds that under the header's compact
 setting too. Tables choose their columns from the card's own width (`layoutFor` in `SeriesTable.jsx`).
@@ -641,9 +698,9 @@ priced (Central Bank Watch, BoE/RBA/RBNZ/SNB only), and the currency's month aga
 led past cycles (dated precedents) and its latest headlines (Google News, local language where its press is, filtered for
 relevance). Flags: a *turn* (first hike after cuts or the reverse, ≤120 days old), a move after ≥9 months on hold, a
 hiking/cutting *cluster* (≥3 banks in 90 days), lead banks *diverging* from Fed pricing, and a ≥5% monthly currency move.
-New moves and clusters raise alerts (pushed to Telegram from the server check); the bottom line and the Macro read carry a
-one-line summary. Logic: `src/macroLeadBanks.js`; registry: `src/data/macroLeadBanks.js`. If the BIS
-file changes shape, Source health shows the error and the card falls back to Central Bank Watch rates.
+New moves and clusters raise alerts (pushed to Telegram from the server check); the Macro read carries a one-line summary.
+Logic: `src/macroLeadBanks.js`; registry: `src/data/macroLeadBanks.js`. If the BIS file changes shape, Source health shows
+the error and the card falls back to Central Bank Watch rates.
 The BIS rebuilds its file every few days, so a decision could take a week or more to show; six banks (BoC, BCB, BoE, RBA,
 Norges Bank, Riksbank) are therefore also read from their own data APIs (source `cbr` in `api/macro.js`, cached 30 min).
 Those entries carry `freshest: 2` in `src/data/macroSeries.js`: both feeds are fetched and the one with the later reading
@@ -690,7 +747,8 @@ review date (with a Telegram reminder, unless you put it off); a signal deferred
 
 Registry: `src/data/macroSeries.js` (indicators), `src/data/macroSignals.js` (signals, scenarios),
 `src/data/macroCalendar.js` (meetings and catalysts), `src/data/macroInflation.js` (breadth items, print rows),
-`src/data/macroSpeakers.js` (rosters, feeds, trusted outlets), `src/data/macroLeadBanks.js` (lead central banks). Tracker: `src/macroSpeech.js`; Macro read: `src/macroRead.js`. Logic: `src/macroData.js`, `src/macroSignals.js`,
+`src/data/macroSpeakers.js` (rosters, feeds, trusted outlets), `src/data/macroLeadBanks.js` (lead central banks). Tracker: `src/macroSpeech.js`; Macro read: `src/macroRead.js`. Conclusion: `src/macroView.js` (`src/macroSummary.js`, the six
+questions Today opened with until December 2026, is no longer shown). Logic: `src/macroData.js`, `src/macroSignals.js`,
 `src/macroAlerts.js`, `src/macroRule10.js`, `src/macroSync.js`, `src/macroMonitor.js`. Server: `api/macro.js`,
 `api/alerts.js`, `api/store.js`, `api/_supabase.js`, `api/_telegram.js`. UI: `src/components/macro/`.
 

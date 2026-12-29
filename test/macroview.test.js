@@ -1,6 +1,7 @@
 // The Macro page's bottom line: moves, what they price in, and the words chosen for them.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { setupAnswer } from "../src/macroSync.js";
 import { macroView, fedPath, moveCaption } from "../src/macroView.js";
 import { moveOver, moveAgainst, sizeOf, indexAt, addDays, PERIODS } from "../src/moves.js";
 import { rateMoves, points, signed, listOf } from "../src/words.js";
@@ -139,6 +140,7 @@ test("missing data drops a line, never the page", () => {
   const none = macroView({ S: {}, results: {}, paths: {}, today: TODAY });
   assert.deepEqual([none.rows.length, none.headline, none.fulcrum], [0, null, null]);
   assert.equal(none.captions.m1, "Prices not loaded.");
+  assert.deepEqual([none.settle.events.length, none.settle.ifs], [4, []]);      // the dates stand; no advice without core CPI
   const v = view({ lateSmall: undefined, fedMed: undefined, cpiNsa: undefined, payrolls: undefined, unrate: undefined });
   assert.equal(row(v, "credit").f, null);
   assert.equal(row(v, "ten").f, null);
@@ -161,4 +163,12 @@ test("calendar: jobs and CPI dates are there all year, once each, and the decidi
   assert.equal(keyDates("2027-01-13", 1)[0].tag, "cpi");
   const after = macroView({ S: world(), results: {}, paths: PATHS, today: "2027-01-14" });
   assert.deepEqual(after.settle.events.map(e => e.tag), ["boj", "fed", "ecb", "cpi"]);
+});
+
+test("the Setup row says whether alerts reach you and whether the key works", () => {
+  const linked = { env: { TELEGRAM_BOT_TOKEN: true }, telegram: { linked: true } };
+  assert.equal(setupAnswer({ appKey: "k", sync: { status: linked, authorised: true } }), "Telegram alerts on, app key accepted");
+  assert.equal(setupAnswer({ appKey: "", sync: { status: linked, authorised: false } }), "Telegram alerts on, app key not entered");
+  assert.equal(setupAnswer({ appKey: "k", sync: { status: { ...linked, telegram: { linked: true, paused: true } }, authorised: false } }), "Telegram alerts off, app key not accepted");
+  assert.equal(setupAnswer({ appKey: "k", sync: { status: null, authorised: false } }), "Telegram alerts off, app key being checked");
 });

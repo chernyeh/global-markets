@@ -5,15 +5,15 @@ import { fmtStamp } from "../../macroFormat.js";
 
 const isDown = h => !(h.ok > 0 && !h.error);
 
-// Header line: "18 feeds ok", or the ones that are down by name. Feed failures
-// used to raise alerts; since Dec 2026 they show here and in the chips at the foot.
+// Status line: "all 18 feeds ok", or the ones that are down by name. Feed failures
+// used to raise alerts; since Dec 2026 they show here and in the chips under Setup.
 export function SourcesDown({ health }) {
   const all = Object.entries(health);
   const down = all.filter(([, h]) => isDown(h));
   if (!down.length) return <span>{all.length ? `all ${all.length} feeds ok` : "feeds not read yet"}</span>;
   return (
     <Tip tip={{ t: `${down.length} of ${all.length} feeds down`, d: down.map(([k, h]) => `${SOURCE_META[k]?.label || k}: ${String(h.error || Object.values(h.errors || {})[0] || "no answer").slice(0, 80)}`),
-      r: "Rows that read these feeds show a fallback source (*) or the last stored value. Detail by feed is on the SOURCES line at the foot of the page." }}>
+      r: "Rows that read these feeds show a fallback source (*) or the last stored value. The detail by feed is in Macro → Setup." }}>
       <span style={{ color: C.amber }}>{down.length} of {all.length} feeds down: {down.slice(0, 3).map(([k]) => SOURCE_META[k]?.short || k).join(", ")}{down.length > 3 ? "…" : ""}</span>
     </Tip>
   );

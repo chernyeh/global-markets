@@ -257,7 +257,8 @@ function settle(results, today) {
     "ADD THE FIRST THIRD": { action: "The playbook's first third of long bonds is due.", ifs: [[soft, "Keep it. The next third needs 4 of 6 checks"], [hot, "The trigger lapses. Add no more"]] },
   }[v.text] || (s2 === "partial"
     ? { action: `Wait ${when}.`, ifs: [[soft, "Buy the first third of long bonds"], [hot, "Wait. No long bonds"]] }
-    : { action: `Wait ${when}, the first of two soft ones needed.`, ifs: [[soft, "The first soft month. One more needed"], [hot, "Wait. No long bonds"]] });
+    : s2 === "not" ? { action: `Wait ${when}, the first of two soft ones needed.`, ifs: [[soft, "The first soft month. One more needed"], [hot, "Wait. No long bonds"]] }
+      : { action: `Wait ${when}.`, ifs: [] });      // core CPI not loaded: nothing to say about the next one
   return { ...say, events: events.map(e => ({ ...e, on: e.date === today ? "today" : dayMon(e.date), main: e === next })), verdict: v };
 }
 
