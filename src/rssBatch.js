@@ -3,6 +3,8 @@
 // from a sorted list so the same feeds land in the same batch on every load —
 // which lets Vercel's CDN answer a repeat load without running the function.
 
+import { ask } from "./api.js";
+
 const MAX_BATCH = 12; // kept in step with MAX_BATCH in api/rss.js
 
 // urls → Map(url → feed text, or null when that feed failed).
@@ -13,7 +15,7 @@ export async function fetchFeedTexts(urls, { batch = MAX_BATCH } = {}) {
   for (let i = 0; i < list.length; i += batch) chunks.push(list.slice(i, i + batch));
   await Promise.all(chunks.map(async chunk => {
     try {
-      const r = await fetch(`/api/rss?urls=${encodeURIComponent(chunk.join("|"))}`);
+      const r = await ask(`/api/rss?urls=${encodeURIComponent(chunk.join("|"))}`);
       const body = r.ok ? await r.json() : null;
       chunk.forEach(u => out.set(u, body?.feeds?.[u]?.xml || null));
     } catch {

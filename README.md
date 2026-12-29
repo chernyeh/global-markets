@@ -23,9 +23,18 @@ every pull request (`.github/workflows/checks.yml`); merging to `main` deploys.
 | Part | File |
 |---|---|
 | Shell: header, tabs, which page is open | `src/App.jsx`, `src/pages.js` |
+| Calls to the app's own server, and pages that fail to load | `ask()` in `src/api.js`; `src/reopen.js`, `src/components/PageGuard.jsx` |
 | News: loading, scoring, duplicates, translation, briefs | `src/useNews.js`, `src/newsFeed.js`, `src/newsEnrich.js`, `src/briefs.js` |
 | What the browser keeps between visits | `src/storage.js` |
 | Prices, alerts and schedules on the server | `api/` |
+
+**When the server turns the app away, or a release replaces its files** — Vercel answers an address that asks for a lot at
+once with HTTP 403 and `x-vercel-mitigated: challenge`. Seen on 29 December 2026 with two fresh browsers opened together, and
+with a second one opened about a minute after the first; a single visit (about 55 calls, 80 with the app key) went through.
+Every call to `/api/*` goes through `ask()`, which waits as long as the answer's `retry-after` says (30 seconds then) and
+asks again, three tries at most, so the page fills in by itself. A page whose code has gone, because the app was open
+across a release, loads the app afresh once and comes back to the same page; if it still fails, the page says so and the
+rest of the app keeps working.
 
 **Browser storage** — settings and anything you type stay in the browser's small store (about 5 million characters);
 downloads that can be fetched again (headlines, prices, valuations, briefs) are in its database (IndexedDB), which has
@@ -47,6 +56,8 @@ the same three steps, and each row links to the rows that explain it on the othe
   they do. `src/useBottomLines.js` works out all three once, so the pages can't disagree.
 - **Do the facts agree?** *Yes*, *early signs*, *not yet*, *mixed* or *no*, each with the figure it rests on. Tap a row for
   the price, what it implies, the facts, what your names did and the links to the other pages.
+- **What has not loaded is never called healthy.** A fall in shares is still reported when the data to check it are missing, and
+  a card says "no weak spot" or "nothing unusual" only about what it has seen.
 - **Unusual** (a solid bar) is the top or bottom 5% of that series' own history over the same one, three or six months.
   `scripts/usual-moves.mjs` measures the history and writes `src/data/usualMoves.js`; run it again once a year or so.
 - **Fulcrum** is the one with the most to move if expectations change. On Macro: the price furthest from the facts for its

@@ -13,7 +13,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { SK, sGet, sSet } from "./storage.js";
 import { getAppKey } from "./macroSync.js";
-import { callClaude, MODEL_CLASSIFY, mapLimit } from "./api.js";
+import { ask, callClaude, MODEL_CLASSIFY, mapLimit } from "./api.js";
 import { evaluateWatchAlerts, DEFAULT_PREFS } from "./watchCalc.js";
 import { buildRows } from "./watchRows.js";
 import { usdRates, netCashView } from "./netCash.js";
@@ -26,7 +26,7 @@ const T = t => String(t || "").toUpperCase().trim();
 
 export async function watchApi(kind, { method = "GET", body, query = {} } = {}) {
   const qs = new URLSearchParams({ kind, ...query }).toString();
-  const r = await fetch(`/api/watch?${qs}`, {
+  const r = await ask(`/api/watch?${qs}`, {
     method, body: body === undefined ? undefined : JSON.stringify(body),
     headers: { "Content-Type": "application/json", "x-gm-key": getAppKey() },
   });
@@ -60,7 +60,7 @@ async function fetchBalanceSheets(syms) {
   for (let i = 0; i < syms.length; i += 25) {
     const chunk = syms.slice(i, i + 25);
     try {
-      const r = await fetch(`/api/radar?kind=bs&v=2&symbols=${encodeURIComponent(chunk.join(","))}`);
+      const r = await ask(`/api/radar?kind=bs&v=2&symbols=${encodeURIComponent(chunk.join(","))}`);
       const j = await r.json();
       for (const t of chunk) out[t] = j.bs?.[t] ? { ...j.bs[t], at: Date.now() } : { rows: null, err: j.errors?.[t] || j.error || "no data", at: Date.now() };
     } catch { /* tried again on the next refresh */ }
@@ -74,7 +74,7 @@ async function fetchPriceHistories(syms) {
   for (let i = 0; i < syms.length; i += 12) {
     const chunk = syms.slice(i, i + 12);
     try {
-      const r = await fetch(`/api/watch?kind=phist&v=2&symbols=${encodeURIComponent(chunk.join(","))}`);
+      const r = await ask(`/api/watch?kind=phist&v=2&symbols=${encodeURIComponent(chunk.join(","))}`);
       const j = await r.json();
       for (const t of chunk) out[t] = j.phist?.[t] ? { ...j.phist[t], at: Date.now() } : { err: j.errors?.[t] || j.error || "no data", at: Date.now() };
     } catch { /* tried again on the next refresh */ }

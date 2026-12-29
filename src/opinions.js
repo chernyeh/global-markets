@@ -3,7 +3,7 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 import { OPINION_MAP } from "./data/taxonomy.js";
 import { SOURCES, GN } from "./data/sources.js";
-import { callClaude, mapLimit, MODEL_CLASSIFY, MODEL_SYNTHESIZE } from "./api.js";
+import { ask, callClaude, mapLimit, MODEL_CLASSIFY, MODEL_SYNTHESIZE } from "./api.js";
 import { MARKET_CONCERN_NOTE } from "./prompts.js";
 
 // Feeds that are inherently opinion / commentary / columns / analysis / features.
@@ -274,7 +274,7 @@ ${candidates.map((a,i)=>`${i}. ${a.translatedTitle||a.title} [${a.source}]`).joi
   try {
     const q = opinionKeywords(art);
     if (!q) return null;
-    const res = await fetch("/api/rss?url=" + encodeURIComponent(GN(q)));
+    const res = await ask("/api/rss?url=" + encodeURIComponent(GN(q)));
     if (!res.ok) return null;
     const items = parseFeedXml(await res.text());
     // Prefer a subscribed publication (reader can open it), then free coverage.

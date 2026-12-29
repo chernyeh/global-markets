@@ -294,6 +294,12 @@ function sayOf(items, big, today) {
   return { banks, changed, list };
 }
 
+// Why the list is empty: a read under way, none made yet, one that failed, or nothing to show.
+export const noStatements = (speech, busy) => (busy ? "Reading the banks' sites and the press now: a minute or two the first time."
+  : !speech?.lastRun ? "The first read starts a few seconds after the page loads."
+  : speech.error && !Object.keys(speech.items || {}).length ? "Nothing read yet: the last try failed."
+  : "No views on policy found in the past 45 days.");
+
 // For Today: how they lean, then the latest words of someone who counts.
 function sayLine(say, today) {
   const big = say.banks.filter(b => b.id !== "others" && b.n >= 3), most = b => `${Math.max(b.hawk, b.dove)} of ${b.n}`;

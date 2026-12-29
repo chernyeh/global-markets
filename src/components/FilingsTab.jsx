@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { mono } from "../ui.js";
-import { callClaude, MODEL_SYNTHESIZE } from "../api.js";
+import { ask, callClaude, MODEL_SYNTHESIZE } from "../api.js";
 import { classifyMicro } from "../utils.js";
 import { SK, sGet, sSet } from "../storage.js";
 import FilingsNames from "./FilingsNames.jsx";
@@ -17,7 +17,7 @@ const SEC_FORM_TYPES = [
 async function fetchSecFilings(formType, count=100) {
   try {
     const edgarUrl = `https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&type=${encodeURIComponent(formType)}&dateb=&owner=include&count=${count}&search_text=&output=atom`;
-    const res = await fetch(`/api/rss?url=${encodeURIComponent(edgarUrl)}`);
+    const res = await ask(`/api/rss?url=${encodeURIComponent(edgarUrl)}`);
     const text = await res.text();
     const parser = new DOMParser();
     const doc = parser.parseFromString(text, "text/xml");
