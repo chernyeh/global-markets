@@ -20,6 +20,7 @@ import MacroRead from "./MacroRead.jsx";
 import SetupPanel from "./SetupPanel.jsx";
 import ColourKey from "./ColourKey.jsx";
 import CentralBanksCard from "./CentralBanksCard.jsx";
+import PricesCard from "./PricesCard.jsx";
 import MacroBottomLine from "./MacroBottomLine.jsx";
 import { AsOf } from "./bottomParts.jsx";
 import DetailRows from "./DetailRows.jsx";
@@ -27,8 +28,9 @@ import Tip from "./Tip.jsx";
 import { fedDoneSuggestion } from "../../macroSpeech.js";
 import { C, MONO, SERIF, card, kickerStyle, smallMono, useFs, chipBtn } from "./macroStyles.js";
 import { fmtStamp } from "../../macroFormat.js";
+import { pricesView } from "../../pricesView.js";
 import { setupAnswer } from "../../macroSync.js";
-import { useOpenRows } from "../../useGoal.js";
+import { showRow, useOpenRows } from "../../useGoal.js";
 import { localDay, useNow } from "../../useNow.js";
 
 // Card notes, shown behind the "i" next to each title.
@@ -90,7 +92,8 @@ function Headlines({ canonical, now, onOpenTab }) {
   );
 }
 
-// Macro → Monitor: the central banks (`banks`, src/banksView.js), what the markets say (`view`,
+// Macro → Monitor: the central banks (`banks`, src/banksView.js), commodities and
+// inflation (src/pricesView.js), what the markets say (`view`,
 // src/macroView.js), then the detail, folded under one answer per block. `goal` is the row a link
 // from another page opens.
 export default function MacroTab({ m, banks, view, canonical, onOpenTab, goal }) {
@@ -98,6 +101,9 @@ export default function MacroTab({ m, banks, view, canonical, onOpenTab, goal })
   const today = localDay(now);
   const { series: S, results, layers, paths, pasted, userEvents } = m;
   const [open, toggle] = useOpenRows(goal, m.ready);
+  const prices = useMemo(() => pricesView(S), [S]);
+  // Opens a block of the detail from a card above it, and goes there.
+  const openRow = id => { if (!open[id]) toggle(id); requestAnimationFrame(() => showRow(id)); };
 
   if (!m.ready) return <div style={{ textAlign: "center", padding: 60, fontFamily: MONO, fontSize: 11, color: C.mute }}><Dots /> loading macro monitor…</div>;
 
@@ -152,6 +158,7 @@ export default function MacroTab({ m, banks, view, canonical, onOpenTab, goal })
           parent's font instead, so a <b> inside a mono figure stays mono. News cards keep the app default. */}
       <style>{`.gm-macro *{font-family:inherit}.gm-macro .gm-news *{font-family:'Spectral',Georgia,serif}`}</style>
       <CentralBanksCard view={banks} today={today} right={<AsOf date={banks.asOf} busy={m.loading} onRefresh={m.refresh} what="the macro data" />} speech={m.speech} busy={m.speechBusy} onRead={() => m.runSpeech({ force: true })} open={open} onToggle={toggle} onJump={onOpenTab} />
+      <PricesCard view={prices} series={S} right={<AsOf date={prices.asOf} busy={m.loading} onRefresh={m.refresh} what="the macro data" />} onOpen={openRow} />
       <MacroBottomLine view={view} series={S} right={<AsOf date={view.asOf} busy={m.loading} onRefresh={m.refresh} what="the macro data" />} open={open} onToggle={toggle} onJump={onOpenTab} />
       <DetailRows kicker="THE DETAIL" right="tap to open" rows={DETAIL} open={open} onToggle={toggle} status={<>
         <span>refreshed {fmtStamp(m.fetchedAt)}</span><SourcesDown health={m.health} />

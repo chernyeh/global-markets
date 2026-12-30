@@ -148,6 +148,16 @@ export const MACRO_SERIES = {
   cpiAir:   { hidden: true, group: "inflation", label: "Airline fares (SA)", unit: "idx", dp: 3, freq: "M", src: [["bls", "CUSR0000SETG01"], ["fred", "CUSR0000SETG01"]] },
   cpiElec:  { hidden: true, group: "inflation", label: "Electricity (SA)", unit: "idx", dp: 3, freq: "M", src: [["bls", "CUSR0000SEHF01"], ["fred", "CUSR0000SEHF01"]] },
   cpiGas:   { hidden: true, group: "inflation", label: "Gasoline, all types (SA)", unit: "idx", dp: 3, freq: "M", src: [["bls", "CUSR0000SETB01"], ["fred", "CUSR0000SETB01"]] },
+  // Unadjusted indices for the CPI-by-component table (yearly rates, as BLS publishes them).
+  foodHome: { hidden: true, group: "inflation", label: "Food at home (NSA)", unit: "idx", dp: 3, freq: "M", src: [["bls", "CUUR0000SAF11"], ["fred", "CUUR0000SAF11"]] },
+  energyNsa:{ hidden: true, group: "inflation", label: "Energy (NSA)", unit: "idx", dp: 3, freq: "M", src: [["bls", "CUUR0000SA0E"], ["fred", "CUUR0000SA0E"]] },
+  gasNsa:   { hidden: true, group: "inflation", label: "Gasoline, all types (NSA)", unit: "idx", dp: 3, freq: "M", src: [["bls", "CUUR0000SETB01"], ["fred", "CUUR0000SETB01"]] },
+  elecNsa:  { hidden: true, group: "inflation", label: "Electricity (NSA)", unit: "idx", dp: 3, freq: "M", src: [["bls", "CUUR0000SEHF01"], ["fred", "CUUR0000SEHF01"]] },
+  goodsNsa: { hidden: true, group: "inflation", label: "Core goods (NSA)", unit: "idx", dp: 3, freq: "M", src: [["bls", "CUUR0000SACL1E"], ["fred", "CUUR0000SACL1E"]] },
+  usedNsa:  { hidden: true, group: "inflation", label: "Used cars and trucks (NSA)", unit: "idx", dp: 3, freq: "M", src: [["bls", "CUUR0000SETA02"], ["fred", "CUUR0000SETA02"]] },
+  servNsa:  { hidden: true, group: "inflation", label: "Core services (NSA)", unit: "idx", dp: 3, freq: "M", src: [["bls", "CUUR0000SASLE"], ["fred", "CUUR0000SASLE"]] },
+  shelterNsa:{ hidden: true, group: "inflation", label: "Shelter (NSA)", unit: "idx", dp: 3, freq: "M", src: [["bls", "CUUR0000SAH1"], ["fred", "CUUR0000SAH1"]] },
+  servXNsa: { hidden: true, group: "inflation", label: "Services less rent of shelter (NSA)", unit: "idx", dp: 3, freq: "M", src: [["bls", "CUUR0000SASL2RS"], ["fred", "CUUR0000SASL2RS"]] },
   gasWeekly:{ group: "inflation", label: "US gasoline, weekly $/gal", unit: "$", dp: 3, src: [["fred", "GASREGW"]], note: "EIA weekly retail price via FRED." },
   ...breadthRegistry(),
 

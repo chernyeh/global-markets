@@ -599,6 +599,12 @@ per block of cards, each with its answer: *Fed, ECB, BoJ* · *Inflation* · *All
 stress layers) · *Commodities* · *Playbook* (the triggers, scorecard, scenario odds and AI read) · *Calendar* (with the
 related headlines) · *Setup* (Telegram, the app key, keys in Vercel, Source health). A tap opens the cards described below.
 
+**Prices & inflation** (`src/pricesView.js`, card `components/macro/PricesCard.jsx`) is the second card on Macro and is always
+open: 19 commodities (energy, metals, food) with a trend line and their one-month, three-month and one-year moves, then US CPI
+by component — the yearly rate now and about three and six months earlier, with a two-year line. BLS did not collect October
+2025, so October 2026 has no yearly rate and a column that would land on it uses September. Its links open the full
+*Commodities* and *Inflation* cards in *The detail*.
+
 **Data** — one serverless function, `api/macro.js`, fetches every source:
 
 | Source | What | Tier | Key |
